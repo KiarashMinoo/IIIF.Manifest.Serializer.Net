@@ -371,6 +371,10 @@ for specific standalone payloads, but the version-aware serializer is the intend
 collections, and annotation collections. When adding a genuinely new 3.0-native property, back any legacy 2.x equivalent
 with a computed read-only view rather than the other way around (see `docs/SDK_VERSIONING_GUIDE.md` §3-4).
 
+## Author
+
+Built by [Ahmad Kiarash Minoo](https://kiarashminoo.com/). Read the [IIIF.Manifest.Serializer.Net overview](https://kiarashminoo.com/projects/iiif-manifest-serializer-net/).
+
 ## License
 
 See [LICENSE](LICENSE).
