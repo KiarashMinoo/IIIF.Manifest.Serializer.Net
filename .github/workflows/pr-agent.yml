@@ -20,7 +20,7 @@ concurrency:
 jobs:
   pr-agent:
     if: github.event.pull_request.draft == false
-    uses: KiarashMinoo/.github/.github/workflows/reusable-pr-agent.yml@main
+    uses: KiarashMinoo/.github/.github/workflows/reusable-pr-agent.yml@f9a4910e4b830e350de39a372ed43be48ba8215b # main
 
     secrets:
       OPENAI_KEY: ${{ secrets.OPENAI_KEY }}
