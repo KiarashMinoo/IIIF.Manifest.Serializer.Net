@@ -147,15 +147,25 @@ rounds to the end; don't rewrite history that's already there.
 - **Don't wipe `/docs`** without explicit confirmation - `docs/README.md` and
   `docs/SDK_VERSIONING_GUIDE.md` are hand-authored, not regenerated from source.
 
+## CI and tests
+
+- **Don't check GitHub Actions/CI after a push.** Don't watch, poll or wait for workflow runs or PR
+  checks. If something fails, Ahmad will send the error; act on it then.
+- **Test only what the change touches.** Run the tests for the part you changed and the parts it
+  affects, not the full suite, unless Ahmad asks for it.
+
 ## Build & test
+
+Narrow a test run to the affected classes with `--filter`, and run `ArchTests` when a change adds or
+moves a cross-namespace dependency:
 
 ```powershell
 dotnet build IIIF.Manifest.Serializer.Net.slnx
-dotnet test tests/IIIF.Manifest.Serializer.Net.Tests/IIIF.Manifest.Serializer.Net.Tests.csproj
+dotnet test tests/IIIF.Manifest.Serializer.Net.Tests/IIIF.Manifest.Serializer.Net.Tests.csproj --filter "FullyQualifiedName~<AffectedTestClass>"
 dotnet test tests/IIIF.Manifest.Serializer.Net.ArchTests/IIIF.Manifest.Serializer.Net.ArchTests.csproj
 ```
 
-Coverage:
+Coverage (runs the full suite, so only when asked to work on coverage):
 
 ```powershell
 dotnet test tests/IIIF.Manifest.Serializer.Net.Tests/IIIF.Manifest.Serializer.Net.Tests.csproj `
