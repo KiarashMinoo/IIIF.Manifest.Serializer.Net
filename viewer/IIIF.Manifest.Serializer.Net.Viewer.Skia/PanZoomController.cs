@@ -118,6 +118,29 @@ public sealed class PanZoomController
     }
 
     /// <summary>
+    ///     Shows a part of the content as large as the zoom limits allow, centered as far as the content's edges
+    ///     allow. Ends any gesture or inertia. Does nothing until both sizes are set.
+    /// </summary>
+    /// <param name="region">E.g. one canvas of a scroll, or the section a table of contents entry leads to.</param>
+    public void ShowRegion(ContentRegion region)
+    {
+        EnsureFinite(region.X, nameof(region));
+        EnsureFinite(region.Y, nameof(region));
+        if (!IsPositive(region.Width) || !IsPositive(region.Height)) throw new ArgumentOutOfRangeException(nameof(region), "Width and height must be positive.");
+
+        Stop();
+        if (!(FitScale > 0)) return;
+
+        var scale = ClampScale(Math.Min(_viewport.Width / region.Width, _viewport.Height / region.Height));
+        Viewport = Clamp(_viewport with
+        {
+            X = region.X + region.Width / 2 - _viewport.Width / scale / 2,
+            Y = region.Y + region.Height / 2 - _viewport.Height / scale / 2,
+            Scale = scale
+        });
+    }
+
+    /// <summary>
     ///     Starts following a gesture and stops any inertia. A host that has no use for inertia, such as one
     ///     handling only the mouse wheel and the keyboard, can call <see cref="Pan" /> and
     ///     <see cref="ZoomAt" /> without this.

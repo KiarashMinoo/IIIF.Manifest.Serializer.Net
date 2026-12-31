@@ -248,6 +248,23 @@ public partial class ImageRendererTests
     }
 
     [Fact]
+    public async Task Render_Should_DrawAPlainImageFile_WhateverItsStatedSize()
+    {
+        const string url = "https://example.org/photo/full/20,10/0/default.jpg"; // the fake server makes it 20x10
+        var provider = new FakeProvider();
+        using var renderer = new ImageRenderer(provider);
+        renderer.SetImages([new PlacedImage(ImageTileSource.FromImageFile(url, new PixelSize(4000, 3000)), new ContentRegion(10, 10, 80, 40))]);
+
+        using var bitmap = await RenderCompletely(renderer, new Viewport(0, 0, 1, 100, 100));
+
+        provider.Urls.Should().Equal(url);
+        bitmap.GetPixel(11, 11).Should().Be(FakeProvider.ColorOf(0, 0));
+        bitmap.GetPixel(88, 48).Should().Be(FakeProvider.ColorOf(0, 0));
+        bitmap.GetPixel(92, 30).Should().Be(SKColors.Black);
+        bitmap.GetPixel(50, 52).Should().Be(SKColors.Black);
+    }
+
+    [Fact]
     public async Task Render_Should_DrawNothing_WhenTheViewportIsEmpty()
     {
         var provider = new FakeProvider();

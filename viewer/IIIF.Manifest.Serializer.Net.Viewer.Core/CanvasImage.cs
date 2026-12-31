@@ -7,7 +7,10 @@ namespace IIIF.Manifests.Serializer.Viewer;
 /// <summary>
 ///     An image painted onto a canvas.
 /// </summary>
-/// <param name="Annotation">The painting annotation; its target says where on the canvas the image goes.</param>
+/// <param name="Annotation">The painting annotation.</param>
 /// <param name="Resource">The image resource.</param>
 /// <param name="Service">The image's Image API service, or null for a plain image file.</param>
-public sealed record CanvasImage(PaintingAnnotation Annotation, ImageResource Resource, Service? Service);
+/// <param name="Bounds">
+///     The area the image fills, in canvas coordinates: the region the annotation targets, or the whole canvas.
+/// </param>
+public sealed record CanvasImage(PaintingAnnotation Annotation, ImageResource Resource, Service? Service, ContentRegion Bounds);

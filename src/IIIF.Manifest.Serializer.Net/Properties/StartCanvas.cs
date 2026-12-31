@@ -3,6 +3,7 @@ using Newtonsoft.Json;
 
 namespace IIIF.Manifests.Serializer.Properties;
 
+[JsonConverter(typeof(StartCanvasJsonConverter))]
 [method: JsonConstructor]
 public sealed class StartCanvas(string id) : BaseItem<StartCanvas>(id)
 {

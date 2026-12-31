@@ -170,6 +170,10 @@ var tileSource = ImageTileSource.FromInfoJson("""
 var tile = tileSource.GetTile(tileSource.SelectLevel(1), 1, 1);
 if (tile.Url != "https://example.org/iiif/page1/512,512,288,488/288,488/0/default.jpg") throw new InvalidOperationException($"Smoke test FAILED: unexpected tile URL {tile.Url}.");
 
+// Viewer.Core: page through the manifest.
+var navigator = new CanvasNavigator(roundTripped);
+if (navigator.CurrentView is not { Width: 800, Height: 1000 }) throw new InvalidOperationException("Smoke test FAILED: unexpected canvas view.");
+
 // Viewer.Skia: fit an image to a view. Drawing would need a native SkiaSharp package for this platform.
 var panZoom = new PanZoomController();
 panZoom.SetContentSize(800, 1000);

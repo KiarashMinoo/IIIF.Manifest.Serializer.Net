@@ -49,6 +49,8 @@ public static partial class IiifSerializer
 
         ReadV3Behavior(obj, manifest);
 
+        if ((string?)obj["viewingDirection"] is { } viewingDirection) manifest.SetViewingDirection(new ViewingDirection(viewingDirection));
+
         if (obj["start"] is { } startToken) manifest.SetStart(startToken.ToObject<AnnotationTarget>()!);
 
         if (obj["placeholderCanvas"] is JObject placeholderObj) manifest.SetPlaceholderCanvas(ReadV3Canvas(placeholderObj));

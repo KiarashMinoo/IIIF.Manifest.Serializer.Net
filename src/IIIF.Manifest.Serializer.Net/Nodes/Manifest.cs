@@ -274,6 +274,8 @@ public sealed partial class Manifest : BaseNode<Manifest>, IViewingDirectionSupp
 
         if (primary.ViewingDirection is not null && ViewingDirection is null) SetViewingDirection(primary.ViewingDirection);
 
+        if (primary.ViewingHint is not null && ViewingHint is null) SetViewingHint(primary.ViewingHint);
+
         if (primary.StartCanvas is not null && Start is null) SetStart(primary.StartCanvas.Id);
 
         AdditionalSequences = list.Skip(1).ToList();

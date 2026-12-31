@@ -54,6 +54,7 @@ metadata pairs, and embedded service descriptors, respectively.
 | `SeeAlso.cs` | `SeeAlso` | 55 | Related-resource link with profile/label and a publicly settable resource type. |
 | `Size.cs` | `Size` | 31 | A single supported image `width`/`height` pair (Image API `sizes`). |
 | `StartCanvas.cs` | `StartCanvas` | 7 | Legacy plain-id start-canvas reference; 3.0 `start` also supports a full `SpecificResource`. |
+| `StartCanvasJsonConverter.cs` | `StartCanvasJsonConverter` | 28 | Writes `startCanvas` as a bare URI; reads a URI or an object. |
 | `Thumbnail.cs` | `Thumbnail` | 42 | Thumbnail image reference with `Height`/`Width`. |
 | `Tile.cs` | `Tile` | 61 | Image API tile descriptor (`width`/`height`/`scaleFactors`). |
 | `TimeMode.cs` | `TimeMode` | 18 | 3.0 temporal playback mode for AV content (`trim`/`scale`/`loop`). |
@@ -89,6 +90,7 @@ metadata pairs, and embedded service descriptors, respectively.
 | `SeeAlso` | class | Related-resource link | `FormattableItem<SeeAlso>` | `Profile`/`Label : string?`, `SetProfile`, `SetLabel`, `new SetType(string)` (publicly exposed) |
 | `Size` | class | Supported image size pair | `TrackableObject<Size>` | `Width`/`Height : int` (required), ctor(width, height) |
 | `StartCanvas` | class | Legacy start-canvas reference | `BaseItem<StartCanvas>` | ctor(id) |
+| `StartCanvasJsonConverter` | class | Reads and writes `startCanvas` | `JsonConverter<StartCanvas>` | `ReadJson`, `WriteJson` |
 | `Thumbnail` | class | Thumbnail image reference | `FormattableItem<Thumbnail>`, `IDimensionSupport<Thumbnail>` | `Height`/`Width : int?`, `SetHeight/SetWidth` |
 | `Tile` | class | Image API tile descriptor | `TrackableObject<Tile>` | `Width`/`Height : int?`, `ScaleFactors : IReadOnlyCollection<int>`, `SetWidth/SetHeight`, `AddScaleFactor/RemoveScaleFactor` |
 | `TimeMode` | class | 3.0 AV playback mode | `ValuableItem<TimeMode>` | `Trim`, `Scale`, `Loop` |

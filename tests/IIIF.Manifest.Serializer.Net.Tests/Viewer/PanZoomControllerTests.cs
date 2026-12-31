@@ -1,4 +1,5 @@
 using System;
+using IIIF.Manifests.Serializer.Viewer;
 using IIIF.Manifests.Serializer.Viewer.Skia;
 
 namespace IIIF.Manifests.Serializer.Tests.Viewer;
@@ -257,6 +258,25 @@ public class PanZoomControllerTests
 
         controller.Phase.Should().Be(PanZoomPhase.Idle);
         controller.Viewport.Should().Be(new Viewport(-500, 0, 0.5, 1000, 800));
+    }
+
+    [Fact]
+    public void ShowRegion_Should_FitTheRegion_AsFarAsTheContentEdgesAllow()
+    {
+        var controller = new PanZoomController();
+        controller.ShowRegion(new ContentRegion(0, 0, 10, 10)); // too early, ignored
+        controller.SetContentSize(4000, 1000);
+        controller.SetViewSize(1000, 1000);
+
+        controller.ShowRegion(new ContentRegion(1000, 0, 1000, 1000));
+        controller.Viewport.Should().Be(new Viewport(1000, 0, 1, 1000, 1000));
+
+        controller.ShowRegion(new ContentRegion(0, 0, 500, 100));
+        controller.Viewport.Should().Be(new Viewport(0, 0, 2, 1000, 1000));
+
+        controller.ShowRegion(new ContentRegion(2000, 500, 10, 10));
+        controller.Viewport.Scale.Should().Be(controller.MaxScale);
+        controller.Invoking(x => x.ShowRegion(default)).Should().Throw<ArgumentOutOfRangeException>();
     }
 
     private static PanZoomController CreateCoasting()
