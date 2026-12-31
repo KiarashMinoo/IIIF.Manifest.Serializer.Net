@@ -61,6 +61,12 @@ dotnet add package IIIF.Manifest.Serializer.Net.Georeference
 dotnet add package IIIF.Manifest.Serializer.Net.TextGranularity
 ```
 
+For a viewer that requests image tiles (see [Viewer.Core](Viewer/Core/README.md)):
+
+```powershell
+dotnet add package IIIF.Manifest.Serializer.Net.Viewer.Core
+```
+
 ## Quick start
 
 ```csharp
@@ -173,6 +179,8 @@ extensions/                           Separately published extension packages
   IIIF.Manifest.Serializer.Net.NavPlace          navPlace geolocation extension
   IIIF.Manifest.Serializer.Net.Georeference      Georeference (image-to-map) extension
   IIIF.Manifest.Serializer.Net.TextGranularity   Text Granularity extension
+viewer/                               Viewer packages
+  IIIF.Manifest.Serializer.Net.Viewer.Core       UI-independent tile source and image pyramid model
 examples/
   IIIF.Manifest.Serializer.Net.Examples          Small hand-picked feature demos
   IIIF.Manifest.Serializer.Net.Cookbook          Every github.com/IIIF/cookbook-recipes recipe, runnable
@@ -445,6 +453,7 @@ subfolders, `Properties/Services` has 4).
   - [ValuableItem](Shared/ValuableItem/README.md) `Types:2` `Files:2` `Diagrams:✓`
 - [SystemTextJson](SystemTextJson/README.md) `Types:4` `Files:4` `Diagrams:✓`
 - [Validation](Validation/README.md) `Types:5` `Files:6` `Diagrams:✓`
+- [Viewer.Core](Viewer/Core/README.md) `Types:17` `Files:18` `Diagrams:✓`
 
 **Totals**: more than 200 public API types across 219 source files documented in 51 source folders (plus the `Extensions`
 navigational index), spanning the core SDK (`src/IIIF.Manifest.Serializer.Net/`) and all 3
@@ -479,8 +488,8 @@ they are consumer/demo and test code rather than package API surface.
 
 ## Release hygiene
 
-- **Versioning**: all four package versions live in the root [`Directory.Build.props`](../Directory.Build.props)
-  (`<Version>`). `extensions/Directory.Build.props` imports that value and does not override it.
+- **Versioning**: all five package versions live in the root [`Directory.Build.props`](../Directory.Build.props)
+  (`<Version>`). `extensions/Directory.Build.props` and `viewer/Directory.Build.props` import that value and do not override it.
   Bump the root version, not individual `.csproj` files - `Directory.Packages.props` under `src/`, `extensions/`,
   `examples/`, and `tests/` centralizes third-party package *versions*, not this project's own.
 - **License**: the repository ships under **MIT** ([`LICENSE`](../LICENSE)). `PackageLicenseExpression`
@@ -505,10 +514,10 @@ they are consumer/demo and test code rather than package API surface.
   auto-opened issue instead of blocking anything.
 - **Publishing** (`.github/workflows/publish-nuget.yml`): triggers on `v*.*.*` tags, or manually via
   `workflow_dispatch` for a `prerelease` channel with an optional version suffix. Builds, runs both
-  test projects, packs all 4 packages (core + 3 extensions), and pushes every `.nupkg` to nuget.org
+  test projects, packs all 5 packages (core, 3 extensions, and Viewer.Core), and pushes every `.nupkg` to nuget.org
   with `--skip-duplicate`. All workflows pin the .NET SDK via `global-json-file: global.json` -
   never hardcode a different SDK version in a workflow.
-- **Package smoke test** (`scripts/smoke-test-packages.ps1`, issue #13): packs all 4 packages,
+- **Package smoke test** (`scripts/smoke-test-packages.ps1`, issue #13): packs all 5 packages,
   installs them into a throwaway clean console app via `--source` (never a `ProjectReference`),
   and confirms a Manifest with a navPlace extension actually builds/serializes/round-trips through
   the *published artifact* - catching packaging problems CI's `--no-build` steps wouldn't surface

@@ -1920,4 +1920,34 @@ their assertions flipped from `.Should().BeNull()` to asserting the attribute is
 **557 unit tests + 8 architecture tests, all passing**; build succeeds with 0 errors (warnings are
 expected and confined to the test project, per above).
 
-## Status: all 24 (rounds 1-2) + 10 (round 3) milestones complete, plus the round 4 structural refactor, round 5 System.Text.Json interop, round 6 version-detection hardening, round 7 legacy-import normalization audit, round 8 obsolete-member IIIFVersionAttribute decoration, round 9 legacy-mutator severity downgrade (error to warning), round 10 versioned-writer audit with the behavior-to-viewingHint downgrade fix, round 11 auxiliary API surface audit with the Image API info.json read gap fixed, round 12 extension package hardening with the extension-data-dropped-by-IiifSerializer bug fixed, round 13 cookbook coverage inventory confirming 100% official recipe parity with a new coverage matrix, round 14 demo scenarios with the embedded-service-dropped-by-IiifSerializer bug fixed, round 15 upstream standards/ecosystem coverage matrix confirming no missing API-family coverage, round 16 validation layer plus release-hardening (package smoke test, release checklist), round 17 EF Core-style object-graph change tracking plus changed-only manifest/delta output, round 18 a Trackable-infrastructure audit fixing a latent event-subscription leak, four hot-path reflection/scan optimizations, dead-code removal, and an `IAdditionalPropertiesSupport<T>` interface cleanup, and round 19 extending `[Obsolete]` warnings to every deprecated legacy getter and legacy-only type, not just mutators.
+## Round 20: Viewer.Core tile source package, and Image API 2.x `profile` lists (issue #31)
+
+Scope: the tile source and image pyramid model that the planned viewer packages render from.
+
+**New package `IIIF.Manifest.Serializer.Net.Viewer.Core`** (`viewer/`, `netstandard2.1`, namespace
+`IIIF.Manifests.Serializer.Viewer`). Decisions:
+
+- It lives in `viewer/`, not `extensions/`: extensions add spec-defined JSON to the model, while this
+  package adds no JSON at all. Core and the extensions never reference it (enforced in `ArchTests`),
+  and it references nothing but core. Rendering (SkiaSharp) and UI hosts belong in packages on top.
+- `Service`, `Tile` and `Size` are reused as input. Computed results (`PyramidLevel`, `ImageTile`, ...)
+  are plain immutable records, not `TrackableObject<T>`: they are never serialized or edited, and
+  change tracking would be paid for on every tile.
+- Whether an image is tiled follows from `tiles`, not from the compliance level: level 0 services may
+  offer pre-generated tiles. A level 1/2 service that lists none gets a computed 512 px grid, because
+  it must accept arbitrary regions. A level 0 service without tiles falls back to whole images.
+- URLs use each version's canonical size syntax (`w,` in 2.x, `w,h` in 3.0), since static level 0
+  services store files under exactly those paths. The computed grid uses `w,` at 3.0 level 1, where
+  `w,h` is optional.
+- The Image API version is read from the profile and context URIs before `type`, because 2.x services
+  usually have no `type` and `Service` then reports its default, `ImageService3`.
+- `info.json` access goes through `IImageInfoProvider`, so hosts can add caching, authentication or
+  offline access.
+
+**Core bug fixed**: Image API 2.x requires `profile` to be a list, but `Service.Profile` is a string,
+so every conforming 2.x `info.json`, and every manifest embedding such a service, failed with a
+`JsonReaderException`. `ServiceJsonConverter` now takes the first URI as `Profile` and moves the
+profile object's `formats`/`qualities`/`supports`/`maxWidth`/`maxHeight`/`maxArea` to the matching
+3.0-shaped properties. Writing is unchanged, so the list form is not reproduced on output.
+
+## Status: all 24 (rounds 1-2) + 10 (round 3) milestones complete, plus the round 4 structural refactor, round 5 System.Text.Json interop, round 6 version-detection hardening, round 7 legacy-import normalization audit, round 8 obsolete-member IIIFVersionAttribute decoration, round 9 legacy-mutator severity downgrade (error to warning), round 10 versioned-writer audit with the behavior-to-viewingHint downgrade fix, round 11 auxiliary API surface audit with the Image API info.json read gap fixed, round 12 extension package hardening with the extension-data-dropped-by-IiifSerializer bug fixed, round 13 cookbook coverage inventory confirming 100% official recipe parity with a new coverage matrix, round 14 demo scenarios with the embedded-service-dropped-by-IiifSerializer bug fixed, round 15 upstream standards/ecosystem coverage matrix confirming no missing API-family coverage, round 16 validation layer plus release-hardening (package smoke test, release checklist), round 17 EF Core-style object-graph change tracking plus changed-only manifest/delta output, round 18 a Trackable-infrastructure audit fixing a latent event-subscription leak, four hot-path reflection/scan optimizations, dead-code removal, and an `IAdditionalPropertiesSupport<T>` interface cleanup, round 19 extending `[Obsolete]` warnings to every deprecated legacy getter and legacy-only type, not just mutators, and round 20 adding the Viewer.Core tile source package and support for reading Image API 2.x `profile` lists.

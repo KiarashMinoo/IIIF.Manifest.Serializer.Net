@@ -1,7 +1,7 @@
 #!/usr/bin/env pwsh
 <#
 .SYNOPSIS
-    Package smoke test (issue #13, SDK Phase 7): packs the core + 3 extension NuGet packages,
+    Package smoke test (issue #13, SDK Phase 7): packs the core, 3 extension, and Viewer.Core NuGet packages,
     installs them into a throwaway clean console app (never a ProjectReference), and confirms a
     manifest can actually be built/serialized/deserialized using each extension - proving the
     packages work as *published artifacts*, not just as in-repo project references.
@@ -51,7 +51,8 @@ if (-not $SkipPack) {
         "src/IIIF.Manifest.Serializer.Net/IIIF.Manifest.Serializer.Net.csproj",
         "extensions/IIIF.Manifest.Serializer.Net.NavPlace/IIIF.Manifest.Serializer.Net.NavPlace.csproj",
         "extensions/IIIF.Manifest.Serializer.Net.Georeference/IIIF.Manifest.Serializer.Net.Georeference.csproj",
-        "extensions/IIIF.Manifest.Serializer.Net.TextGranularity/IIIF.Manifest.Serializer.Net.TextGranularity.csproj"
+        "extensions/IIIF.Manifest.Serializer.Net.TextGranularity/IIIF.Manifest.Serializer.Net.TextGranularity.csproj",
+        "viewer/IIIF.Manifest.Serializer.Net.Viewer.Core/IIIF.Manifest.Serializer.Net.Viewer.Core.csproj"
     )
 
     $packArgs = @("--configuration", $Configuration, "--output", $packagesDir)
@@ -83,11 +84,13 @@ $coreVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net"
 $navPlaceVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.NavPlace"
 $georeferenceVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.Georeference"
 $textGranularityVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.TextGranularity"
+$viewerCoreVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.Viewer.Core"
 
 Write-Host "Core package version: $coreVersion" -ForegroundColor Cyan
 Write-Host "NavPlace package version: $navPlaceVersion" -ForegroundColor Cyan
 Write-Host "Georeference package version: $georeferenceVersion" -ForegroundColor Cyan
 Write-Host "TextGranularity package version: $textGranularityVersion" -ForegroundColor Cyan
+Write-Host "Viewer.Core package version: $viewerCoreVersion" -ForegroundColor Cyan
 
 Write-Host "`n== Creating clean smoke-test console app ==" -ForegroundColor Cyan
 Remove-Item -Recurse -Force $smokeDir -ErrorAction SilentlyContinue
@@ -113,6 +116,9 @@ try {
         dotnet add package IIIF.Manifest.Serializer.Net.TextGranularity --version $textGranularityVersion --source $packagesDir
         if ($LASTEXITCODE -ne 0) { throw "Failed to install TextGranularity package" }
 
+        dotnet add package IIIF.Manifest.Serializer.Net.Viewer.Core --version $viewerCoreVersion --source $packagesDir
+        if ($LASTEXITCODE -ne 0) { throw "Failed to install Viewer.Core package" }
+
         $programSource = @'
 using IIIF.Manifests.Serializer;
 using IIIF.Manifests.Serializer.Extensions;
@@ -120,6 +126,7 @@ using IIIF.Manifests.Serializer.Nodes;
 using IIIF.Manifests.Serializer.Nodes.Contents.Annotation;
 using IIIF.Manifests.Serializer.Nodes.Contents.Image.Resource;
 using IIIF.Manifests.Serializer.Properties;
+using IIIF.Manifests.Serializer.Viewer;
 
 // Core: build, serialize, and round-trip a Manifest with a painting Annotation.
 var canvas = new Canvas("https://example.org/iiif/canvas/1", new Label("Page 1"), 1000, 800);
@@ -142,6 +149,14 @@ if (roundTripped.Id != manifest.Id) throw new InvalidOperationException("Smoke t
 if (roundTripped.Items.Count != 1) throw new InvalidOperationException("Smoke test FAILED: canvas item did not round-trip.");
 if (roundTripped.NavPlace is null) throw new InvalidOperationException("Smoke test FAILED: navPlace extension did not round-trip.");
 if (!json.Contains("\"type\": \"Manifest\"")) throw new InvalidOperationException("Smoke test FAILED: unexpected V3 output shape.");
+
+// Viewer.Core: turn an info.json document into a tile URL.
+var tileSource = ImageTileSource.FromInfoJson("""
+    { "@context": "http://iiif.io/api/image/3/context.json", "id": "https://example.org/iiif/page1", "type": "ImageService3",
+      "profile": "level2", "width": 800, "height": 1000, "tiles": [{ "width": 512, "scaleFactors": [1, 2] }] }
+    """);
+var tile = tileSource.GetTile(tileSource.SelectLevel(1), 1, 1);
+if (tile.Url != "https://example.org/iiif/page1/512,512,288,488/288,488/0/default.jpg") throw new InvalidOperationException($"Smoke test FAILED: unexpected tile URL {tile.Url}.");
 
 Console.WriteLine("PACKAGE SMOKE TEST PASSED");
 Console.WriteLine(json);
@@ -166,4 +181,4 @@ finally {
     Remove-Item -Recurse -Force $smokeDir -ErrorAction SilentlyContinue
 }
 
-Write-Host "`nPackage smoke test PASSED for core ($coreVersion), NavPlace ($navPlaceVersion), Georeference ($georeferenceVersion), TextGranularity ($textGranularityVersion)." -ForegroundColor Green
+Write-Host "`nPackage smoke test PASSED for core ($coreVersion), NavPlace ($navPlaceVersion), Georeference ($georeferenceVersion), TextGranularity ($textGranularityVersion), Viewer.Core ($viewerCoreVersion)." -ForegroundColor Green

@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <PackageId>IIIF.Manifest.Serializer.Net.Viewer.Core</PackageId>
+        <Title>IIIF Manifest Serializer .NET Viewer Core</Title>
+        <Description>UI-independent tile source and image pyramid model for IIIF viewers: turns Image API 2.x and 3.0 service descriptors into zoom levels, tile grids, and image request URLs.</Description>
+        <PackageTags>iiif;image-api;viewer;tiles;pyramid;deep-zoom;info-json</PackageTags>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\..\src\IIIF.Manifest.Serializer.Net\IIIF.Manifest.Serializer.Net.csproj"/>
+    </ItemGroup>
+</Project>

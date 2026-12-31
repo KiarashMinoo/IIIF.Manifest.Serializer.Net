@@ -89,7 +89,7 @@ public sealed class ServiceJsonConverter : JsonConverter<IBaseService>
         {
             case "ImageService2":
             case "ImageService3":
-                return WithPrefixedIdType(serviceToken).ToObject<Properties.Services.Service>(LeafSerializer);
+                return ReadImageService(serviceToken);
             case "AuthCookieService1":
             case "AuthTokenService1":
             case "AuthLogoutService1":
@@ -119,7 +119,7 @@ public sealed class ServiceJsonConverter : JsonConverter<IBaseService>
         var jProfile = serviceToken.TryGetToken(ProfileJName);
         if (jProfile != null)
         {
-            var profileValue = jProfile.ToString();
+            var profileValue = (jProfile is JArray profiles ? FirstProfileUri(profiles) : jProfile)?.ToString() ?? string.Empty;
             if (profileValue.Contains("auth", StringComparison.OrdinalIgnoreCase))
                 try
                 {
@@ -135,13 +135,13 @@ public sealed class ServiceJsonConverter : JsonConverter<IBaseService>
                 return WithUnprefixedIdType(serviceToken).ToObject<DiscoveryService>(LeafSerializer);
             else if (profileValue.Contains("content-state", StringComparison.OrdinalIgnoreCase))
                 return WithUnprefixedIdType(serviceToken).ToObject<ContentStateService>(LeafSerializer);
-            else if (profileValue.Contains("image", StringComparison.OrdinalIgnoreCase)) return WithPrefixedIdType(serviceToken).ToObject<Properties.Services.Service>(LeafSerializer);
+            else if (profileValue.Contains("image", StringComparison.OrdinalIgnoreCase)) return ReadImageService(serviceToken);
         }
 
         // Fallback: try to deserialize as the most common service type (ImageService)
         try
         {
-            return WithPrefixedIdType(serviceToken).ToObject<Properties.Services.Service>(LeafSerializer);
+            return ReadImageService(serviceToken);
         }
         catch (JsonException)
         {
@@ -179,6 +179,52 @@ public sealed class ServiceJsonConverter : JsonConverter<IBaseService>
         RenameIfPresent(clone, "@id", "id");
         RenameIfPresent(clone, "@type", "type");
         return clone;
+    }
+
+    private static Properties.Services.Service? ReadImageService(JToken serviceToken)
+    {
+        return WithScalarProfile(WithPrefixedIdType(serviceToken)).ToObject<Properties.Services.Service>(LeafSerializer);
+    }
+
+    /// <summary>
+    ///     Image API 2.x defines <c>profile</c> as a list: a compliance-level URI, optionally followed by
+    ///     profile description objects. The model is 3.0-shaped (a scalar <c>profile</c> plus top-level
+    ///     <c>extraFormats</c>/<c>extraQualities</c>/<c>extraFeatures</c>/<c>max*</c>), so the list is
+    ///     rewritten into that shape here. A no-op when <c>profile</c> is already a scalar.
+    /// </summary>
+    private static JToken WithScalarProfile(JToken serviceToken)
+    {
+        if (serviceToken is not JObject obj || obj[ProfileJName] is not JArray) return serviceToken;
+
+        var clone = (JObject)obj.DeepClone();
+        var profiles = (JArray)clone[ProfileJName]!;
+        clone.Remove(ProfileJName);
+        if (FirstProfileUri(profiles) is { } profileUri) clone[ProfileJName] = profileUri;
+
+        foreach (var description in profiles.OfType<JObject>())
+        {
+            AppendValues(clone, Properties.Services.Service.ExtraFormatsJName, description["formats"]);
+            AppendValues(clone, Properties.Services.Service.ExtraQualitiesJName, description["qualities"]);
+            AppendValues(clone, Properties.Services.Service.ExtraFeaturesJName, description["supports"]);
+
+            foreach (var limit in new[] { Properties.Services.Service.MaxWidthJName, Properties.Services.Service.MaxHeightJName, Properties.Services.Service.MaxAreaJName })
+                if (clone[limit] is null && description[limit] is { } value)
+                    clone[limit] = value;
+        }
+
+        return clone;
+    }
+
+    private static JToken? FirstProfileUri(JArray profiles)
+    {
+        return profiles.FirstOrDefault(x => x.Type == JTokenType.String);
+    }
+
+    private static void AppendValues(JObject obj, string name, JToken? values)
+    {
+        if (values is not JArray { Count: > 0 } additions) return;
+
+        obj[name] = new JArray((obj[name] as JArray ?? []).Concat(additions).Distinct(JToken.EqualityComparer));
     }
 
     private static void RenameIfPresent(JObject obj, string oldName, string newName)

@@ -3,7 +3,7 @@
   "minLines": 10,
   "minTokens": 100,
   "format": ["csharp"],
-  "path": ["src", "extensions"],
+  "path": ["src", "extensions", "viewer"],
   "ignore": [
     "**/bin/**",
     "**/obj/**",

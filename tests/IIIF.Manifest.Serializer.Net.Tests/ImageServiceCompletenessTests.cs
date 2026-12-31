@@ -1,3 +1,7 @@
+using System.Linq;
+using IIIF.Manifests.Serializer.Nodes;
+using IIIF.Manifests.Serializer.Nodes.Contents.Annotation;
+using IIIF.Manifests.Serializer.Nodes.Contents.Image.Resource;
 using IIIF.Manifests.Serializer.Properties.Services;
 using Newtonsoft.Json.Linq;
 
@@ -112,5 +116,59 @@ public class ImageServiceCompletenessTests
         var act = () => Service.FromInfoJson("   ");
 
         act.Should().Throw<ArgumentException>();
+    }
+
+    // Image API 2.x defines "profile" as a list, so this is the shape of every conforming 2.x info.json.
+    private const string InfoJsonV2 = """
+                                      {
+                                        "@context": "http://iiif.io/api/image/2/context.json",
+                                        "@id": "https://example.org/iiif/page1",
+                                        "protocol": "http://iiif.io/api/image",
+                                        "width": 6000,
+                                        "height": 4000,
+                                        "profile": [
+                                          "http://iiif.io/api/image/2/level2.json",
+                                          { "formats": ["gif", "webp"], "qualities": ["color"], "supports": ["rotationArbitrary"], "maxWidth": 2000, "maxArea": 3000000 }
+                                        ]
+                                      }
+                                      """;
+
+    [Fact]
+    public void Service_FromInfoJson_Should_ReadV2ProfileList()
+    {
+        var service = Service.FromInfoJson(InfoJsonV2);
+
+        service.Profile.Should().Be("http://iiif.io/api/image/2/level2.json");
+        service.ExtraFormats.Select(x => x.Value).Should().Equal("gif", "webp");
+        service.ExtraQualities.Select(x => x.Value).Should().Equal("color");
+        service.ExtraFeatures.Select(x => x.Value).Should().Equal("rotationArbitrary");
+        service.MaxWidth.Should().Be(2000);
+        service.MaxHeight.Should().BeNull();
+        service.MaxArea.Should().Be(3000000);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("\"@type\": \"ImageService2\",")]
+    public void DeserializeManifest_Should_ReadEmbeddedServiceWithV2ProfileList(string type)
+    {
+        var service = InfoJsonV2.Insert(1, type);
+        var json = $$"""
+                     {
+                       "@context": "http://iiif.io/api/presentation/2/context.json", "@id": "https://example.org/m", "@type": "sc:Manifest", "label": "m",
+                       "sequences": [{ "@type": "sc:Sequence", "canvases": [{
+                         "@id": "https://example.org/c", "@type": "sc:Canvas", "label": "c", "height": 4000, "width": 6000,
+                         "images": [{ "@id": "https://example.org/i", "@type": "oa:Annotation", "motivation": "sc:painting", "on": "https://example.org/c",
+                           "resource": { "@id": "https://example.org/i.jpg", "@type": "dctypes:Image", "format": "image/jpeg", "service": {{service}} } }]
+                       }] }]
+                     }
+                     """;
+
+        var manifest = IiifSerializer.DeserializeManifest(json);
+
+        var annotation = (Annotation)manifest.Items.OfType<Canvas>().Single().Items.OfType<AnnotationPage>().Single().Items.Single();
+        var read = ((ImageResource)annotation.Body).Service.Should().ContainSingle().Which.Should().BeOfType<Service>().Which;
+        read.Profile.Should().Be("http://iiif.io/api/image/2/level2.json");
+        read.MaxWidth.Should().Be(2000);
     }
 }
