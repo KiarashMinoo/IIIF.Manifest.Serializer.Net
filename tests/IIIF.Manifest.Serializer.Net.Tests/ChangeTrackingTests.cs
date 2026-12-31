@@ -2,7 +2,10 @@ using System.Linq;
 using IIIF.Manifests.Serializer.ChangeTracking;
 using IIIF.Manifests.Serializer.Extensions;
 using IIIF.Manifests.Serializer.Nodes;
+using IIIF.Manifests.Serializer.Nodes.Contents.Annotation;
+using IIIF.Manifests.Serializer.Nodes.Contents.Image.Resource;
 using IIIF.Manifests.Serializer.Properties;
+using IIIF.Manifests.Serializer.Properties.Services;
 using IIIF.Manifests.Serializer.Shared.Trackable.Collections;
 using IIIF.Manifests.Serializer.Shared.Trackable.Notifications;
 using IIIF.Manifests.Serializer.Shared.Trackable.Objects;
@@ -371,5 +374,42 @@ public class ChangeTrackingTests
         raised.Should().NotBeNull();
         raised!.IsCollection.Should().BeTrue();
         raised.ChangeType.Should().Be(CollectionChangeType.Added);
+    }
+
+    [Theory]
+    [InlineData(IiifPresentationVersion.V2_0)]
+    [InlineData(IiifPresentationVersion.V2_1)]
+    [InlineData(IiifPresentationVersion.V3_0)]
+    public void Serialize_ModifiedObjects_Should_NotWriteHasChanges(IiifPresentationVersion version)
+    {
+        var manifest = CreateModifiedManifest();
+
+        var json = IiifSerializer.Serialize(manifest, new IiifSerializerOptions(version));
+
+        manifest.HasChanges.Should().BeTrue();
+        json.Should().Contain("https://example.org/image-service").And.NotContain(nameof(Manifest.HasChanges));
+        manifest.Serialize().Should().NotContain(nameof(Manifest.HasChanges));
+    }
+
+    [Fact]
+    public void Deserialize_DocumentWrittenWithHasChanges_Should_DropIt()
+    {
+        // Documents saved by earlier versions can still contain the leaked property.
+        var service = Service.FromInfoJson("""{ "id": "https://example.org/image-service", "type": "ImageService3", "profile": "level2", "HasChanges": true }""");
+
+        service.HasChanges.Should().BeFalse();
+        service.ToInfoJson().Should().NotContain(nameof(Service.HasChanges));
+    }
+
+    private static Manifest CreateModifiedManifest()
+    {
+        var image = new ImageResource("https://example.org/page1.jpg", ImageFormat.Jpg)
+            .AddService(new Service("http://iiif.io/api/image/3/context.json", "https://example.org/image-service", "level2"));
+        var canvas = new Canvas("https://example.org/canvas/1", new Label("Page 1"), 1000, 800)
+            .AddAnnotation(new Annotation("https://example.org/annotation/1", image, new AnnotationTarget("https://example.org/canvas/1")));
+
+        return new Manifest("https://example.org/manifest", new Label("Title"))
+            .AddItem(canvas)
+            .SetNavPlace(new NavPlace("https://example.org/navplace").AddFeature(new Feature("https://example.org/feature/1")));
     }
 }

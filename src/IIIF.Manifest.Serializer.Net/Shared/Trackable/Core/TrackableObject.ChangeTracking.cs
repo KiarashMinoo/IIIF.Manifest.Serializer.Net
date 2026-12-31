@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 using IIIF.Manifests.Serializer.ChangeTracking;
 using IIIF.Manifests.Serializer.Shared.Trackable.Collections;
+using Newtonsoft.Json;
 
 namespace IIIF.Manifests.Serializer.Shared.Trackable.Core;
 
@@ -13,6 +14,8 @@ namespace IIIF.Manifests.Serializer.Shared.Trackable.Core;
 /// </summary>
 public partial class TrackableObject : IIiifChangeTrackable
 {
+    // Runtime state, not IIIF data: without this it ends up in the JSON of every modified object.
+    [JsonIgnore]
     public bool HasChanges => HasChangesCore(new HashSet<object>(ReferenceEqualityComparer.Instance));
 
     public IReadOnlyCollection<IiifChangeEntry> GetChanges()

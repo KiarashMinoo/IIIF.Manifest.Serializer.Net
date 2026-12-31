@@ -272,7 +272,7 @@ public sealed class Service : BaseItem<Service>, IDimensionSupport<Service>, IBa
 
     public Service RemoveExtraQuality(ImageQuality quality)
     {
-        return SetElementValue(a => a.ExtraQualities, collection => collection.With(quality));
+        return SetElementValue(a => a.ExtraQualities, collection => collection.Without(quality));
     }
 
     // Value object overloads for extra features

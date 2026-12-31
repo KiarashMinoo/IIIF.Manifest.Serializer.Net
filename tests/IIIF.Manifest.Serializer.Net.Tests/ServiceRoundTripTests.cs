@@ -291,4 +291,16 @@ public class ServiceRoundTripTests
         manifest.Service.Should().ContainSingle(x => ((AuthService1)x).Id == "https://example.org/auth/inline");
         manifest.Services.Should().ContainSingle(x => ((AuthAccessTokenService2)x).Id == "https://example.org/auth/toplevel");
     }
+
+    [Fact]
+    public void ImageService_RemoveExtraQuality_Should_RemoveOnlyThatQuality()
+    {
+        var service = new Service("http://iiif.io/api/image/3/context.json", "https://example.org/image-service", "level2")
+            .AddExtraQuality("gray")
+            .AddExtraQuality("bitonal");
+
+        service.RemoveExtraQuality(ImageQuality.Gray);
+
+        service.ExtraQualities.Should().ContainSingle().Which.Should().Be(ImageQuality.Bitonal);
+    }
 }

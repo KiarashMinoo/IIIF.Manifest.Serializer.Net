@@ -300,6 +300,9 @@ public partial class TrackableObject<TTrackableObject> : Core.TrackableObject, I
 
         public void Add(string key, object? value)
         {
+            // Earlier versions wrote HasChanges into documents; keeping it here would write it out again.
+            if (key == nameof(HasChanges)) return;
+
             owner.SetElementValue(value, true, key);
         }
 
