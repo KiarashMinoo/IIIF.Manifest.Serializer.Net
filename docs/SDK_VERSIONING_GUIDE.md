@@ -1950,4 +1950,27 @@ so every conforming 2.x `info.json`, and every manifest embedding such a service
 profile object's `formats`/`qualities`/`supports`/`maxWidth`/`maxHeight`/`maxArea` to the matching
 3.0-shaped properties. Writing is unchanged, so the list form is not reproduced on output.
 
-## Status: all 24 (rounds 1-2) + 10 (round 3) milestones complete, plus the round 4 structural refactor, round 5 System.Text.Json interop, round 6 version-detection hardening, round 7 legacy-import normalization audit, round 8 obsolete-member IIIFVersionAttribute decoration, round 9 legacy-mutator severity downgrade (error to warning), round 10 versioned-writer audit with the behavior-to-viewingHint downgrade fix, round 11 auxiliary API surface audit with the Image API info.json read gap fixed, round 12 extension package hardening with the extension-data-dropped-by-IiifSerializer bug fixed, round 13 cookbook coverage inventory confirming 100% official recipe parity with a new coverage matrix, round 14 demo scenarios with the embedded-service-dropped-by-IiifSerializer bug fixed, round 15 upstream standards/ecosystem coverage matrix confirming no missing API-family coverage, round 16 validation layer plus release-hardening (package smoke test, release checklist), round 17 EF Core-style object-graph change tracking plus changed-only manifest/delta output, round 18 a Trackable-infrastructure audit fixing a latent event-subscription leak, four hot-path reflection/scan optimizations, dead-code removal, and an `IAdditionalPropertiesSupport<T>` interface cleanup, round 19 extending `[Obsolete]` warnings to every deprecated legacy getter and legacy-only type, not just mutators, and round 20 adding the Viewer.Core tile source package and support for reading Image API 2.x `profile` lists.
+## Round 21: Viewer.Skia rendering engine (issue #32)
+
+Scope: pan, zoom, tile loading and tile caching, shared by the planned WPF and MAUI controls.
+
+**New package `IIIF.Manifest.Serializer.Net.Viewer.Skia`** (`viewer/`, `netstandard2.1`, namespace
+`IIIF.Manifests.Serializer.Viewer.Skia`). Decisions:
+
+- The issue places the engine in Viewer.Core. It is a separate package instead, so that computing tiles
+  doesn't bring in SkiaSharp and its native libraries. `ArchTests` keeps UI frameworks out of it.
+- `PanZoomController` holds no Skia types and knows no device. Hosts pass distances, zoom factors and
+  timestamps. Inertia follows a closed-form exponential decay, so its path doesn't depend on frame rate.
+- Images are placed by `PlacedImage.Bounds` in content coordinates, not image pixels, because a IIIF canvas
+  and its image usually differ in size, and because paging (#33) has to lay out several canvases.
+- The renderer owns the cache and holds one lock while drawing, inserting and evicting. An evicted bitmap is
+  disposed at once, so it must not be in use by a draw on another thread.
+- Tiles on screen are never evicted, and no more tiles are requested than fit the budget. Without both
+  rules, a view that needs more than the budget would evict and request the same tiles forever.
+- Bitmaps are decoded on background threads. `SKImage.FromEncodedData` would defer that to the first draw.
+- Only visible tiles of the current level are requested, as the issue asks, so there is no preloaded
+  low-resolution layer. Cached tiles of other levels fill the gaps.
+- Failed tiles are retried only on request (`RetryFailed`), not on every frame. The Auth flow (#34) can use
+  that after signing in.
+
+## Status: all 24 (rounds 1-2) + 10 (round 3) milestones complete, plus the round 4 structural refactor, round 5 System.Text.Json interop, round 6 version-detection hardening, round 7 legacy-import normalization audit, round 8 obsolete-member IIIFVersionAttribute decoration, round 9 legacy-mutator severity downgrade (error to warning), round 10 versioned-writer audit with the behavior-to-viewingHint downgrade fix, round 11 auxiliary API surface audit with the Image API info.json read gap fixed, round 12 extension package hardening with the extension-data-dropped-by-IiifSerializer bug fixed, round 13 cookbook coverage inventory confirming 100% official recipe parity with a new coverage matrix, round 14 demo scenarios with the embedded-service-dropped-by-IiifSerializer bug fixed, round 15 upstream standards/ecosystem coverage matrix confirming no missing API-family coverage, round 16 validation layer plus release-hardening (package smoke test, release checklist), round 17 EF Core-style object-graph change tracking plus changed-only manifest/delta output, round 18 a Trackable-infrastructure audit fixing a latent event-subscription leak, four hot-path reflection/scan optimizations, dead-code removal, and an `IAdditionalPropertiesSupport<T>` interface cleanup, round 19 extending `[Obsolete]` warnings to every deprecated legacy getter and legacy-only type, not just mutators, round 20 adding the Viewer.Core tile source package and support for reading Image API 2.x `profile` lists, and round 21 adding the Viewer.Skia rendering engine.

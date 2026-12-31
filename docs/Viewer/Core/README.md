@@ -123,4 +123,5 @@ flowchart LR
 ## See Also
 
 - [`Service`](../../Properties/Services/README.md), the Image API service descriptor this package reads
+- [Viewer.Skia](../Skia/README.md), the rendering engine built on this package
 - [SDK_VERSIONING_GUIDE.md, Round 20](../../SDK_VERSIONING_GUIDE.md) for the design decisions

@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <PackageId>IIIF.Manifest.Serializer.Net.Viewer.Skia</PackageId>
+        <Title>IIIF Manifest Serializer .NET Viewer Skia</Title>
+        <Description>UI-independent rendering engine for IIIF viewers, built on SkiaSharp: pan, zoom, and inertia, on-demand tile loading, and a tile cache with a memory budget.</Description>
+        <PackageTags>iiif;image-api;viewer;tiles;deep-zoom;pan-zoom;skiasharp</PackageTags>
+        <RootNamespace>IIIF.Manifests.Serializer.Viewer.Skia</RootNamespace>
+    </PropertyGroup>
+    <ItemGroup>
+        <Compile Include="..\IIIF.Manifest.Serializer.Net.Viewer.Core\IsExternalInit.cs" Link="IsExternalInit.cs"/>
+        <PackageReference Include="SkiaSharp"/>
+        <ProjectReference Include="..\IIIF.Manifest.Serializer.Net.Viewer.Core\IIIF.Manifest.Serializer.Net.Viewer.Core.csproj"/>
+    </ItemGroup>
+</Project>
