@@ -49,6 +49,7 @@ resources, image services, and related IIIF service payloads.
 - Opt-in, version-aware validation for manifests, collections, and manifest JSON.
 - Recursive object-graph change tracking, including collection changes and manifest delta envelopes.
 - Extension packages for navPlace, Georeference, and Text Granularity.
+- A UI-independent viewer package that turns Image API 2.x/3.0 services into zoom levels, tile grids, and image URLs.
 - A cookbook example project with faithful C# reconstructions of 71 real IIIF Cookbook recipes.
 - `System.Text.Json` interop for `Manifest`/`Collection`/`AnnotationCollection`/`ContentState`: each
   carries a bridging `[JsonConverter]` so `System.Text.Json.JsonSerializer.Serialize`/`Deserialize`
@@ -76,6 +77,7 @@ resources, image services, and related IIIF service payloads.
 | `extensions/IIIF.Manifest.Serializer.Net.NavPlace`        | navPlace / GeoJSON-LD extension types.                                                                                                                               |
 | `extensions/IIIF.Manifest.Serializer.Net.Georeference`    | Georeference annotation, target, selector, and transformation types.                                                                                                 |
 | `extensions/IIIF.Manifest.Serializer.Net.TextGranularity` | Text Granularity extension values and helpers.                                                                                                                       |
+| `viewer/IIIF.Manifest.Serializer.Net.Viewer.Core`         | Tile source and image pyramid model for viewers, without any UI dependency.                                                                                          |
 | `examples/IIIF.Manifest.Serializer.Net.Cookbook`          | IIIF Cookbook recipe builders.                                                                                                                                       |
 | `examples/IIIF.Manifest.Serializer.Net.Examples`          | Smaller demo catalog.                                                                                                                                                |
 | `tests/IIIF.Manifest.Serializer.Net.Tests`                | xUnit coverage for serializers, compatibility views, services, extensions, and examples.                                                                             |
@@ -122,7 +124,13 @@ dotnet add package IIIF.Manifest.Serializer.Net.Georeference
 dotnet add package IIIF.Manifest.Serializer.Net.TextGranularity
 ```
 
-All four packages use the version in `Directory.Build.props`; extension packages reference the
+For a viewer that requests image tiles, add the viewer core package:
+
+```powershell
+dotnet add package IIIF.Manifest.Serializer.Net.Viewer.Core
+```
+
+All five packages use the version in `Directory.Build.props`; the extension and viewer packages reference the
 matching core package version when packed.
 
 ```csharp
@@ -316,8 +324,9 @@ describes the package as:
 | `IIIF.Manifest.Serializer.Net.NavPlace` | [navPlace package](https://www.nuget.org/packages/IIIF.Manifest.Serializer.Net.NavPlace) | [navPlace API](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Extensions/NavPlace/README.md) |
 | `IIIF.Manifest.Serializer.Net.Georeference` | [Georeference package](https://www.nuget.org/packages/IIIF.Manifest.Serializer.Net.Georeference) | [Georeference API](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Extensions/Georeference/README.md) |
 | `IIIF.Manifest.Serializer.Net.TextGranularity` | [Text Granularity package](https://www.nuget.org/packages/IIIF.Manifest.Serializer.Net.TextGranularity) | [Text Granularity API](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Extensions/TextGranularity/README.md) |
+| `IIIF.Manifest.Serializer.Net.Viewer.Core` | [Viewer core package](https://www.nuget.org/packages/IIIF.Manifest.Serializer.Net.Viewer.Core) | [Viewer core API](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Viewer/Core/README.md) |
 
-All four packages are consumed straight from [nuget.org](https://www.nuget.org) - there is no
+All five packages are consumed straight from [nuget.org](https://www.nuget.org) - there is no
 `NuGet.Config` in this repository and no private/custom feed to configure.
 
 This repository's package version is managed by the root `Directory.Build.props`. Folder-scoped
@@ -342,7 +351,7 @@ locally before tagging.
   `AcceptChanges()`, parent/child propagation, collection add/remove semantics, and changed-only
   manifest/delta output via `Manifest.GetChangedManifest()`/`GetChangeSet()`.
 - **API reference** - every folder under `src/IIIF.Manifest.Serializer.Net/` and
-  `extensions/*` has its own README under `docs/`, mirroring the source tree 1:1 (types, members,
+  `extensions/*`, plus `viewer/*`, has its own README under `docs/`, mirroring the source tree 1:1 (types, members,
   attributes, Mermaid diagrams, package dependencies). Two-level catalog below; each area links to
   its own deeper nesting.
 
@@ -360,6 +369,7 @@ locally before tagging.
   | [Shared](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Shared/README.md) | 39 | 36 | ✓ |
   | [System.Text.Json interop](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/SystemTextJson/README.md) | 4 | 4 | ✓ |
   | [Validation](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Validation/README.md) | 5 | 6 | ✓ |
+  | [Viewer.Core](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Viewer/Core/README.md) | 17 | 18 | ✓ |
 
   More than 200 public API types across 219 source files are documented in 51 source folders. See
   the [documentation catalog](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/README.md#docs-catalog) for the fully expanded catalog

@@ -14,6 +14,9 @@
     <Folder Name="/src/">
         <Project Path="src/IIIF.Manifest.Serializer.Net/IIIF.Manifest.Serializer.Net.csproj" />
     </Folder>
+    <Folder Name="/viewer/">
+        <Project Path="viewer/IIIF.Manifest.Serializer.Net.Viewer.Core/IIIF.Manifest.Serializer.Net.Viewer.Core.csproj" />
+    </Folder>
     <Folder Name="/tests/">
         <Project Path="tests/IIIF.Manifest.Serializer.Net.ArchTests/IIIF.Manifest.Serializer.Net.ArchTests.csproj" />
         <Project Path="tests/IIIF.Manifest.Serializer.Net.Tests/IIIF.Manifest.Serializer.Net.Tests.csproj" />

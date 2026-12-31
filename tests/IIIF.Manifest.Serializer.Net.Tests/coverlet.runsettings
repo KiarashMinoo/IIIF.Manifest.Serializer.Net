@@ -7,7 +7,7 @@
           <Format>cobertura</Format>
           <!-- Coverage is measured for the core library and extension packages only.
                Cookbook/Examples/Tests assemblies are demo/harness code, not the SDK surface. -->
-          <Include>[IIIF.Manifest.Serializer.Net]*,[IIIF.Manifest.Serializer.Net.NavPlace]*,[IIIF.Manifest.Serializer.Net.Georeference]*,[IIIF.Manifest.Serializer.Net.TextGranularity]*</Include>
+          <Include>[IIIF.Manifest.Serializer.Net]*,[IIIF.Manifest.Serializer.Net.NavPlace]*,[IIIF.Manifest.Serializer.Net.Georeference]*,[IIIF.Manifest.Serializer.Net.TextGranularity]*,[IIIF.Manifest.Serializer.Net.Viewer.Core]*</Include>
         </Configuration>
       </DataCollector>
     </DataCollectors>

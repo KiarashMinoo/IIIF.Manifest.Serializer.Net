@@ -15,9 +15,9 @@ workflow YAML.
 
 ## Packaging
 
-- [ ] Root `Directory.Build.props`'s `<Version>` reflects the intended version for all 4 packages; `extensions/Directory.Build.props` imports it and does not define a separate package version.
+- [ ] Root `Directory.Build.props`'s `<Version>` reflects the intended version for all 5 packages; `extensions/Directory.Build.props` and `viewer/Directory.Build.props` import it and do not define a separate package version.
 - [ ] Package metadata verified: `Authors`/`Company`/`Product`/license expression/repository URL in `Directory.Build.props` are current and match this repository (see "License metadata" below).
-- [ ] `./scripts/smoke-test-packages.ps1` passes locally - packs all 4 packages, installs them into a throwaway clean console app via `--source` (never a `ProjectReference`), and confirms a Manifest with a navPlace extension actually builds/serializes/round-trips through the *published artifact*, not just the in-repo project. This also runs automatically in `publish-nuget.yml`'s `pack` job, before packages are uploaded/published - a failure there blocks the `publish` job entirely.
+- [ ] `./scripts/smoke-test-packages.ps1` passes locally - packs all 5 packages, installs them into a throwaway clean console app via `--source` (never a `ProjectReference`), and confirms a Manifest with a navPlace extension actually builds/serializes/round-trips through the *published artifact*, not just the in-repo project. This also runs automatically in `publish-nuget.yml`'s `pack` job, before packages are uploaded/published - a failure there blocks the `publish` job entirely.
 - [ ] README install example (`docs/README.md`'s "Install" section) matches the actual package IDs and current version.
 
 ## License
@@ -37,7 +37,7 @@ workflow YAML.
 This SDK does not currently run an automated public-API-diff tool (e.g.
 `Microsoft.CodeAnalysis.PublicApiAnalyzers`, `Microsoft.DotNet.ApiCompat`) - adopting one is a
 larger, separate change (it requires committing an initial `PublicAPI.Shipped.txt`/
-`PublicAPI.Unshipped.txt` baseline covering the SDK's entire existing public surface across 4
+`PublicAPI.Unshipped.txt` baseline covering the SDK's entire existing public surface across 5
 packages, which is a substantial one-time cost of its own). Until that's adopted:
 
 - [ ] Manually confirm no public type/member was removed or had its signature changed in a

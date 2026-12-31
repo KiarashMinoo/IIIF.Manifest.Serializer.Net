@@ -66,6 +66,9 @@ was to reshape it into a **version-aware** SDK:
   + base64url codec), Image API service descriptor (2.x/3.0 toggle, tiles, extraFormats, info.json).
 - Extensions: navPlace, Georeference, Text Granularity - each an independently-versioned NuGet
   package.
+- `viewer/IIIF.Manifest.Serializer.Net.Viewer.Core` - a separate package that turns Image API services
+  into pyramid levels, tiles, and image URLs. No UI dependency, and core never references it. See
+  [`docs/Viewer/Core/README.md`](docs/Viewer/Core/README.md).
 - `IIIF.Manifests.Serializer.Validation` - an opt-in, version-aware validation layer
   (`IiifValidator.ValidateManifest`/`ValidateCollection`/`ValidateJson`) separate from parsing,
   which stays tolerant by design. See [`docs/README.md`](docs/README.md#validation).

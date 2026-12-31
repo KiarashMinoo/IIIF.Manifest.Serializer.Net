@@ -3,6 +3,7 @@ using System.Reflection;
 using AwesomeAssertions;
 using IIIF.Manifests.Serializer.Extensions;
 using IIIF.Manifests.Serializer.Nodes;
+using IIIF.Manifests.Serializer.Viewer;
 using Xunit;
 
 namespace IIIF.Manifests.Serializer.ArchTests;
@@ -23,6 +24,7 @@ public class AssemblyDependencyTests
     private static readonly Assembly NavPlaceAssembly = typeof(NavPlace).Assembly;
     private static readonly Assembly GeoreferenceAssembly = typeof(GeoreferenceAnnotation).Assembly;
     private static readonly Assembly TextGranularityAssembly = typeof(TextGranularity).Assembly;
+    private static readonly Assembly ViewerCoreAssembly = typeof(ImageTileSource).Assembly;
 
     [Fact]
     public void CoreAssembly_Should_NotReferenceAnyExtension()
@@ -58,6 +60,20 @@ public class AssemblyDependencyTests
         var referenced = ReferencedNames(GeoreferenceAssembly);
 
         referenced.Should().NotContain(n => n.StartsWith("IIIF.Manifest.Serializer.Net.TextGranularity"));
+    }
+
+    [Fact]
+    public void CoreAndExtensionAssemblies_Should_NotReferenceViewer()
+    {
+        new[] { CoreAssembly, NavPlaceAssembly, GeoreferenceAssembly, TextGranularityAssembly }
+            .SelectMany(ReferencedNames)
+            .Should().NotContain(n => n.StartsWith("IIIF.Manifest.Serializer.Net.Viewer"));
+    }
+
+    [Fact]
+    public void ViewerCoreAssembly_Should_OnlyReferenceCoreAndTheStandardLibrary()
+    {
+        ReferencedNames(ViewerCoreAssembly).Should().BeEquivalentTo("netstandard", "IIIF.Manifest.Serializer.Net");
     }
 
     private static string[] ReferencedNames(Assembly assembly)
