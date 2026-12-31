@@ -4,6 +4,7 @@ using AwesomeAssertions;
 using IIIF.Manifests.Serializer.Extensions;
 using IIIF.Manifests.Serializer.Nodes;
 using IIIF.Manifests.Serializer.Viewer;
+using IIIF.Manifests.Serializer.Viewer.Skia;
 using Xunit;
 
 namespace IIIF.Manifests.Serializer.ArchTests;
@@ -25,6 +26,7 @@ public class AssemblyDependencyTests
     private static readonly Assembly GeoreferenceAssembly = typeof(GeoreferenceAnnotation).Assembly;
     private static readonly Assembly TextGranularityAssembly = typeof(TextGranularity).Assembly;
     private static readonly Assembly ViewerCoreAssembly = typeof(ImageTileSource).Assembly;
+    private static readonly Assembly ViewerSkiaAssembly = typeof(ImageRenderer).Assembly;
 
     [Fact]
     public void CoreAssembly_Should_NotReferenceAnyExtension()
@@ -74,6 +76,13 @@ public class AssemblyDependencyTests
     public void ViewerCoreAssembly_Should_OnlyReferenceCoreAndTheStandardLibrary()
     {
         ReferencedNames(ViewerCoreAssembly).Should().BeEquivalentTo("netstandard", "IIIF.Manifest.Serializer.Net");
+    }
+
+    [Fact]
+    public void ViewerSkiaAssembly_Should_NotReferenceAnyUiFramework()
+    {
+        ReferencedNames(ViewerSkiaAssembly).Should().BeSubsetOf(
+            ["netstandard", "IIIF.Manifest.Serializer.Net", "IIIF.Manifest.Serializer.Net.Viewer.Core", "SkiaSharp"]);
     }
 
     private static string[] ReferencedNames(Assembly assembly)

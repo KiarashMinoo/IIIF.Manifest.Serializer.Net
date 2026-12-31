@@ -22,6 +22,10 @@ updates:
         patterns:
           - "Newtonsoft.Json"
           - "System.Text.Json"
+      # The native packages have to match the managed one.
+      skiasharp-packages:
+        patterns:
+          - "SkiaSharp*"
 
   - package-ecosystem: "github-actions"
     directory: "/"

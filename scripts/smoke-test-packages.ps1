@@ -1,7 +1,7 @@
 #!/usr/bin/env pwsh
 <#
 .SYNOPSIS
-    Package smoke test (issue #13, SDK Phase 7): packs the core, 3 extension, and Viewer.Core NuGet packages,
+    Package smoke test (issue #13, SDK Phase 7): packs the core, 3 extension, and 2 viewer NuGet packages,
     installs them into a throwaway clean console app (never a ProjectReference), and confirms a
     manifest can actually be built/serialized/deserialized using each extension - proving the
     packages work as *published artifacts*, not just as in-repo project references.
@@ -52,7 +52,8 @@ if (-not $SkipPack) {
         "extensions/IIIF.Manifest.Serializer.Net.NavPlace/IIIF.Manifest.Serializer.Net.NavPlace.csproj",
         "extensions/IIIF.Manifest.Serializer.Net.Georeference/IIIF.Manifest.Serializer.Net.Georeference.csproj",
         "extensions/IIIF.Manifest.Serializer.Net.TextGranularity/IIIF.Manifest.Serializer.Net.TextGranularity.csproj",
-        "viewer/IIIF.Manifest.Serializer.Net.Viewer.Core/IIIF.Manifest.Serializer.Net.Viewer.Core.csproj"
+        "viewer/IIIF.Manifest.Serializer.Net.Viewer.Core/IIIF.Manifest.Serializer.Net.Viewer.Core.csproj",
+        "viewer/IIIF.Manifest.Serializer.Net.Viewer.Skia/IIIF.Manifest.Serializer.Net.Viewer.Skia.csproj"
     )
 
     $packArgs = @("--configuration", $Configuration, "--output", $packagesDir)
@@ -85,12 +86,14 @@ $navPlaceVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.NavPlace"
 $georeferenceVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.Georeference"
 $textGranularityVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.TextGranularity"
 $viewerCoreVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.Viewer.Core"
+$viewerSkiaVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.Viewer.Skia"
 
 Write-Host "Core package version: $coreVersion" -ForegroundColor Cyan
 Write-Host "NavPlace package version: $navPlaceVersion" -ForegroundColor Cyan
 Write-Host "Georeference package version: $georeferenceVersion" -ForegroundColor Cyan
 Write-Host "TextGranularity package version: $textGranularityVersion" -ForegroundColor Cyan
 Write-Host "Viewer.Core package version: $viewerCoreVersion" -ForegroundColor Cyan
+Write-Host "Viewer.Skia package version: $viewerSkiaVersion" -ForegroundColor Cyan
 
 Write-Host "`n== Creating clean smoke-test console app ==" -ForegroundColor Cyan
 Remove-Item -Recurse -Force $smokeDir -ErrorAction SilentlyContinue
@@ -119,6 +122,14 @@ try {
         dotnet add package IIIF.Manifest.Serializer.Net.Viewer.Core --version $viewerCoreVersion --source $packagesDir
         if ($LASTEXITCODE -ne 0) { throw "Failed to install Viewer.Core package" }
 
+        # Unlike the other packages this one has a dependency from nuget.org, and --source replaces all
+        # configured sources, so it is added to the project file and restored from both.
+        $restoreSources = "$packagesDir;https://api.nuget.org/v3/index.json"
+        dotnet add package IIIF.Manifest.Serializer.Net.Viewer.Skia --version $viewerSkiaVersion --no-restore
+        if ($LASTEXITCODE -ne 0) { throw "Failed to add Viewer.Skia package" }
+        dotnet restore "-p:RestoreSources=`"$restoreSources`""
+        if ($LASTEXITCODE -ne 0) { throw "Failed to install Viewer.Skia package" }
+
         $programSource = @'
 using IIIF.Manifests.Serializer;
 using IIIF.Manifests.Serializer.Extensions;
@@ -127,6 +138,7 @@ using IIIF.Manifests.Serializer.Nodes.Contents.Annotation;
 using IIIF.Manifests.Serializer.Nodes.Contents.Image.Resource;
 using IIIF.Manifests.Serializer.Properties;
 using IIIF.Manifests.Serializer.Viewer;
+using IIIF.Manifests.Serializer.Viewer.Skia;
 
 // Core: build, serialize, and round-trip a Manifest with a painting Annotation.
 var canvas = new Canvas("https://example.org/iiif/canvas/1", new Label("Page 1"), 1000, 800);
@@ -158,6 +170,12 @@ var tileSource = ImageTileSource.FromInfoJson("""
 var tile = tileSource.GetTile(tileSource.SelectLevel(1), 1, 1);
 if (tile.Url != "https://example.org/iiif/page1/512,512,288,488/288,488/0/default.jpg") throw new InvalidOperationException($"Smoke test FAILED: unexpected tile URL {tile.Url}.");
 
+// Viewer.Skia: fit an image to a view. Drawing would need a native SkiaSharp package for this platform.
+var panZoom = new PanZoomController();
+panZoom.SetContentSize(800, 1000);
+panZoom.SetViewSize(400, 500);
+if (panZoom.Viewport.Scale != 0.5) throw new InvalidOperationException($"Smoke test FAILED: unexpected scale {panZoom.Viewport.Scale}.");
+
 Console.WriteLine("PACKAGE SMOKE TEST PASSED");
 Console.WriteLine(json);
 '@
@@ -181,4 +199,4 @@ finally {
     Remove-Item -Recurse -Force $smokeDir -ErrorAction SilentlyContinue
 }
 
-Write-Host "`nPackage smoke test PASSED for core ($coreVersion), NavPlace ($navPlaceVersion), Georeference ($georeferenceVersion), TextGranularity ($textGranularityVersion), Viewer.Core ($viewerCoreVersion)." -ForegroundColor Green
+Write-Host "`nPackage smoke test PASSED for core ($coreVersion), NavPlace ($navPlaceVersion), Georeference ($georeferenceVersion), TextGranularity ($textGranularityVersion), Viewer.Core ($viewerCoreVersion), Viewer.Skia ($viewerSkiaVersion)." -ForegroundColor Green

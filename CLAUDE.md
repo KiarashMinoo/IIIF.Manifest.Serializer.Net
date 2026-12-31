@@ -69,6 +69,9 @@ was to reshape it into a **version-aware** SDK:
 - `viewer/IIIF.Manifest.Serializer.Net.Viewer.Core` - a separate package that turns Image API services
   into pyramid levels, tiles, and image URLs. No UI dependency, and core never references it. See
   [`docs/Viewer/Core/README.md`](docs/Viewer/Core/README.md).
+- `viewer/IIIF.Manifest.Serializer.Net.Viewer.Skia` - the SkiaSharp rendering engine on top of Viewer.Core
+  (pan/zoom/inertia, tile loading, LRU tile cache). No WPF or MAUI dependency. See
+  [`docs/Viewer/Skia/README.md`](docs/Viewer/Skia/README.md).
 - `IIIF.Manifests.Serializer.Validation` - an opt-in, version-aware validation layer
   (`IiifValidator.ValidateManifest`/`ValidateCollection`/`ValidateJson`) separate from parsing,
   which stays tolerant by design. See [`docs/README.md`](docs/README.md#validation).

@@ -15,9 +15,9 @@ workflow YAML.
 
 ## Packaging
 
-- [ ] Root `Directory.Build.props`'s `<Version>` reflects the intended version for all 5 packages; `extensions/Directory.Build.props` and `viewer/Directory.Build.props` import it and do not define a separate package version.
+- [ ] Root `Directory.Build.props`'s `<Version>` reflects the intended version for all 6 packages; `extensions/Directory.Build.props` and `viewer/Directory.Build.props` import it and do not define a separate package version.
 - [ ] Package metadata verified: `Authors`/`Company`/`Product`/license expression/repository URL in `Directory.Build.props` are current and match this repository (see "License metadata" below).
-- [ ] `./scripts/smoke-test-packages.ps1` passes locally - packs all 5 packages, installs them into a throwaway clean console app via `--source` (never a `ProjectReference`), and confirms a Manifest with a navPlace extension actually builds/serializes/round-trips through the *published artifact*, not just the in-repo project. This also runs automatically in `publish-nuget.yml`'s `pack` job, before packages are uploaded/published - a failure there blocks the `publish` job entirely.
+- [ ] `./scripts/smoke-test-packages.ps1` passes locally - packs all 6 packages, installs them into a throwaway clean console app via `--source` (never a `ProjectReference`), and confirms a Manifest with a navPlace extension actually builds/serializes/round-trips through the *published artifact*, not just the in-repo project. This also runs automatically in `publish-nuget.yml`'s `pack` job, before packages are uploaded/published - a failure there blocks the `publish` job entirely.
 - [ ] README install example (`docs/README.md`'s "Install" section) matches the actual package IDs and current version.
 
 ## License
