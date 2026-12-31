@@ -1,5 +1,6 @@
 using IIIF.Manifests.Serializer.Properties;
 using IIIF.Manifests.Serializer.Properties.Services;
+using IIIF.Manifests.Serializer.Shared.Service;
 
 namespace IIIF.Manifests.Serializer.Viewer;
 
@@ -17,6 +18,12 @@ internal static class ImageServiceDescriptor
     public static bool IsImageService(Service service)
     {
         return ParseLevel(service.Profile) is not null || Identifiers(service).Any(x => x.Contains(ImageApiPath, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>Finds the image service with the highest version; null if there is none.</summary>
+    public static Service? FindImageService(IEnumerable<IBaseService> services)
+    {
+        return services.OfType<Service>().Where(IsImageService).OrderByDescending(GetVersion).FirstOrDefault();
     }
 
     /// <summary>

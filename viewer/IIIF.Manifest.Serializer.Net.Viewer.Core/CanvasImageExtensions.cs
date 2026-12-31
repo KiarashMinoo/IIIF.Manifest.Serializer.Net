@@ -2,7 +2,6 @@ using IIIF.Manifests.Serializer.Nodes;
 using IIIF.Manifests.Serializer.Nodes.Contents.Annotation;
 using IIIF.Manifests.Serializer.Nodes.Contents.Choice;
 using IIIF.Manifests.Serializer.Nodes.Contents.Image.Resource;
-using IIIF.Manifests.Serializer.Properties.Services;
 using IIIF.Manifests.Serializer.Shared.Content.Resources;
 using IIIF.Manifests.Serializer.Shared.Selectors;
 
@@ -27,7 +26,7 @@ public static class CanvasImageExtensions
             from body in annotation.Bodies
             let image = FindImage(body)
             where image is not null
-            select new CanvasImage(annotation, image, FindService(image), GetBounds(annotation, canvas))).ToList().AsReadOnly();
+            select new CanvasImage(annotation, image, ImageServiceDescriptor.FindImageService(image.Service), GetBounds(annotation, canvas))).ToList().AsReadOnly();
     }
 
     private static ContentRegion GetBounds(Annotation annotation, Canvas canvas)
@@ -47,10 +46,5 @@ public static class CanvasImageExtensions
             Choice choice => FindImage(choice.Items.FirstOrDefault()),
             _ => null
         };
-    }
-
-    private static Service? FindService(ImageResource image)
-    {
-        return image.Service.OfType<Service>().Where(ImageServiceDescriptor.IsImageService).OrderByDescending(ImageServiceDescriptor.GetVersion).FirstOrDefault();
     }
 }

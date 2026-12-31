@@ -28,9 +28,15 @@ public sealed class TileSourceResolver(IImageInfoProvider infoProvider)
     public async Task<ImageTileSource> ResolveAsync(Service service, TileSourceOptions? options = null, CancellationToken cancellationToken = default)
     {
         if (!RequiresInfoJson(service)) return ImageTileSource.FromService(service, options);
+
+        var json = await _infoProvider.GetInfoJsonAsync(GetInfoJsonUrl(service), cancellationToken).ConfigureAwait(false);
+        return ImageTileSource.FromInfoJson(json, options);
+    }
+
+    internal static string GetInfoJsonUrl(Service service)
+    {
         if (string.IsNullOrWhiteSpace(service.Id)) throw new ArgumentException("The image service has no id.", nameof(service));
 
-        var json = await _infoProvider.GetInfoJsonAsync($"{service.Id.TrimEnd('/')}/info.json", cancellationToken).ConfigureAwait(false);
-        return ImageTileSource.FromInfoJson(json, options);
+        return $"{service.Id.TrimEnd('/')}/info.json";
     }
 }

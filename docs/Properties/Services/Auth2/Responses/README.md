@@ -26,7 +26,7 @@ HTTP response returns (`AuthProbeResult2`), plus the small shared `{id,type}` po
 | `AuthAccessToken2.cs` | `AuthAccessToken2` | 70 | Successful access-token `postMessage` response body. |
 | `AuthAccessTokenError2.cs` | `AuthAccessTokenError2` | 88 | Error `postMessage` response body when a token can't be issued. |
 | `AuthProbeResult2.cs` | `AuthProbeResult2` | 99 | JSON body an `AuthProbeService2` HTTP response returns. |
-| `AuthResourceReference.cs` | `AuthResourceReference` | 37 | Plain `{id,type}` resource reference used by `AuthProbeResult2`. |
+| `AuthResourceReference.cs` | `AuthResourceReference` | 75 | Resource reference (`id`, `type`, optional `label` and `service`) used by `AuthProbeResult2`. |
 
 ## Types & Members
 
@@ -35,7 +35,7 @@ HTTP response returns (`AuthProbeResult2`), plus the small shared `{id,type}` po
 | `AuthAccessToken2` | class | Successful token response | `TrackableObject<AuthAccessToken2>` | `Context`, `Type`, `MessageId`, `AccessToken`, `ExpiresIn : int?` |
 | `AuthAccessTokenError2` | class | Token-issuance error response | `TrackableObject<AuthAccessTokenError2>` | `Context`, `Type`, `Profile` (error code), `MessageId`, `Heading`/`Note : IReadOnlyCollection<Label>` |
 | `AuthProbeResult2` | class | Probe HTTP response body | `TrackableObject<AuthProbeResult2>` | `Context`, `Type`, `Status : int`, `Substitute : IReadOnlyCollection<AuthResourceReference>`, `Location : AuthResourceReference?`, `Heading`/`Note : IReadOnlyCollection<Label>` |
-| `AuthResourceReference` | class | Plain `{id,type}` pointer | `TrackableObject<AuthResourceReference>` | `Id`, `Type : string` |
+| `AuthResourceReference` | class | Resource reference | `TrackableObject<AuthResourceReference>` | `Id`, `Type : string`, `Label`, `Service` |
 
 ### AuthAccessToken2
 
@@ -93,8 +93,10 @@ HTTP response returns (`AuthProbeResult2`), plus the small shared `{id,type}` po
 
 - **Kind / Namespace**: class, `Responses`. `[AuthAPI("2.0")]`.
 - **Inherits**: `TrackableObject<AuthResourceReference>` directly.
-- **Key properties**: `Id`, `Type : string` (both required).
+- **Key properties**: `Id`, `Type : string` (both required), `Label : IReadOnlyCollection<Label>`, `Service : IReadOnlyCollection<IBaseService>`
+  (e.g. the Image API service of a substitute, or its own probe service).
 - **Constructors**: `[JsonConstructor] AuthResourceReference(string id, string type)`.
+- **Key methods**: `SetLabel(string)`, `AddService(IBaseService)`.
 - **Usage Recipe**:
   ```csharp
   var substitute = new AuthResourceReference("https://example.org/iiif/canvas/1-degraded", "Canvas");

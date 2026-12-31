@@ -133,4 +133,39 @@ public class Auth2ServiceTests
 
         act.Should().Throw<JsonException>();
     }
+
+    [Fact]
+    public void LanguageMaps_Should_KeepTheirLanguages()
+    {
+        const string json = """{ "id": "https://example.org/auth/token", "type": "AuthAccessTokenService2", "errorHeading": { "en": ["Error", "Oops"], "none": ["!"], "de": ["Fehler"] } }""";
+
+        var service = TrackableObject.Parse<AuthAccessTokenService2>(json);
+
+        service.ErrorHeading.Select(x => (x.Value, x.Language)).Should().Equal(("Error", "en"), ("Oops", "en"), ("!", null), ("Fehler", "de"));
+        JToken.DeepEquals(JObject.Parse(service.Serialize())["errorHeading"], JObject.Parse(json)["errorHeading"]).Should().BeTrue();
+    }
+
+    [Fact]
+    public void AuthResourceReference_Should_RoundTripLabelAndService()
+    {
+        var result = new AuthProbeResult2(401).AddSubstitute(new AuthResourceReference("https://example.org/small.jpg", "Image")
+            .SetLabel("Small")
+            .AddService(new Properties.Services.Service("http://iiif.io/api/image/3/context.json", "https://example.org/small", "level2")));
+
+        var substitute = TrackableObject.Parse<AuthProbeResult2>(result.Serialize()).Substitute.Single();
+
+        substitute.Label.Single().Value.Should().Be("Small");
+        substitute.Service.Should().ContainSingle().Which.Should().BeOfType<Properties.Services.Service>().Which.Id.Should().Be("https://example.org/small");
+    }
+
+    [Fact]
+    public void AuthAccessTokenError1_Should_RoundTripThroughSerialize()
+    {
+        var error = new Properties.Services.AuthAccessTokenError1(Properties.Services.AuthAccessTokenError1.MissingCredentials)
+            .SetDescription("No cookie").SetMessageId("1");
+
+        var deserialized = TrackableObject.Parse<Properties.Services.AuthAccessTokenError1>(error.Serialize());
+
+        (deserialized.Error, deserialized.Description, deserialized.MessageId).Should().Be(("missingCredentials", "No cookie", "1"));
+    }
 }

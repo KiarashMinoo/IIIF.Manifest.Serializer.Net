@@ -6,7 +6,7 @@ namespace IIIF.Manifests.Serializer.Shared;
 
 /// <summary>
 ///     Reads/writes an <see cref="IReadOnlyCollection{Label}" /> as a proper IIIF language map
-///     (<c>{"none": ["..."]}</c>) rather than the bare-string/array shape <see cref="ObjectArrayJsonConverter" />
+///     (<c>{"en": ["..."]}</c>, with <c>none</c> for labels without a language) rather than the bare-string/array shape <see cref="ObjectArrayJsonConverter" />
 ///     produces for <c>BaseNode.Label</c> (that bare shape only becomes a real language map when passed
 ///     through <c>IiifSerializer</c>'s hand-built V3 writer). Auth 2.0's label-shaped fields
 ///     (label/heading/note/confirmLabel/errorHeading/errorNote) are embedded services, not top-level
@@ -15,21 +15,27 @@ namespace IIIF.Manifests.Serializer.Shared;
 /// </summary>
 public sealed class LanguageMapJsonConverter : JsonConverter<IReadOnlyCollection<Label>>
 {
+    private const string NoLanguage = "none";
+
     public override void WriteJson(JsonWriter writer, IReadOnlyCollection<Label>? value, JsonSerializer serializer)
     {
-        var values = value?.Select(x => x.Value).Where(x => !string.IsNullOrWhiteSpace(x)).ToList() ?? [];
-        if (values.Count == 0)
+        var labels = value?.Where(x => !string.IsNullOrWhiteSpace(x.Value)).ToList() ?? [];
+        if (labels.Count == 0)
         {
             writer.WriteNull();
             return;
         }
 
         writer.WriteStartObject();
-        writer.WritePropertyName("none");
-        writer.WriteStartArray();
-        foreach (var value1 in values) writer.WriteValue(value1);
+        foreach (var group in labels.GroupBy(x => x.Language ?? NoLanguage))
+        {
+            writer.WritePropertyName(group.Key);
+            writer.WriteStartArray();
+            foreach (var label in group) writer.WriteValue(label.Value);
 
-        writer.WriteEndArray();
+            writer.WriteEndArray();
+        }
+
         writer.WriteEndObject();
     }
 
@@ -43,8 +49,8 @@ public sealed class LanguageMapJsonConverter : JsonConverter<IReadOnlyCollection
             JTokenType.String => [new Label(token.ToString())],
             JTokenType.Array => token.Select(v => new Label(v.ToString())).ToList(),
             JTokenType.Object => ((JObject)token).Properties()
-                .SelectMany(p => p.Value is JArray arr ? arr.Select(v => v.ToString()) : [p.Value.ToString()])
-                .Select(v => new Label(v))
+                .SelectMany(p => (p.Value is JArray arr ? arr.Select(v => v.ToString()) : [p.Value.ToString()])
+                    .Select(v => p.Name == NoLanguage ? new Label(v) : new Label(v, p.Name)))
                 .ToList(),
             _ => null
         };

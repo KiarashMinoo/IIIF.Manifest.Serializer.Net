@@ -2007,4 +2007,35 @@ neighbors, and drawing plain image files.
   `StartCanvasJsonConverter` reads it, and writes a URI instead of an object. The object form is still read.
 - 2.x: the entries of a Range's `members` were dropped.
 
-## Status: all 24 (rounds 1-2) + 10 (round 3) milestones complete, plus the round 4 structural refactor, round 5 System.Text.Json interop, round 6 version-detection hardening, round 7 legacy-import normalization audit, round 8 obsolete-member IIIFVersionAttribute decoration, round 9 legacy-mutator severity downgrade (error to warning), round 10 versioned-writer audit with the behavior-to-viewingHint downgrade fix, round 11 auxiliary API surface audit with the Image API info.json read gap fixed, round 12 extension package hardening with the extension-data-dropped-by-IiifSerializer bug fixed, round 13 cookbook coverage inventory confirming 100% official recipe parity with a new coverage matrix, round 14 demo scenarios with the embedded-service-dropped-by-IiifSerializer bug fixed, round 15 upstream standards/ecosystem coverage matrix confirming no missing API-family coverage, round 16 validation layer plus release-hardening (package smoke test, release checklist), round 17 EF Core-style object-graph change tracking plus changed-only manifest/delta output, round 18 a Trackable-infrastructure audit fixing a latent event-subscription leak, four hot-path reflection/scan optimizations, dead-code removal, and an `IAdditionalPropertiesSupport<T>` interface cleanup, round 19 extending `[Obsolete]` warnings to every deprecated legacy getter and legacy-only type, not just mutators, round 20 adding the Viewer.Core tile source package and support for reading Image API 2.x `profile` lists, round 21 adding the Viewer.Skia rendering engine, and round 22 adding paging and the table of contents to Viewer.Core plus fixes for navigation data lost on read.
+## Round 23: Auth 1.0 and 2.0 flows in Viewer.Core (issue #34), and lost languages on read
+
+Scope: showing restricted images after the user has signed in, instead of failing to load them.
+
+**Viewer.Core.** Decisions:
+
+- The issue asks to attach tokens to tile requests. That is done for Auth 1.0 only, where the specification recommends it.
+  Auth 2.0 forbids sending the token anywhere but the probe service, and its servers protect images by cookies. Hosts
+  therefore share a cookie container between the web view and `HttpClient`.
+- Restricted images are reported as data (`LoadedImages.Restricted`), not as exceptions: one page of a spread can be
+  restricted while the other isn't, and a lesser version can be shown together with the prompt. `LoadAsync` returned a
+  plain list before; the package had not been published.
+- `IAuthenticationHost` only opens pages and frames. The texts are part of the state, so the application can show them
+  where the image would be, and no dialog has to be a callback.
+- Auth 1.0 and 2.0 services are translated into one internal `AccessService`, and share the logic for tokens, renewal,
+  and the order `external`, `kiosk`, then the user. A resource that offers both versions is handled with 2.0.
+- A token at hand is tried before a request without one, unlike in the 2.0 algorithm. The result is the same, and a
+  signed-in user needs one request per image instead of two.
+- An Auth 1.0 manifest from anywhere can name another institution's login. Tokens are thus bound to the domain of
+  the token service, compared without a public suffix list, and `CanSendToken` can replace that rule.
+- Only http and https URLs are opened, since they come from documents of unknown origin.
+- The loader keeps results until access changes. It compares a version number rather than subscribing to the event, so
+  that an authenticator doesn't keep loaders alive.
+
+**Core changes**:
+
+- `LanguageMapJsonConverter` dropped the languages of Auth 2.0, Search and Discovery texts on read, and wrote everything as
+  `none`. It now keeps them in `Label.Language`.
+- `AuthResourceReference` gained `Label` and `Service`. Substitutes need the latter to be shown as tiles.
+- New `AuthAccessTokenError1` for the error response of Auth 1.0 token services.
+
+## Status: all 24 (rounds 1-2) + 10 (round 3) milestones complete, plus the round 4 structural refactor, round 5 System.Text.Json interop, round 6 version-detection hardening, round 7 legacy-import normalization audit, round 8 obsolete-member IIIFVersionAttribute decoration, round 9 legacy-mutator severity downgrade (error to warning), round 10 versioned-writer audit with the behavior-to-viewingHint downgrade fix, round 11 auxiliary API surface audit with the Image API info.json read gap fixed, round 12 extension package hardening with the extension-data-dropped-by-IiifSerializer bug fixed, round 13 cookbook coverage inventory confirming 100% official recipe parity with a new coverage matrix, round 14 demo scenarios with the embedded-service-dropped-by-IiifSerializer bug fixed, round 15 upstream standards/ecosystem coverage matrix confirming no missing API-family coverage, round 16 validation layer plus release-hardening (package smoke test, release checklist), round 17 EF Core-style object-graph change tracking plus changed-only manifest/delta output, round 18 a Trackable-infrastructure audit fixing a latent event-subscription leak, four hot-path reflection/scan optimizations, dead-code removal, and an `IAdditionalPropertiesSupport<T>` interface cleanup, round 19 extending `[Obsolete]` warnings to every deprecated legacy getter and legacy-only type, not just mutators, round 20 adding the Viewer.Core tile source package and support for reading Image API 2.x `profile` lists, round 21 adding the Viewer.Skia rendering engine, round 22 adding paging and the table of contents to Viewer.Core plus fixes for navigation data lost on read, and round 23 adding the Auth 1.0 and 2.0 flows for restricted images to Viewer.Core.

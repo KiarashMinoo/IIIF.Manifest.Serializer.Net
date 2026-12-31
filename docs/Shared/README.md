@@ -45,7 +45,7 @@ fluent `SetX`/`AddX`/`RemoveX` methods that return the CRTP-typed self.
 | `Constants.cs` | `Constants` | 9 | Shared JSON property-name constants (`width`, `height`, `viewingDirection`) referenced by `[JsonProperty]` attributes across many domain/property types outside this folder. |
 | `FormattableItem.cs` | `FormattableItem<TFormattableItem>` | 30 | Thin `BaseItem<T>` subclass adding the `format` (MIME type) property used by content-resource types. |
 | `IContextSupport.cs` | `IContextSupport` | 5 | Marker interface exposing a single `Context` string, implemented explicitly by both item base classes to normalize access to "the" context value regardless of the underlying multi-context collection. |
-| `LanguageMapJsonConverter.cs` | `LanguageMapJsonConverter` | 58 | Reads/writes a real IIIF language map (`{"none": ["..."]}`) for label-shaped fields (e.g. Auth 2.0's `label`/`heading`/`note`) that never pass through the hand-built V3 manifest writer. |
+| `LanguageMapJsonConverter.cs` | `LanguageMapJsonConverter` | 58 | Reads/writes a real IIIF language map (`{"en": ["..."]}`, or `none` without a language) for label-shaped fields (e.g. Auth 2.0's `label`/`heading`/`note`) that never pass through the hand-built V3 manifest writer. |
 | `ObjectArrayJsonConverter.cs` | `ObjectArrayJsonConverter` | 96 | Generic "single value or array" converter: collapses a one-element collection to a bare JSON value on write, and accepts a bare value, an array, or `null` on read. |
 | `ServiceJsonConverter.cs` | `ServiceJsonConverter` (+ private nested `LeafContractResolver`) | 255 | Polymorphic converter for the `service`/`Service` property: detects concrete service type by `@type`/`type` (falling back to `profile` substring matching) and dispatches to the right leaf type, normalizing prefixed/unprefixed `id`/`type` keys as needed. Also flattens an Image API 2.x `profile` list into the scalar, 3.0-shaped `Service` properties. |
 | `UnprefixedBaseItem.cs` | `UnprefixedBaseItem<TBaseItem>` | 124 | Sibling of `BaseItem<T>` for service specs (Search 2.0, Discovery 1.0, Auth 2.0, Content State 1.0) that use unprefixed `id`/`type` instead of `@id`/`@type`. |
@@ -241,8 +241,8 @@ Console.WriteLine(ctxSource.Context); // e.g. "http://iiif.io/api/presentation/3
 - **Inherits/Implements**: `JsonConverter<IReadOnlyCollection<Label>>`.
 - **Purpose**: writes/reads a spec-correct IIIF language map (`{"none": ["value", ...]}`) independent of the hand-built V3 manifest writer in `IiifSerializer`. Needed because label-shaped fields on embedded Auth 2.0 services (`label`, `heading`, `note`, `confirmLabel`, `errorHeading`, `errorNote`) never pass through that writer, unlike `BaseNode.Label` (which relies on `ObjectArrayJsonConverter` plus the V3 writer to become a real language map).
 - **Key methods**:
-  - `WriteJson(JsonWriter, IReadOnlyCollection<Label>?, JsonSerializer)` — filters out blank `Label.Value`s; writes JSON `null` if the result is empty, else `{"none": [...]}`.
-  - `ReadJson(JsonReader, ...)` — lenient: `null` → `null`; JSON string → single `Label`; JSON array → one `Label` per element; JSON object → flattens every property's value(s) (string or array) into `Label`s, ignoring the key name (so any language tag, not just `"none"`, is accepted).
+  - `WriteJson(JsonWriter, IReadOnlyCollection<Label>?, JsonSerializer)` — filters out blank `Label.Value`s; writes JSON `null` if the result is empty, else one array per `Label.Language`, with `none` for labels without one.
+  - `ReadJson(JsonReader, ...)` — lenient: `null` → `null`; JSON string → single `Label`; JSON array → one `Label` per element; JSON object → flattens every property's value(s) (string or array) into `Label`s, keeping the key in `Label.Language` (null for `"none"`).
 - **Thread-safety**: stateless converter; safe to share/reuse (Newtonsoft converters are typically instantiated once via the attribute).
 
 **Usage Recipe**

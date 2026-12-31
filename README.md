@@ -50,7 +50,8 @@ resources, image services, and related IIIF service payloads.
 - Recursive object-graph change tracking, including collection changes and manifest delta envelopes.
 - Extension packages for navPlace, Georeference, and Text Granularity.
 - A UI-independent viewer package that turns Image API 2.x/3.0 services into zoom levels, tile grids, and image URLs,
-  lays out canvases as pages, spreads, or a scroll, and builds a table of contents from the ranges.
+  lays out canvases as pages, spreads, or a scroll, builds a table of contents from the ranges, and handles IIIF Auth
+  1.0/2.0 sign-in for restricted images.
 - A SkiaSharp rendering engine for viewers: pan, zoom, inertia, on-demand tile loading, and a tile cache.
 - A cookbook example project with faithful C# reconstructions of 71 real IIIF Cookbook recipes.
 - `System.Text.Json` interop for `Manifest`/`Collection`/`AnnotationCollection`/`ContentState`: each
@@ -79,7 +80,7 @@ resources, image services, and related IIIF service payloads.
 | `extensions/IIIF.Manifest.Serializer.Net.NavPlace`        | navPlace / GeoJSON-LD extension types.                                                                                                                               |
 | `extensions/IIIF.Manifest.Serializer.Net.Georeference`    | Georeference annotation, target, selector, and transformation types.                                                                                                 |
 | `extensions/IIIF.Manifest.Serializer.Net.TextGranularity` | Text Granularity extension values and helpers.                                                                                                                       |
-| `viewer/IIIF.Manifest.Serializer.Net.Viewer.Core`         | Tile sources, canvas paging, and table of contents for viewers, without any UI dependency.                                                                                       |
+| `viewer/IIIF.Manifest.Serializer.Net.Viewer.Core`         | Tile sources, canvas paging, table of contents, and sign-in for viewers, without any UI dependency.                                                                                       |
 | `viewer/IIIF.Manifest.Serializer.Net.Viewer.Skia`         | SkiaSharp rendering engine for viewers: pan/zoom, tile loading, and tile cache.                                                                                      |
 | `examples/IIIF.Manifest.Serializer.Net.Cookbook`          | IIIF Cookbook recipe builders.                                                                                                                                       |
 | `examples/IIIF.Manifest.Serializer.Net.Examples`          | Smaller demo catalog.                                                                                                                                                |
@@ -375,7 +376,7 @@ locally before tagging.
   | [Shared](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Shared/README.md) | 39 | 36 | ✓ |
   | [System.Text.Json interop](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/SystemTextJson/README.md) | 4 | 4 | ✓ |
   | [Validation](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Validation/README.md) | 5 | 6 | ✓ |
-  | [Viewer.Core](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Viewer/Core/README.md) | 31 | 32 | ✓ |
+  | [Viewer.Core](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Viewer/Core/README.md) | 54 | 53 | ✓ |
   | [Viewer.Skia](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Viewer/Skia/README.md) | 13 | 12 | ✓ |
 
   More than 200 public API types across 246 source files are documented in 52 source folders. See

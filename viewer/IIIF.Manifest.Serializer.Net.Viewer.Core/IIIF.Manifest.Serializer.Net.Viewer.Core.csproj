@@ -2,8 +2,8 @@
     <PropertyGroup>
         <PackageId>IIIF.Manifest.Serializer.Net.Viewer.Core</PackageId>
         <Title>IIIF Manifest Serializer .NET Viewer Core</Title>
-        <Description>UI-independent core for IIIF viewers: turns Image API 2.x and 3.0 service descriptors into zoom levels, tile grids, and image request URLs, lays out canvases as pages, spreads, or a scroll, and builds a table of contents.</Description>
-        <PackageTags>iiif;image-api;viewer;tiles;pyramid;deep-zoom;info-json;paging;table-of-contents</PackageTags>
+        <Description>UI-independent core for IIIF viewers: turns Image API 2.x and 3.0 service descriptors into zoom levels, tile grids, and image request URLs, lays out canvases as pages, spreads, or a scroll, builds a table of contents, and handles IIIF Auth 1.0 and 2.0 sign-in.</Description>
+        <PackageTags>iiif;image-api;viewer;tiles;pyramid;deep-zoom;info-json;paging;table-of-contents;authentication</PackageTags>
     </PropertyGroup>
     <ItemGroup>
         <ProjectReference Include="..\..\src\IIIF.Manifest.Serializer.Net\IIIF.Manifest.Serializer.Net.csproj"/>

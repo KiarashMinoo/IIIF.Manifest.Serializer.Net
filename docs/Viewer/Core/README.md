@@ -6,6 +6,7 @@
 - [Usage](#usage)
 - [Paging through canvases](#paging-through-canvases)
 - [Table of contents](#table-of-contents)
+- [Restricted content](#restricted-content)
 - [How an image is requested](#how-an-image-is-requested)
 - [Types & Members](#types--members)
 - [Diagrams](#diagrams)
@@ -16,8 +17,8 @@
 
 The `IIIF.Manifest.Serializer.Net.Viewer.Core` NuGet package holds the parts of a viewer that don't
 depend on how it draws. It turns an Image API service into what has to be requested (pyramid levels, tiles,
-and image URLs), arranges canvases into pages, spreads, or a scroll, and builds the table of contents. It
-supports Image API 2.0, 2.1, and 3.0, and doesn't draw or decode anything. Source: `viewer/IIIF.Manifest.Serializer.Net.Viewer.Core`,
+and image URLs), arranges canvases into pages, spreads, or a scroll, builds the table of contents, and lets
+users sign in to see restricted images. It supports Image API 2.0, 2.1, and 3.0, and doesn't draw or decode anything. Source: `viewer/IIIF.Manifest.Serializer.Net.Viewer.Core`,
 namespace `IIIF.Manifests.Serializer.Viewer`.
 
 [↑ Back to top](#contents)
@@ -76,7 +77,7 @@ async Task ShowAsync()
     var images = await loader.LoadAsync(view.Canvases);
     if (view != navigator.CurrentView) return; // the user has moved on
 
-    renderer.SetImages(images);
+    renderer.SetImages(images.Images);
     panZoom.SetContentSize(view.Width, view.Height);
     loader.Preload(navigator.GetAdjacentCanvases());
 }
@@ -125,6 +126,82 @@ if (entry.Target is { } target && navigator.GoTo(target.CanvasId) && target.Regi
 
 [↑ Back to top](#contents)
 
+## Restricted content
+
+`ContentAuthenticator` handles IIIF Auth 1.0 and 2.0. Pass it to `CanvasImageLoader` instead of a
+`TileSourceResolver`. Images the user may not see are then reported in `LoadedImages.Restricted`, together with
+what the user can do about it.
+
+```csharp
+var cookies = new HttpClientHandler { CookieContainer = cookieContainer }; // filled by the host, see below
+var authenticator = new ContentAuthenticator(new HttpClient(cookies), new MyAuthenticationHost(),
+    new AuthenticationOptions { Origin = "https://viewer.example.org" });
+var loader = new CanvasImageLoader(authenticator);
+var renderer = new ImageRenderer(new HttpImageDataProvider(new HttpClient(new AccessTokenHandler(authenticator, cookies))));
+
+// In ShowAsync:
+var images = await loader.LoadAsync(view.Canvases);
+renderer.SetImages(images.Images);
+foreach (var restricted in images.Restricted)
+    foreach (var prompt in restricted.Access.Prompts)
+        AddButton(restricted.Bounds, prompt.Heading, prompt.Note, prompt.ConfirmLabel,
+            onClick: async () => ShowError(await authenticator.SignInAsync(prompt)));
+
+authenticator.AccessChanged += async (_, _) => await ShowAsync(); // after signing in or out
+```
+
+The application implements `IAuthenticationHost`, usually with a web view:
+
+| Method | What it does |
+| --- | --- |
+| `OpenWindowAsync` | Shows a page (login, terms of use, logout) and completes when its window is closed. Copy the web view's cookies to the `CookieContainer` before returning. |
+| `GetTokenMessageAsync` | Loads `request.Url` in a hidden `<iframe>` inside a page of the origin `AuthenticationOptions.Origin`, and returns the message it posts, as JSON. Check the sender's origin and `request.IsResponse(json)`. With Auth 1.0, a plain GET of `request.JsonUrl` with the user's cookies does the same. |
+
+What happens for a restricted image:
+
+1. Tokens at hand are tried, then the patterns that don't involve the user: `external`, then `kiosk`. One that
+   fails isn't repeated for every image, but only after `AccessChanged`.
+2. If that isn't enough, `Prompts` holds the rest: `clickthrough` before `login` (1.0), or `active` (2.0). `Heading` and
+   `Note` of a prompt must be shown before signing in.
+3. `SignInAsync` opens the page, waits until it is closed, and requests a token. The loader then checks the
+   protected images again. Images that aren't protected are kept.
+
+| `Access.Status` | Shown | Where it comes from |
+| --- | --- | --- |
+| `Granted` | The image. It isn't listed in `Restricted`. | 1.0: `info.json` is delivered. 2.0: the probe says 200, or 30x with a `location`, which is used instead. |
+| `Reduced` | A lesser version. | 1.0: the server redirects to an `info.json` with another id. 2.0: the first `substitute` that is an image and accessible. |
+| `Denied` | Nothing. | 1.0: 401 or 403. 2.0: any other status. |
+
+**Tokens and cookies.** Servers protect the images themselves by cookies, so every `HttpClient` needs those. The token
+is an extra:
+
+- An Auth 2.0 token is only sent to the probe service. The specification forbids sending it anywhere else, so tile
+  requests don't carry it.
+- An Auth 1.0 token goes with `info.json` requests and, through `AccessTokenHandler`, with the tiles of images that
+  were checked before. It is never sent to other domains. If an institution uses unrelated domains for its images and
+  its login, allow that in `AuthenticationOptions.CanSendToken`.
+- An expired token is renewed without the user while the server still accepts the cookie. Otherwise the prompts come
+  back.
+- When tiles that used to load fail with 401, the session on the server has ended. Call `Refresh()` to have the images
+  checked again. Don't do that for every failed tile, but e.g. from a "Reload" button.
+
+Other uses:
+
+- `GetDocumentAsync(url)` loads a manifest or collection that may be restricted with Auth 1.0.
+- `CheckAccessAsync(url, services)` checks any other resource, e.g. a video.
+- `Sessions` and `SignOutAsync` are for a sign-out button. Remove the cookies from your own container as well.
+
+Things to know:
+
+- Texts from Auth 1.0 services may contain HTML. Don't insert them into a page unchecked.
+- `Label.Language` tells translations apart; the application picks one.
+- `IImageInfoProvider` isn't used together with an authenticator. To add caching, wrap the `HttpMessageHandler`.
+- Without an authenticator, a restricted image fails to load like any other failed request.
+- Not covered: choosing between several substitutes (the first is used; all are in `Access.Substitutes`), and
+  probe services on a canvas or manifest, which `CanvasImageLoader` doesn't look at.
+
+[↑ Back to top](#contents)
+
 ## How an image is requested
 
 | Service | Result |
@@ -141,8 +218,8 @@ Things to know:
 
 - `ImageResource.Width`/`Height` are not used for tiles. When a 3.0 manifest omits them, the core SDK
   fills in the canvas size, which isn't the image's pixel size.
-- A failed `info.json` request throws from `ResolveAsync`. To handle authentication, configure the
-  `HttpClient` or implement `IImageInfoProvider`.
+- A failed `info.json` request throws from `ResolveAsync`. For restricted images, see
+  [Restricted content](#restricted-content).
 - Image API 1.x services throw `NotSupportedException`.
 
 [↑ Back to top](#contents)
@@ -162,6 +239,19 @@ Things to know:
 | `CanvasView` | class | The canvases shown together. | `Canvases`, `Width`, `Height`, `IsInPageOrder`, `FindCanvases` |
 | `CanvasPlacement` | record | A canvas and its place in a view. | `Canvas`, `Index`, `Bounds`, `ToContent` |
 | `CanvasImageLoader` | class | Resolves and places the images of canvases, and keeps them. | `LoadAsync`, `Preload` |
+| `LoadedImages` | record | What `LoadAsync` returns. | `Images`, `Restricted` |
+| `RestrictedImage` | record | An image without full access. | `Canvas`, `Bounds`, `Access` |
+| `ContentAuthenticator` | class | Checks access and lets the user sign in. | `CheckAccessAsync`, `GetDocumentAsync`, `SignInAsync`, `SignOutAsync`, `Refresh`, `Sessions`, `AccessChanged`, `Dispose` |
+| `AuthenticationOptions` | record | Settings for signing in. | `Origin` (required), `TokenTimeout` (30 s), `RenewRejectedTokensAfter` (1 min), `CanSendToken` |
+| `IAuthenticationHost` | interface | Browser windows, implemented by the application. | `OpenWindowAsync`, `GetTokenMessageAsync` |
+| `AccessTokenRequest` | class | A request to a token service. | `Url`, `JsonUrl`, `MessageId`, `IsResponse` |
+| `AccessTokenHandler` | class | `DelegatingHandler` that adds Auth 1.0 tokens to image requests. | |
+| `ContentAccess` | record | Whether a resource can be shown, and what to do if not. | `Status`, `Prompts`, `Heading`, `Note`, `Substitutes`, `Location` |
+| `AccessStatus` | enum | Extent of the access. | `Granted`, `Reduced`, `Denied` |
+| `AccessPrompt` | record | A way to sign in, with its texts. | `Label`, `Heading`, `Note`, `ConfirmLabel` |
+| `SignInResult` | record | Outcome of signing in. | `IsSignedIn`, `Error`, `Heading`, `Note` |
+| `AuthenticationSession` | class | A service the user has access through. | `Label`, `LogoutLabel`, `HasLogoutPage` |
+| `ProtectedDocument` | record | A document that may be restricted. | `Content`, `Access` |
 | `PlacedImage` | record | An image and its place in the content. | `Source`, `Bounds` |
 | `TableOfContents` | static class | Builds the navigation tree from the ranges. | `GetTableOfContents` |
 | `TableOfContentsEntry` | record | A chapter or section. | `Range`, `Target`, `Canvases`, `Children` |
@@ -178,7 +268,10 @@ Things to know:
 
 Internal: `ImageServiceDescriptor` (version, level, and feature detection), `ImageRequestUrlBuilder`
 (canonical URLs), `CanvasViewBuilder` (pairing and arranging pages), `RangeTree` (links between ranges),
-`CanvasGeometry` (canvas sizes and `xywh` fragments), and `BehaviorExtensions`.
+`CanvasGeometry` (canvas sizes and `xywh` fragments), and `BehaviorExtensions`. For restricted content:
+`AccessService` and `AccessPattern` (what Auth 1.0 and 2.0 services have in common), `AccessTokenStore` (sessions and
+renewal), `AccessTokenResponse`, `TokenScope` (where 1.0 tokens may go), `RestrictedImageResolver` and `ResolvedImage`,
+`WebAddress`, and `LenientJson`.
 
 [↑ Back to top](#contents)
 
@@ -206,6 +299,30 @@ flowchart LR
     CanvasImageLoader --> PlacedImage
 ```
 
+```mermaid
+sequenceDiagram
+    participant App
+    participant Loader as CanvasImageLoader
+    participant Auth as ContentAuthenticator
+    participant Host as IAuthenticationHost
+    participant Server
+    App->>Loader: LoadAsync
+    Loader->>Auth: check the image
+    Auth->>Server: probe service (2.0) or info.json (1.0)
+    Server-->>Auth: 401
+    Loader-->>App: Restricted, with Prompts
+    App->>Auth: SignInAsync(prompt)
+    Auth->>Host: OpenWindowAsync, until closed
+    Auth->>Host: GetTokenMessageAsync
+    Host-->>Auth: token
+    Auth-->>App: AccessChanged
+    App->>Loader: LoadAsync
+    Loader->>Auth: check the image
+    Auth->>Server: probe service or info.json, with the token
+    Server-->>Auth: 200
+    Loader-->>App: Images
+```
+
 [↑ Back to top](#contents)
 
 ## Package Dependencies
@@ -216,6 +333,7 @@ flowchart LR
 
 ## See Also
 
-- [`Service`](../../Properties/Services/README.md), the Image API service descriptor this package reads
+- [`Service`](../../Properties/Services/README.md) and [`Auth2`](../../Properties/Services/Auth2/README.md), the service
+  descriptors this package reads
 - [Viewer.Skia](../Skia/README.md), the rendering engine built on this package
-- [SDK_VERSIONING_GUIDE.md, Rounds 20 and 22](../../SDK_VERSIONING_GUIDE.md) for the design decisions
+- [SDK_VERSIONING_GUIDE.md, Rounds 20, 22, and 23](../../SDK_VERSIONING_GUIDE.md) for the design decisions
