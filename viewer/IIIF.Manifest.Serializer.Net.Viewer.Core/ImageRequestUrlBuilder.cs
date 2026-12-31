@@ -11,6 +11,9 @@ internal sealed class ImageRequestUrlBuilder(string serviceId, ImageApiVersion v
     private readonly string _baseUrl = serviceId.TrimEnd('/');
     private readonly string _suffix = $"0/{options.Quality.Value}.{ToFileExtension(options.Format)}";
 
+    /// <summary>
+    ///     Builds the URL of a region at a given size.
+    /// </summary>
     /// <param name="region">Region of the full-resolution image.</param>
     /// <param name="size">Pixel size to request.</param>
     /// <param name="widthOnly">Uses <c>w,</c> even in 3.0, for services that don't support <c>w,h</c>.</param>

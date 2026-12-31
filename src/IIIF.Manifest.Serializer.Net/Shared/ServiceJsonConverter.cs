@@ -207,9 +207,8 @@ public sealed class ServiceJsonConverter : JsonConverter<IBaseService>
             AppendValues(clone, Properties.Services.Service.ExtraQualitiesJName, description["qualities"]);
             AppendValues(clone, Properties.Services.Service.ExtraFeaturesJName, description["supports"]);
 
-            foreach (var limit in new[] { Properties.Services.Service.MaxWidthJName, Properties.Services.Service.MaxHeightJName, Properties.Services.Service.MaxAreaJName })
-                if (clone[limit] is null && description[limit] is { } value)
-                    clone[limit] = value;
+            string[] limits = [Properties.Services.Service.MaxWidthJName, Properties.Services.Service.MaxHeightJName, Properties.Services.Service.MaxAreaJName];
+            foreach (var limit in limits.Where(x => clone[x] is null && description[x] is not null)) clone[limit] = description[limit];
         }
 
         return clone;

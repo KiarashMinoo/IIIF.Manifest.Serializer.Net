@@ -279,6 +279,6 @@ public sealed class ImageTileSource
 
     private static void EnsureValidScale(double scale)
     {
-        if (!(scale > 0) || double.IsInfinity(scale)) throw new ArgumentOutOfRangeException(nameof(scale), "Scale must be positive and finite.");
+        if (double.IsNaN(scale) || double.IsInfinity(scale) || scale <= 0) throw new ArgumentOutOfRangeException(nameof(scale), "Scale must be positive and finite.");
     }
 }
