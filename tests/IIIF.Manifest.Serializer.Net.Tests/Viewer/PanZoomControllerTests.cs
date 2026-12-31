@@ -66,6 +66,27 @@ public class PanZoomControllerTests
         controller.Viewport.ToContent(300, 200).Should().Be(center);
     }
 
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(-1)]
+    public void Sizes_Should_BeRejected_WhenTheyAreNotUsable(double size)
+    {
+        var controller = Create();
+
+        controller.Invoking(x => x.SetViewSize(size, 100)).Should().Throw<ArgumentOutOfRangeException>();
+        controller.Invoking(x => x.SetViewSize(100, size)).Should().Throw<ArgumentOutOfRangeException>();
+        controller.Invoking(x => x.SetContentSize(size, 100)).Should().Throw<ArgumentOutOfRangeException>();
+    }
+
+    [Fact]
+    public void Constructor_Should_RejectANaNCoastingSpeed()
+    {
+        var create = () => new PanZoomController(new PanZoomOptions { MinCoastingSpeed = double.NaN });
+
+        create.Should().Throw<ArgumentOutOfRangeException>();
+    }
+
     [Fact]
     public void SetViewSize_Should_RaiseViewportChangedOnce()
     {
@@ -166,9 +187,9 @@ public class PanZoomControllerTests
         controller.Phase.Should().Be(PanZoomPhase.Coasting);
         var start = controller.Viewport.X;
 
-        while (controller.Advance(Ms(16)))
-        {
-        }
+        bool isMoving;
+        do isMoving = controller.Advance(Ms(16));
+        while (isMoving);
 
         controller.Phase.Should().Be(PanZoomPhase.Idle);
         // 1000 px/s decaying to the 20 px/s cutoff covers just under v/k = 250 px, or 62.5 content units.

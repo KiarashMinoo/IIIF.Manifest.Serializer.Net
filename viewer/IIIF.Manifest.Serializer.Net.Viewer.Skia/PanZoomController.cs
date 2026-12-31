@@ -33,7 +33,7 @@ public sealed class PanZoomController
         if (!IsPositive(_options.MinScaleRelativeToFit)) throw new ArgumentOutOfRangeException(nameof(options), "MinScaleRelativeToFit must be positive.");
         if (!IsPositive(_options.MaxScale)) throw new ArgumentOutOfRangeException(nameof(options), "MaxScale must be positive.");
         if (!IsPositive(_options.Friction)) throw new ArgumentOutOfRangeException(nameof(options), "Friction must be positive.");
-        if (!(_options.MinCoastingSpeed > 0)) throw new ArgumentOutOfRangeException(nameof(options), "MinCoastingSpeed must be positive.");
+        if (double.IsNaN(_options.MinCoastingSpeed) || _options.MinCoastingSpeed <= 0) throw new ArgumentOutOfRangeException(nameof(options), "MinCoastingSpeed must be positive.");
     }
 
     /// <summary>Raised when <see cref="Viewport" /> has changed and the view needs to be redrawn.</summary>
@@ -87,8 +87,10 @@ public sealed class PanZoomController
     /// </summary>
     public void SetViewSize(double width, double height)
     {
-        if (!(width >= 0) || double.IsInfinity(width)) throw new ArgumentOutOfRangeException(nameof(width));
-        if (!(height >= 0) || double.IsInfinity(height)) throw new ArgumentOutOfRangeException(nameof(height));
+        EnsureFinite(width, nameof(width));
+        EnsureFinite(height, nameof(height));
+        if (width < 0) throw new ArgumentOutOfRangeException(nameof(width));
+        if (height < 0) throw new ArgumentOutOfRangeException(nameof(height));
 
         var old = _viewport;
         var wasFitted = old.IsEmpty || Math.Abs(old.Scale - FitScale) <= FitScale * ScaleTolerance;

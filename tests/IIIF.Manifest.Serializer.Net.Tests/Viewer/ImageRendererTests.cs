@@ -281,7 +281,7 @@ public partial class ImageRendererTests
     {
         var provider = new FakeProvider();
         provider.Block();
-        var renderer = CreateRenderer(provider, CreateSource());
+        using var renderer = CreateRenderer(provider, CreateSource());
         Render(renderer, new Viewport(0, 0, 1, 200, 200)).Dispose();
         await WaitUntil(() => provider.Urls.Count == 4);
 
