@@ -1,10 +1,11 @@
 #!/usr/bin/env pwsh
 <#
 .SYNOPSIS
-    Package smoke test (issue #13, SDK Phase 7): packs the core, 3 extension, and 2 viewer NuGet packages,
+    Package smoke test (issue #13, SDK Phase 7): packs the core, 3 extension, and 3 viewer NuGet packages,
     installs them into a throwaway clean console app (never a ProjectReference), and confirms a
     manifest can actually be built/serialized/deserialized using each extension - proving the
-    packages work as *published artifacts*, not just as in-repo project references.
+    packages work as *published artifacts*, not just as in-repo project references. The WPF package goes
+    into an app of its own, which is built everywhere but only runs on Windows.
 
 .PARAMETER Configuration
     Build/pack configuration. Defaults to Release (matches .github/workflows/publish-nuget.yml).
@@ -53,7 +54,8 @@ if (-not $SkipPack) {
         "extensions/IIIF.Manifest.Serializer.Net.Georeference/IIIF.Manifest.Serializer.Net.Georeference.csproj",
         "extensions/IIIF.Manifest.Serializer.Net.TextGranularity/IIIF.Manifest.Serializer.Net.TextGranularity.csproj",
         "viewer/IIIF.Manifest.Serializer.Net.Viewer.Core/IIIF.Manifest.Serializer.Net.Viewer.Core.csproj",
-        "viewer/IIIF.Manifest.Serializer.Net.Viewer.Skia/IIIF.Manifest.Serializer.Net.Viewer.Skia.csproj"
+        "viewer/IIIF.Manifest.Serializer.Net.Viewer.Skia/IIIF.Manifest.Serializer.Net.Viewer.Skia.csproj",
+        "viewer/IIIF.Manifest.Serializer.Net.Viewer.Wpf/IIIF.Manifest.Serializer.Net.Viewer.Wpf.csproj"
     )
 
     $packArgs = @("--configuration", $Configuration, "--output", $packagesDir)
@@ -87,6 +89,7 @@ $georeferenceVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.Georefere
 $textGranularityVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.TextGranularity"
 $viewerCoreVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.Viewer.Core"
 $viewerSkiaVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.Viewer.Skia"
+$viewerWpfVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.Viewer.Wpf"
 
 Write-Host "Core package version: $coreVersion" -ForegroundColor Cyan
 Write-Host "NavPlace package version: $navPlaceVersion" -ForegroundColor Cyan
@@ -94,10 +97,26 @@ Write-Host "Georeference package version: $georeferenceVersion" -ForegroundColor
 Write-Host "TextGranularity package version: $textGranularityVersion" -ForegroundColor Cyan
 Write-Host "Viewer.Core package version: $viewerCoreVersion" -ForegroundColor Cyan
 Write-Host "Viewer.Skia package version: $viewerSkiaVersion" -ForegroundColor Cyan
+Write-Host "Viewer.Wpf package version: $viewerWpfVersion" -ForegroundColor Cyan
 
 Write-Host "`n== Creating clean smoke-test console app ==" -ForegroundColor Cyan
 Remove-Item -Recurse -Force $smokeDir -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $smokeDir | Out-Null
+
+# Restores that also need nuget.org read their sources from here. The file also turns off package source mapping,
+# which a developer's own NuGet.Config may contain and which would hide the local packages.
+Set-Content -Path (Join-Path $smokeDir "nuget.config") -Encoding utf8 -Value @"
+<configuration>
+  <packageSources>
+    <clear />
+    <add key="local" value="$((Resolve-Path $packagesDir).Path)" />
+    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+  </packageSources>
+  <packageSourceMapping>
+    <clear />
+  </packageSourceMapping>
+</configuration>
+"@
 
 Push-Location $smokeDir
 try {
@@ -124,10 +143,9 @@ try {
 
         # Unlike the other packages this one has a dependency from nuget.org, and --source replaces all
         # configured sources, so it is added to the project file and restored from both.
-        $restoreSources = "$packagesDir;https://api.nuget.org/v3/index.json"
         dotnet add package IIIF.Manifest.Serializer.Net.Viewer.Skia --version $viewerSkiaVersion --no-restore
         if ($LASTEXITCODE -ne 0) { throw "Failed to add Viewer.Skia package" }
-        dotnet restore "-p:RestoreSources=`"$restoreSources`""
+        dotnet restore
         if ($LASTEXITCODE -ne 0) { throw "Failed to install Viewer.Skia package" }
 
         $programSource = @'
@@ -197,10 +215,65 @@ Console.WriteLine(json);
     finally {
         Pop-Location
     }
+
+    # Viewer.Wpf needs a Windows target framework, so it can't be part of the console app.
+    New-Item -ItemType Directory -Path "IiifWpfSmoke" | Out-Null
+    Push-Location "IiifWpfSmoke"
+    try {
+        Write-Host "`n== Building smoke-test WPF app ==" -ForegroundColor Cyan
+        Set-Content -Path "IiifWpfSmoke.csproj" -Encoding utf8 -Value @"
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="IIIF.Manifest.Serializer.Net.Viewer.Wpf" Version="$viewerWpfVersion" />
+  </ItemGroup>
+</Project>
+"@
+        Set-Content -Path "Program.cs" -Encoding utf8 -Value @'
+using IIIF.Manifests.Serializer.Nodes;
+using IIIF.Manifests.Serializer.Properties;
+using IIIF.Manifests.Serializer.Viewer.Wpf;
+
+internal static class Program
+{
+    [STAThread]
+    private static void Main()
+    {
+        var manifest = new Manifest("https://example.org/iiif/manifest", new Label("Smoke Test"))
+            .AddItem(new Canvas("https://example.org/iiif/canvas/1", new Label("Page 1"), 1000, 800));
+        using var connection = ViewerConnection.CreateWithSignIn();
+        var viewer = new IiifManifestViewer { Connection = connection, Manifest = manifest };
+        if (viewer.CanvasCount != 1 || viewer.CurrentIndex != 0) throw new InvalidOperationException("Smoke test FAILED: unexpected page.");
+
+        Console.WriteLine("WPF PACKAGE SMOKE TEST PASSED");
+    }
+}
+'@
+        dotnet restore
+        if ($LASTEXITCODE -ne 0) { throw "Failed to install Viewer.Wpf package" }
+        dotnet build --configuration Release --no-restore
+        if ($LASTEXITCODE -ne 0) { throw "Smoke-test WPF app doesn't build" }
+
+        if ($IsWindows) {
+            $output = (dotnet run --configuration Release --no-build 2>&1 | Out-String)
+            Write-Host $output
+            if ($output -notmatch "WPF PACKAGE SMOKE TEST PASSED") { throw "Smoke-test WPF app did not print the expected success marker" }
+        }
+    }
+    finally {
+        Pop-Location
+    }
 }
 finally {
     Pop-Location
     Remove-Item -Recurse -Force $smokeDir -ErrorAction SilentlyContinue
 }
 
-Write-Host "`nPackage smoke test PASSED for core ($coreVersion), NavPlace ($navPlaceVersion), Georeference ($georeferenceVersion), TextGranularity ($textGranularityVersion), Viewer.Core ($viewerCoreVersion), Viewer.Skia ($viewerSkiaVersion)." -ForegroundColor Green
+Write-Host "`nPackage smoke test PASSED for core ($coreVersion), NavPlace ($navPlaceVersion), Georeference ($georeferenceVersion), TextGranularity ($textGranularityVersion), Viewer.Core ($viewerCoreVersion), Viewer.Skia ($viewerSkiaVersion), Viewer.Wpf ($viewerWpfVersion)." -ForegroundColor Green

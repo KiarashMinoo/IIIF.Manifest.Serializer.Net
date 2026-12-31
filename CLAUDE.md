@@ -72,6 +72,9 @@ was to reshape it into a **version-aware** SDK:
 - `viewer/IIIF.Manifest.Serializer.Net.Viewer.Skia` - the SkiaSharp rendering engine on top of Viewer.Core
   (pan/zoom/inertia, tile loading, LRU tile cache). No WPF or MAUI dependency. See
   [`docs/Viewer/Skia/README.md`](docs/Viewer/Skia/README.md).
+- `viewer/IIIF.Manifest.Serializer.Net.Viewer.Wpf` - the WPF control on top of Viewer.Skia, with sign-in through WebView2. Its tests
+  only run on Windows, and the workflows (Linux) just build them, so run them locally. See
+  [`docs/Viewer/Wpf/README.md`](docs/Viewer/Wpf/README.md).
 - `IIIF.Manifests.Serializer.Validation` - an opt-in, version-aware validation layer
   (`IiifValidator.ValidateManifest`/`ValidateCollection`/`ValidateJson`) separate from parsing,
   which stays tolerant by design. See [`docs/README.md`](docs/README.md#validation).

@@ -1,0 +1,406 @@
+using System;
+using System.ComponentModel;
+using System.Linq;
+using System.Net.Http;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
+using System.Windows.Input;
+using System.Windows.Media;
+using AwesomeAssertions;
+using IIIF.Manifests.Serializer.Nodes;
+using Xunit;
+using Canvas = IIIF.Manifests.Serializer.Nodes.Canvas;
+
+namespace IIIF.Manifests.Serializer.Viewer.Wpf.Tests;
+
+public class IiifManifestViewerTests
+{
+    private readonly FakeImages _images = new();
+
+    private IiifManifestViewer CreateViewer(Manifest? manifest = null)
+    {
+        return new IiifManifestViewer { Connection = _images.CreateConnection(), Manifest = manifest };
+    }
+
+    [Fact]
+    public Task Manifest_Should_DrawTheCurrentPage()
+    {
+        return WpfThread.RunAsync(async () =>
+        {
+            using var window = await ViewerWindow.ShowAsync(CreateViewer(FakeImages.CreateManifest(3)));
+
+            window.GetColor(0.5, 0.5).Should().Be(Colors.Red);
+            window.Viewer.CurrentIndex.Should().Be(0);
+            window.Viewer.CanvasCount.Should().Be(3);
+
+            window.Viewer.CurrentIndex = 2;
+            await window.WaitUntilIdleAsync();
+
+            window.GetColor(0.5, 0.5).Should().Be(Colors.Blue);
+        });
+    }
+
+    [Fact]
+    public Task Manifest_Should_DrawBothPagesOfASpread_AndNotMirrorThemInARightToLeftApplication()
+    {
+        return WpfThread.RunAsync(async () =>
+        {
+            var viewer = CreateViewer(FakeImages.CreateManifest(3, "paged"));
+            viewer.FlowDirection = FlowDirection.RightToLeft;
+            viewer.CurrentIndex = 1;
+            using var window = await ViewerWindow.ShowAsync(viewer);
+
+            window.GetColor(0.3, 0.5).Should().Be(Colors.Lime);
+            window.GetColor(0.7, 0.5).Should().Be(Colors.Blue);
+        });
+    }
+
+    [Fact]
+    public Task Bindings_Should_WorkInBothDirections()
+    {
+        return WpfThread.RunAsync(async () =>
+        {
+            // The index is bound before the manifest arrives, as with a view model that loads it later.
+            var model = new Model { Index = 1 };
+            var viewer = CreateViewer();
+            viewer.DataContext = model;
+            viewer.SetBinding(IiifManifestViewer.CurrentIndexProperty, nameof(Model.Index));
+            viewer.SetBinding(IiifManifestViewer.CurrentCanvasProperty, nameof(Model.Canvas));
+            viewer.SetBinding(IiifManifestViewer.ManifestProperty, nameof(Model.Manifest));
+            using var window = await ShowWithoutManifestAsync(viewer);
+
+            model.Manifest = FakeImages.CreateManifest(4);
+            model.Index.Should().Be(1);
+            model.Canvas.Should().BeSameAs(model.Manifest.Items.ElementAt(1));
+
+            viewer.GoToNext();
+            model.Index.Should().Be(2);
+            model.Canvas.Should().BeSameAs(model.Manifest.Items.ElementAt(2));
+
+            model.Canvas = (Canvas)model.Manifest.Items.ElementAt(3);
+            model.Index.Should().Be(3);
+
+            model.Index = 0;
+            model.Canvas.Should().BeSameAs(model.Manifest.Items.First());
+
+            model.Index = 2;
+            model.Manifest = FakeImages.CreateManifest(4);
+            model.Index.Should().Be(0, "another manifest starts at its own beginning");
+
+            model.Manifest = null;
+            model.Index.Should().Be(-1);
+            model.Canvas.Should().BeNull();
+        });
+    }
+
+    [Fact]
+    public Task CurrentIndex_Should_IgnoreValuesOutsideTheManifest()
+    {
+        return WpfThread.RunAsync(() =>
+        {
+            var viewer = CreateViewer(FakeImages.CreateManifest(2));
+
+            viewer.CurrentIndex = 5;
+            viewer.CurrentIndex.Should().Be(0);
+
+            viewer.CurrentCanvas = new Canvas("https://example.org/other", new Properties.Label("Other"), 10, 10);
+            viewer.CurrentCanvas.Id.Should().Be("https://example.org/canvas/0");
+            return Task.CompletedTask;
+        });
+    }
+
+    [Fact]
+    public Task LayoutMode_Should_RearrangeAndKeepThePage()
+    {
+        return WpfThread.RunAsync(async () =>
+        {
+            using var window = await ViewerWindow.ShowAsync(CreateViewer(FakeImages.CreateManifest(4)));
+            window.Viewer.CurrentIndex = 2;
+
+            window.Viewer.LayoutMode = CanvasLayoutMode.Paged;
+            await window.WaitUntilIdleAsync();
+
+            window.Viewer.CurrentIndex.Should().Be(2);
+            window.GetColor(0.3, 0.5).Should().Be(Colors.Lime);
+            window.GetColor(0.7, 0.5).Should().Be(Colors.Blue);
+        });
+    }
+
+    [Fact]
+    public Task Keys_Should_TurnPagesZoomAndPan()
+    {
+        return WpfThread.RunAsync(async () =>
+        {
+            using var window = await ViewerWindow.ShowAsync(CreateViewer(FakeImages.CreateManifest(3)));
+            var viewer = window.Viewer;
+
+            window.Press(Key.PageDown);
+            window.Press(Key.PageDown);
+            window.Press(Key.PageDown);
+            viewer.CurrentIndex.Should().Be(2);
+            window.Press(Key.PageUp);
+            viewer.CurrentIndex.Should().Be(1);
+
+            var fitted = viewer.Viewport.Scale;
+            for (var i = 0; i < 5; i++) window.Press(Key.OemPlus);
+            viewer.Viewport.Scale.Should().BeApproximately(fitted * Math.Pow(1.25, 5), 1e-9);
+
+            var before = viewer.Viewport;
+            window.Press(Key.Right);
+            window.Press(Key.Down);
+            viewer.Viewport.X.Should().BeApproximately(before.X + 80 * window.Dpi / before.Scale, 1e-9, "the right arrow shows what is further right");
+            viewer.Viewport.Y.Should().BeApproximately(before.Y + 80 * window.Dpi / before.Scale, 1e-9);
+
+            window.Press(Key.D0);
+            viewer.Viewport.Scale.Should().BeApproximately(fitted, 1e-9);
+        });
+    }
+
+    [Fact]
+    public Task Commands_Should_BeUsableFromButtons()
+    {
+        return WpfThread.RunAsync(() =>
+        {
+            var viewer = CreateViewer(FakeImages.CreateManifest(2));
+
+            NavigationCommands.PreviousPage.CanExecute(null, viewer).Should().BeFalse();
+            NavigationCommands.NextPage.CanExecute(null, viewer).Should().BeTrue();
+            NavigationCommands.NextPage.Execute(null, viewer);
+            viewer.CurrentIndex.Should().Be(1);
+            NavigationCommands.NextPage.CanExecute(null, viewer).Should().BeFalse();
+            return Task.CompletedTask;
+        });
+    }
+
+    // Input events take the position from the mouse itself, so these tests call what the event handlers call.
+    [Fact]
+    public Task MouseWheel_Should_ZoomAtThePointer()
+    {
+        return WpfThread.RunAsync(async () =>
+        {
+            using var window = await ViewerWindow.ShowAsync(CreateViewer(FakeImages.CreateManifest(1)));
+            window.Viewer.ZoomBy(3);
+            var before = window.Viewer.Viewport;
+            var pointer = new Point(150, 100);
+
+            window.Viewer.Zoom(Mouse.MouseWheelDeltaForOneLine, pointer);
+
+            var after = window.Viewer.Viewport;
+            after.Scale.Should().BeApproximately(before.Scale * 1.25, 1e-9);
+            var (expected, actual) = (before.ToContent(150 * window.Dpi, 100 * window.Dpi), after.ToContent(150 * window.Dpi, 100 * window.Dpi));
+            actual.X.Should().BeApproximately(expected.X, 1e-6);
+            actual.Y.Should().BeApproximately(expected.Y, 1e-6);
+        });
+    }
+
+    [Fact]
+    public Task Dragging_Should_MoveTheImageWithThePointer_AndCoast()
+    {
+        return WpfThread.RunAsync(async () =>
+        {
+            using var window = await ViewerWindow.ShowAsync(CreateViewer(FakeImages.CreateManifest(2)));
+            var viewer = window.Viewer;
+            viewer.ZoomBy(8);
+            var before = viewer.Viewport;
+
+            viewer.BeginDrag(new Point(200, 150), TimeSpan.Zero);
+            viewer.Drag(new Point(170, 140), TimeSpan.FromMilliseconds(30));
+
+            var after = viewer.Viewport;
+            after.X.Should().BeApproximately(before.X + 30 * window.Dpi / before.Scale, 1e-6);
+            after.Y.Should().BeApproximately(before.Y + 10 * window.Dpi / before.Scale, 1e-6);
+
+            viewer.EndDrag(TimeSpan.FromMilliseconds(31));
+            await WpfThread.WaitUntilAsync(() => viewer.Viewport.X > after.X + 5, "the image moves on");
+        });
+    }
+
+    [Fact]
+    public Task Dragging_Should_GoOnAfterAPageTurn()
+    {
+        return WpfThread.RunAsync(async () =>
+        {
+            using var window = await ViewerWindow.ShowAsync(CreateViewer(FakeImages.CreateManifest(2)));
+            window.Viewer.BeginDrag(new Point(200, 150), TimeSpan.Zero);
+
+            window.Press(Key.PageDown);
+            window.Viewer.ZoomBy(4);
+            var before = window.Viewer.Viewport;
+            window.Viewer.Drag(new Point(190, 150), TimeSpan.FromMilliseconds(500));
+
+            window.Viewer.Viewport.X.Should().BeApproximately(before.X + 10 * window.Dpi / before.Scale, 1e-6);
+        });
+    }
+
+    [Fact]
+    public Task Scroll_Should_LoadOnlyWhatIsVisible_AndFollowTheUser()
+    {
+        return WpfThread.RunAsync(async () =>
+        {
+            using var window = await ViewerWindow.ShowAsync(CreateViewer(FakeImages.CreateManifest(50, "continuous")));
+            var viewer = window.Viewer;
+            _images.GetRequestedPages().Should().OnlyContain(x => x < 4);
+
+            window.Press(Key.PageDown);
+            viewer.CurrentIndex.Should().Be(1);
+            viewer.Viewport.VisibleRegion.X.Should().BeInRange(0, 1000);
+
+            viewer.CurrentIndex = 30;
+            await window.WaitUntilIdleAsync();
+            window.GetColor(0.5, 0.5).Should().Be(Colors.Blue);
+            _images.GetRequestedPages().Should().NotContain(15);
+
+            for (var i = 0; i < 20; i++) window.Press(Key.Right);
+            viewer.CurrentIndex.Should().BeGreaterThan(30, "the current canvas has left the view");
+            await window.WaitUntilIdleAsync();
+            _images.GetRequestedPages().Should().Contain(viewer.CurrentIndex);
+        });
+    }
+
+    [Fact]
+    public Task GoTo_Should_ZoomToTheRegion_EvenBeforeTheViewerIsShown()
+    {
+        return WpfThread.RunAsync(async () =>
+        {
+            var viewer = CreateViewer(FakeImages.CreateManifest(3));
+            viewer.GoTo(new CanvasTarget("https://example.org/canvas/9", null)).Should().BeFalse();
+            viewer.GoTo(new CanvasTarget("https://example.org/canvas/1", new ContentRegion(500, 500, 200, 200))).Should().BeTrue();
+            using var window = await ViewerWindow.ShowAsync(viewer);
+
+            var region = viewer.Viewport.VisibleRegion;
+            viewer.CurrentIndex.Should().Be(1);
+            region.Height.Should().BeApproximately(200, 1e-6);
+            (region.X + region.Width / 2).Should().BeApproximately(600, 1e-6);
+        });
+    }
+
+    [Fact]
+    public Task FailedPage_Should_NotAffectTheOther_AndCanBeRetried()
+    {
+        return WpfThread.RunAsync(async () =>
+        {
+            _images.Broken["https://example.org/1"] = true;
+            var viewer = CreateViewer(FakeImages.CreateManifest(3, "paged"));
+            viewer.CurrentIndex = 1;
+            using var window = await ViewerWindow.ShowAsync(viewer);
+
+            viewer.LoadError.Should().BeOfType<HttpRequestException>();
+            IsVisible(viewer, "MessageBar").Should().BeTrue();
+            window.GetColor(0.7, 0.3).Should().Be(Colors.Blue);
+
+            _images.Broken.Clear();
+            ((Button)viewer.FindName("RetryButton")).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            await window.WaitUntilIdleAsync();
+
+            viewer.LoadError.Should().BeNull();
+            IsVisible(viewer, "MessageBar").Should().BeFalse();
+            window.GetColor(0.3, 0.5).Should().Be(Colors.Lime);
+        });
+    }
+
+    [Fact]
+    public Task Unloading_Should_KeepThePosition()
+    {
+        return WpfThread.RunAsync(async () =>
+        {
+            using var window = await ViewerWindow.ShowAsync(CreateViewer(FakeImages.CreateManifest(3)));
+            window.Viewer.CurrentIndex = 1;
+            window.Viewer.ZoomBy(3);
+            await window.WaitUntilIdleAsync();
+            var viewport = window.Viewer.Viewport;
+
+            window.SetContent(null);
+            await WpfThread.WaitUntilAsync(() => !window.Viewer.IsLoaded, "the viewer is unloaded");
+            window.SetContent(window.Viewer);
+            await window.WaitUntilIdleAsync();
+
+            window.Viewer.Viewport.Should().Be(viewport);
+            window.GetColor(0.5, 0.5).Should().Be(Colors.Lime);
+        });
+    }
+
+    [Fact]
+    public Task Viewer_Should_BeCollectedAfterItsWindowIsClosed()
+    {
+        return WpfThread.RunAsync(async () =>
+        {
+            var connection = _images.CreateConnection();
+            var reference = await ShowAndCloseAsync(connection);
+
+            for (var i = 0; i < 20 && reference.IsAlive; i++)
+            {
+                await Task.Delay(50);
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+            }
+
+            reference.IsAlive.Should().BeFalse();
+            GC.KeepAlive(connection);
+        });
+
+        static async Task<WeakReference> ShowAndCloseAsync(ViewerConnection connection)
+        {
+            using var window = await ViewerWindow.ShowAsync(new IiifManifestViewer { Connection = connection, Manifest = FakeImages.CreateManifest(1) });
+            return new WeakReference(window.Viewer);
+        }
+    }
+
+    [Fact]
+    public void Assembly_Should_OnlyBeReferencedByApplications()
+    {
+        new[] { typeof(Manifest), typeof(CanvasNavigator), typeof(Skia.ImageRenderer) }
+            .SelectMany(x => x.Assembly.GetReferencedAssemblies())
+            .Should().NotContain(x => x.Name!.EndsWith("Viewer.Wpf") || x.Name == "PresentationFramework" || x.Name!.StartsWith("Microsoft.Web.WebView2"));
+    }
+
+    private static bool IsVisible(IiifManifestViewer viewer, string name)
+    {
+        return ((UIElement)viewer.FindName(name)).Visibility == Visibility.Visible;
+    }
+
+    private static async Task<IDisposable> ShowWithoutManifestAsync(IiifManifestViewer viewer)
+    {
+        return await ViewerWindow.ShowAsync(viewer);
+    }
+
+    private sealed class Model : INotifyPropertyChanged
+    {
+        private int _index;
+        private Canvas? _canvas;
+        private Manifest? _manifest;
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+
+        public int Index
+        {
+            get => _index;
+            set
+            {
+                _index = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Index)));
+            }
+        }
+
+        public Canvas? Canvas
+        {
+            get => _canvas;
+            set
+            {
+                _canvas = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Canvas)));
+            }
+        }
+
+        public Manifest? Manifest
+        {
+            get => _manifest;
+            set
+            {
+                _manifest = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Manifest)));
+            }
+        }
+    }
+}

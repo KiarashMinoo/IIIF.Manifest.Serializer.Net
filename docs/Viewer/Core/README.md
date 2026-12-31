@@ -336,4 +336,5 @@ sequenceDiagram
 - [`Service`](../../Properties/Services/README.md) and [`Auth2`](../../Properties/Services/Auth2/README.md), the service
   descriptors this package reads
 - [Viewer.Skia](../Skia/README.md), the rendering engine built on this package
+- [Viewer.Wpf](../Wpf/README.md), a WPF control with an `IAuthenticationHost`
 - [SDK_VERSIONING_GUIDE.md, Rounds 20, 22, and 23](../../SDK_VERSIONING_GUIDE.md) for the design decisions

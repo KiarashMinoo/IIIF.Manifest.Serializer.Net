@@ -2038,4 +2038,31 @@ Scope: showing restricted images after the user has signed in, instead of failin
 - `AuthResourceReference` gained `Label` and `Service`. Substitutes need the latter to be shown as tiles.
 - New `AuthAccessTokenError1` for the error response of Auth 1.0 token services.
 
-## Status: all 24 (rounds 1-2) + 10 (round 3) milestones complete, plus the round 4 structural refactor, round 5 System.Text.Json interop, round 6 version-detection hardening, round 7 legacy-import normalization audit, round 8 obsolete-member IIIFVersionAttribute decoration, round 9 legacy-mutator severity downgrade (error to warning), round 10 versioned-writer audit with the behavior-to-viewingHint downgrade fix, round 11 auxiliary API surface audit with the Image API info.json read gap fixed, round 12 extension package hardening with the extension-data-dropped-by-IiifSerializer bug fixed, round 13 cookbook coverage inventory confirming 100% official recipe parity with a new coverage matrix, round 14 demo scenarios with the embedded-service-dropped-by-IiifSerializer bug fixed, round 15 upstream standards/ecosystem coverage matrix confirming no missing API-family coverage, round 16 validation layer plus release-hardening (package smoke test, release checklist), round 17 EF Core-style object-graph change tracking plus changed-only manifest/delta output, round 18 a Trackable-infrastructure audit fixing a latent event-subscription leak, four hot-path reflection/scan optimizations, dead-code removal, and an `IAdditionalPropertiesSupport<T>` interface cleanup, round 19 extending `[Obsolete]` warnings to every deprecated legacy getter and legacy-only type, not just mutators, round 20 adding the Viewer.Core tile source package and support for reading Image API 2.x `profile` lists, round 21 adding the Viewer.Skia rendering engine, round 22 adding paging and the table of contents to Viewer.Core plus fixes for navigation data lost on read, and round 23 adding the Auth 1.0 and 2.0 flows for restricted images to Viewer.Core.
+## Round 24: Viewer.Wpf control (issue #35)
+
+Scope: a ready-made, read-only WPF control on top of the viewer packages.
+
+**New package `IIIF.Manifest.Serializer.Net.Viewer.Wpf`** (`viewer/`, namespace `IIIF.Manifests.Serializer.Viewer.Wpf`).
+Decisions:
+
+- It targets `net10.0-windows10.0.19041.0`, unlike the other packages: SkiaSharp.Views.WPF has no assets for an earlier
+  version of Windows. `EnableWindowsTargeting` lets CI and the release build and pack it on Linux.
+- The workflows can't run its tests on Linux. They stay a separate test project that is built there and run on a Windows
+  computer.
+- `ViewerConnection` holds everything that loads images, so that several viewers can share a session. The default
+  connection can't sign in, because a control shouldn't start a browser unless the application asked for it.
+- The view model binds to `CurrentIndex` or `CurrentCanvas`. Values outside the manifest are ignored rather than coerced:
+  bindings often deliver the index before the manifest.
+- The login window uses WebView2, which has a current browser engine and is part of Windows 11. WPF's own `WebBrowser`
+  control is Internet Explorer.
+- The hidden page that receives tokens is served from memory at a configurable origin. Auth servers only post tokens to
+  a real origin, and an application has none.
+- That page opens the login window by script. Chromium otherwise ignores `window.close()` after a few navigations, and
+  the window would stay open after signing in.
+- Auth 1.0 tokens are fetched with a plain request and the browser's cookies, not in a frame. Many of these servers predate
+  the SameSite rules, and their cookies wouldn't be sent from a frame.
+- Cookies that a server set for one host only are not sent to its subdomains, as in the browser.
+- The package smoke test builds a second, WPF app, and reads its sources from a `nuget.config` of its own, so that it
+  also runs on a developer's computer with package source mapping.
+
+## Status: all 24 (rounds 1-2) + 10 (round 3) milestones complete, plus the round 4 structural refactor, round 5 System.Text.Json interop, round 6 version-detection hardening, round 7 legacy-import normalization audit, round 8 obsolete-member IIIFVersionAttribute decoration, round 9 legacy-mutator severity downgrade (error to warning), round 10 versioned-writer audit with the behavior-to-viewingHint downgrade fix, round 11 auxiliary API surface audit with the Image API info.json read gap fixed, round 12 extension package hardening with the extension-data-dropped-by-IiifSerializer bug fixed, round 13 cookbook coverage inventory confirming 100% official recipe parity with a new coverage matrix, round 14 demo scenarios with the embedded-service-dropped-by-IiifSerializer bug fixed, round 15 upstream standards/ecosystem coverage matrix confirming no missing API-family coverage, round 16 validation layer plus release-hardening (package smoke test, release checklist), round 17 EF Core-style object-graph change tracking plus changed-only manifest/delta output, round 18 a Trackable-infrastructure audit fixing a latent event-subscription leak, four hot-path reflection/scan optimizations, dead-code removal, and an `IAdditionalPropertiesSupport<T>` interface cleanup, round 19 extending `[Obsolete]` warnings to every deprecated legacy getter and legacy-only type, not just mutators, round 20 adding the Viewer.Core tile source package and support for reading Image API 2.x `profile` lists, round 21 adding the Viewer.Skia rendering engine, round 22 adding paging and the table of contents to Viewer.Core plus fixes for navigation data lost on read, round 23 adding the Auth 1.0 and 2.0 flows for restricted images to Viewer.Core, and round 24 adding the Viewer.Wpf control.
