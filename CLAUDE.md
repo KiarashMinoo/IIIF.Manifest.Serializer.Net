@@ -67,7 +67,7 @@ was to reshape it into a **version-aware** SDK:
 - Extensions: navPlace, Georeference, Text Granularity - each an independently-versioned NuGet
   package.
 - `viewer/IIIF.Manifest.Serializer.Net.Viewer.Core` - a separate package that turns Image API services
-  into pyramid levels, tiles, and image URLs. No UI dependency, and core never references it. See
+  into pyramid levels, tiles, and image URLs, pages through canvases, and builds the table of contents. No UI dependency, and core never references it. See
   [`docs/Viewer/Core/README.md`](docs/Viewer/Core/README.md).
 - `viewer/IIIF.Manifest.Serializer.Net.Viewer.Skia` - the SkiaSharp rendering engine on top of Viewer.Core
   (pan/zoom/inertia, tile loading, LRU tile cache). No WPF or MAUI dependency. See

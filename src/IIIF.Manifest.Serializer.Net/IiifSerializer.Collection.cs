@@ -62,6 +62,8 @@ public static partial class IiifSerializer
 
         ReadV3Behavior(obj, collection);
 
+        if ((string?)obj["viewingDirection"] is { } viewingDirection) collection.SetViewingDirection(new ViewingDirection(viewingDirection));
+
         foreach (var itemObj in obj["items"]?.OfType<JObject>() ?? Enumerable.Empty<JObject>())
             switch ((string?)itemObj["type"])
             {

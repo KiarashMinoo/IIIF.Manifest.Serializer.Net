@@ -4,6 +4,7 @@ using IIIF.Manifests.Serializer.Properties;
 using IIIF.Manifests.Serializer.Properties.Interfaces;
 using IIIF.Manifests.Serializer.Shared;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace IIIF.Manifests.Serializer.Nodes;
 
@@ -222,7 +223,23 @@ public sealed class Structure(string id) : BaseNode<Structure>(id, "sc:Range"), 
             case string id:
                 AddItem(new CanvasReference(id));
                 break;
+            case JObject obj when (string?)obj[IdJName] is { } id:
+                AddItem(ReadMember(obj, id));
+                break;
         }
+    }
+
+    /// <summary>
+    ///     Members arrive as raw JSON, since the list mixes types. A Range is usually just an id, type, and label
+    ///     there, but this SDK embeds the whole Range when it was nested in 3.0.
+    /// </summary>
+    private static IBaseItem ReadMember(JObject obj, string id)
+    {
+        if ((string?)obj[TypeJName] != "sc:Range") return new CanvasReference(id);
+
+        return obj[CanvasesJName] is null && obj[RangesJName] is null && obj[MembersJName] is null
+            ? new RangeReference(id)
+            : obj.ToObject<Structure>()!;
     }
 
     private void ReplaceItemsOfType<TItem>(IEnumerable<TItem> replacements) where TItem : IBaseItem

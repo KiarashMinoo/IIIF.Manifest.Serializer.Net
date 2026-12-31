@@ -20,9 +20,10 @@ public sealed class ImageTileSource
     {
         Id = service.Id;
         Size = size;
-        Version = ImageServiceDescriptor.GetVersion(service);
+        var version = ImageServiceDescriptor.GetVersion(service);
+        Version = version;
         ComplianceLevel = ImageServiceDescriptor.GetComplianceLevel(service);
-        _urls = new ImageRequestUrlBuilder(Id, Version, size, options);
+        _urls = new ImageRequestUrlBuilder(Id, version, size, options);
 
         var levels = ReadDeclaredLevels(service, size);
         if (levels.Count == 0 && CanCutArbitraryTiles(service))
@@ -37,17 +38,26 @@ public sealed class ImageTileSource
         Renditions = CreateRenditions(service).AsReadOnly();
     }
 
-    /// <summary>Base URI of the image service.</summary>
+    private ImageTileSource(string url, PixelSize size)
+    {
+        Id = url;
+        Size = size;
+        _urls = null!; // builds tile and service URLs, of which a plain file has none
+        Levels = [];
+        Renditions = Array.AsReadOnly([new ImageRendition(size, url)]);
+    }
+
+    /// <summary>Base URI of the image service, or the URL of a plain image file.</summary>
     public string Id { get; }
 
     /// <summary>Full-resolution size of the image.</summary>
     public PixelSize Size { get; }
 
-    /// <summary>Image API version the URLs are written for.</summary>
-    public ImageApiVersion Version { get; }
+    /// <summary>Image API version the URLs are written for; null for a plain image file.</summary>
+    public ImageApiVersion? Version { get; }
 
-    /// <summary>Compliance level the service advertises; level 0 when the profile isn't recognized.</summary>
-    public ImageApiComplianceLevel ComplianceLevel { get; }
+    /// <summary>Compliance level the service advertises; level 0 when the profile isn't recognized, null for a plain image file.</summary>
+    public ImageApiComplianceLevel? ComplianceLevel { get; }
 
     /// <summary>
     ///     Whether the image can be requested as tiles. This doesn't follow from
@@ -93,6 +103,23 @@ public sealed class ImageTileSource
     public static ImageTileSource FromInfoJson(string json, TileSourceOptions? options = null)
     {
         return FromService(Service.FromInfoJson(json), options);
+    }
+
+    /// <summary>
+    ///     Creates a source for a plain image file, without an Image API service. It isn't tiled and has a single
+    ///     rendition: the file itself.
+    /// </summary>
+    /// <param name="url">URL of the image file.</param>
+    /// <param name="size">
+    ///     Pixel size of the image. Manifests often don't state it. An estimate doesn't distort the image, which is
+    ///     always scaled to its bounds, but only affects how much memory it is expected to need.
+    /// </param>
+    public static ImageTileSource FromImageFile(string url, PixelSize size)
+    {
+        if (string.IsNullOrWhiteSpace(url)) throw new ArgumentException("The image has no URL.", nameof(url));
+        if (size is not { Width: > 0, Height: > 0 }) throw new ArgumentOutOfRangeException(nameof(size), "Width and height must be positive.");
+
+        return new ImageTileSource(url, size);
     }
 
     /// <summary>

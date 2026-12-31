@@ -1,4 +1,4 @@
-namespace IIIF.Manifests.Serializer.Viewer.Skia;
+namespace IIIF.Manifests.Serializer.Viewer;
 
 /// <summary>
 ///     An image and where it goes in the content.

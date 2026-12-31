@@ -1973,4 +1973,38 @@ Scope: pan, zoom, tile loading and tile caching, shared by the planned WPF and M
 - Failed tiles are retried only on request (`RetryFailed`), not on every frame. The Auth flow (#34) can use
   that after signing in.
 
-## Status: all 24 (rounds 1-2) + 10 (round 3) milestones complete, plus the round 4 structural refactor, round 5 System.Text.Json interop, round 6 version-detection hardening, round 7 legacy-import normalization audit, round 8 obsolete-member IIIFVersionAttribute decoration, round 9 legacy-mutator severity downgrade (error to warning), round 10 versioned-writer audit with the behavior-to-viewingHint downgrade fix, round 11 auxiliary API surface audit with the Image API info.json read gap fixed, round 12 extension package hardening with the extension-data-dropped-by-IiifSerializer bug fixed, round 13 cookbook coverage inventory confirming 100% official recipe parity with a new coverage matrix, round 14 demo scenarios with the embedded-service-dropped-by-IiifSerializer bug fixed, round 15 upstream standards/ecosystem coverage matrix confirming no missing API-family coverage, round 16 validation layer plus release-hardening (package smoke test, release checklist), round 17 EF Core-style object-graph change tracking plus changed-only manifest/delta output, round 18 a Trackable-infrastructure audit fixing a latent event-subscription leak, four hot-path reflection/scan optimizations, dead-code removal, and an `IAdditionalPropertiesSupport<T>` interface cleanup, round 19 extending `[Obsolete]` warnings to every deprecated legacy getter and legacy-only type, not just mutators, round 20 adding the Viewer.Core tile source package and support for reading Image API 2.x `profile` lists, and round 21 adding the Viewer.Skia rendering engine.
+## Round 22: Viewer.Core paging and table of contents (issue #33), and lost navigation data on read
+
+Scope: showing the canvases of a manifest as single pages, spreads, or a scroll, jumping by range, preloading
+neighbors, and drawing plain image files.
+
+**Viewer.Core.** Decisions:
+
+- `CanvasNavigator` tracks the current canvas, not the current view, so that a continuous layout, which is a
+  single view, can be stepped through as well.
+- Canvases in one view are scaled to the same height (or width). Canvas units have no physical meaning, so
+  pages digitized at different resolutions wouldn't line up otherwise.
+- `non-paged` canvases are views of their own that paging skips, instead of being dropped: the table of
+  contents can lead to them.
+- Behaviors are read from both `Behavior` and `ViewingHint`, because a 2.x value is stored only in the latter.
+- `CanvasImageLoader` keeps one `ImageTileSource` per image, because the renderer's cache tells images apart by
+  instance. Failures aren't kept. Preloading covers `info.json` only: issue #32 rules out tiles off screen.
+- `PlacedImage` and `ContentRegion` moved from Viewer.Skia to Viewer.Core, which lays pages out and so needs
+  them. Neither package had been published.
+- A plain image file is an `ImageTileSource` with one rendition, so the renderer needs no second code path. Its
+  `Version` and `ComplianceLevel` are null, and both properties became nullable for that.
+
+**Core bugs fixed**, all of which lost data that paging or the table of contents needs:
+
+- 3.0: `viewingDirection` was written but never read, on Manifest and Collection. On a Range, neither
+  `viewingDirection` nor `start` was read or written.
+- 3.0: a SpecificResource in a Range's `items` was dropped. It now becomes a `CanvasReference` with a fragment
+  URI. Selectors other than FragmentSelector still can't be stored; the Canvas is kept without them.
+- 3.0: a Range without a label was given the label "Untitled", and only the first language of a label was kept.
+  A nested Range that is only a reference is now read as `RangeReference`.
+- 2.x: the `viewingHint` of the first sequence was dropped. It now moves to the Manifest if that has none.
+- 2.x: a `startCanvas` URI on a sequence, the form the specification requires, failed with an exception.
+  `StartCanvasJsonConverter` reads it, and writes a URI instead of an object. The object form is still read.
+- 2.x: the entries of a Range's `members` were dropped.
+
+## Status: all 24 (rounds 1-2) + 10 (round 3) milestones complete, plus the round 4 structural refactor, round 5 System.Text.Json interop, round 6 version-detection hardening, round 7 legacy-import normalization audit, round 8 obsolete-member IIIFVersionAttribute decoration, round 9 legacy-mutator severity downgrade (error to warning), round 10 versioned-writer audit with the behavior-to-viewingHint downgrade fix, round 11 auxiliary API surface audit with the Image API info.json read gap fixed, round 12 extension package hardening with the extension-data-dropped-by-IiifSerializer bug fixed, round 13 cookbook coverage inventory confirming 100% official recipe parity with a new coverage matrix, round 14 demo scenarios with the embedded-service-dropped-by-IiifSerializer bug fixed, round 15 upstream standards/ecosystem coverage matrix confirming no missing API-family coverage, round 16 validation layer plus release-hardening (package smoke test, release checklist), round 17 EF Core-style object-graph change tracking plus changed-only manifest/delta output, round 18 a Trackable-infrastructure audit fixing a latent event-subscription leak, four hot-path reflection/scan optimizations, dead-code removal, and an `IAdditionalPropertiesSupport<T>` interface cleanup, round 19 extending `[Obsolete]` warnings to every deprecated legacy getter and legacy-only type, not just mutators, round 20 adding the Viewer.Core tile source package and support for reading Image API 2.x `profile` lists, round 21 adding the Viewer.Skia rendering engine, and round 22 adding paging and the table of contents to Viewer.Core plus fixes for navigation data lost on read.

@@ -182,7 +182,7 @@ extensions/                           Separately published extension packages
   IIIF.Manifest.Serializer.Net.Georeference      Georeference (image-to-map) extension
   IIIF.Manifest.Serializer.Net.TextGranularity   Text Granularity extension
 viewer/                               Viewer packages
-  IIIF.Manifest.Serializer.Net.Viewer.Core       UI-independent tile source and image pyramid model
+  IIIF.Manifest.Serializer.Net.Viewer.Core       UI-independent tile sources, canvas paging, and table of contents
   IIIF.Manifest.Serializer.Net.Viewer.Skia       SkiaSharp rendering engine: pan/zoom, tile loading, tile cache
 examples/
   IIIF.Manifest.Serializer.Net.Examples          Small hand-picked feature demos
@@ -438,7 +438,7 @@ subfolders, `Properties/Services` has 4).
 - [Helpers](Helpers/README.md) `Types:6` `Files:6` `Diagrams:✓`
 - [Nodes](Nodes/README.md) `Types:34` `Files:34` `Diagrams:✓`
   - [Contents](Nodes/Contents/README.md) `Types:0` `Files:0` `Diagrams:✓` *(pure grouping folder - 10 further content-type subfolders)*
-- [Properties](Properties/README.md) `Types:65` `Files:65` `Diagrams:✓`
+- [Properties](Properties/README.md) `Types:66` `Files:66` `Diagrams:✓`
   - [Interfaces](Properties/Interfaces/README.md) `Types:4` `Files:4` `Diagrams:✓`
   - [MetadataProperty](Properties/MetadataProperty/README.md) `Types:1` `Files:1` `Diagrams:✗` *(single self-contained type)*
   - [Services](Properties/Services/README.md) `Types:8` `Files:8` `Diagrams:✓` *(3 further subfolders: Auth2, Discovery, Search)*
@@ -456,10 +456,10 @@ subfolders, `Properties/Services` has 4).
   - [ValuableItem](Shared/ValuableItem/README.md) `Types:2` `Files:2` `Diagrams:✓`
 - [SystemTextJson](SystemTextJson/README.md) `Types:4` `Files:4` `Diagrams:✓`
 - [Validation](Validation/README.md) `Types:5` `Files:6` `Diagrams:✓`
-- [Viewer.Core](Viewer/Core/README.md) `Types:17` `Files:18` `Diagrams:✓`
-- [Viewer.Skia](Viewer/Skia/README.md) `Types:15` `Files:14` `Diagrams:✓`
+- [Viewer.Core](Viewer/Core/README.md) `Types:31` `Files:32` `Diagrams:✓`
+- [Viewer.Skia](Viewer/Skia/README.md) `Types:13` `Files:12` `Diagrams:✓`
 
-**Totals**: more than 200 public API types across 233 source files documented in 52 source folders (plus the `Extensions`
+**Totals**: more than 200 public API types across 246 source files documented in 52 source folders (plus the `Extensions`
 navigational index), spanning the core SDK (`src/IIIF.Manifest.Serializer.Net/`) and all 3
 extension packages.
 

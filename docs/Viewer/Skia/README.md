@@ -62,6 +62,7 @@ SkiaSharp brings its native library only for Windows and macOS on a plain .NET t
 | Drag, touch pan | `BeginInteraction(time)`, `Drag(dx, dy, time)` per movement, `EndInteraction(time)` |
 | Pinch | The same, plus `ZoomAt(factor, centerX, centerY)` per change |
 | Slider, 1:1 button | `ZoomTo(scale)` |
+| Jump to a page of a scroll, or to a section | `ShowRegion(region)` |
 | Every frame while `Phase` is `Coasting` | `Advance(elapsed)`, until it returns false |
 
 - All positions and distances are in the pixels the content is rendered in. A host that receives
@@ -90,8 +91,9 @@ other levels fill in.
 - A failed tile raises `LoadFailed` and isn't requested again until `RetryFailed` or `SetImages` is called.
 - `ClearCache` frees the memory at once, e.g. on a low-memory warning.
 
-Not covered: plain image files without an Image API service, and the target region of a painting
-annotation. The host decides on each image's `Bounds`.
+The host decides on each image's `Bounds`. To show the pages of a manifest, including plain image files, let
+`CanvasNavigator` and `CanvasImageLoader` of [Viewer.Core](../Core/README.md#paging-through-canvases) supply
+the images.
 
 [↑ Back to top](#contents)
 
@@ -99,14 +101,13 @@ annotation. The host decides on each image's `Bounds`.
 
 | Type | Kind | Summary | Key Members |
 | --- | --- | --- | --- |
-| `PanZoomController` | class | Pan, zoom, and inertia state. | `SetContentSize`, `SetViewSize`, `FitToView`, `BeginInteraction`, `Drag`, `EndInteraction`, `Pan`, `ZoomAt`, `ZoomTo`, `Advance`, `Stop`, `Viewport`, `Phase`, `FitScale`, `MinScale`, `MaxScale`, `ViewportChanged` |
+| `PanZoomController` | class | Pan, zoom, and inertia state. | `SetContentSize`, `SetViewSize`, `FitToView`, `ShowRegion`, `BeginInteraction`, `Drag`, `EndInteraction`, `Pan`, `ZoomAt`, `ZoomTo`, `Advance`, `Stop`, `Viewport`, `Phase`, `FitScale`, `MinScale`, `MaxScale`, `ViewportChanged` |
 | `PanZoomOptions` | record | Zoom limits and inertia. | `MinScaleRelativeToFit` (1), `MaxScale` (4), `Friction` (4), `MinCoastingSpeed` (20) |
 | `PanZoomPhase` | enum | What the controller is doing. | `Idle`, `Interacting`, `Coasting` |
 | `Viewport` | record struct | The visible part of the content. | `X`, `Y`, `Scale`, `Width`, `Height`, `IsEmpty`, `VisibleRegion`, `ToContent` |
-| `ContentPoint`, `ContentRegion` | record structs | Geometry in content coordinates. | `X`, `Y`, `Width`, `Height` |
+| `ContentPoint` | record struct | A position in content coordinates. | `X`, `Y` |
 | `ImageRenderer` | class | Draws images, and loads and caches their tiles. | `SetImages`, `Render`, `RetryFailed`, `ClearCache`, `IsLoading`, `CacheSizeInBytes`, `RepaintNeeded`, `LoadFailed`, `Dispose` |
 | `ImageRendererOptions` | record | Resource limits. | `CacheBudgetInBytes` (256 MiB), `MaxConcurrentLoads` (6) |
-| `PlacedImage` | record | An image and its place in the content. | `Source`, `Bounds` |
 | `ImageLoadFailedEventArgs` | class | Describes a failed load. | `Source`, `Url`, `Exception` |
 | `IImageDataProvider` | interface | Fetches encoded images. | `GetImageDataAsync` |
 | `HttpImageDataProvider` | class | `IImageDataProvider` over a caller-owned `HttpClient`. | `GetImageDataAsync` |
