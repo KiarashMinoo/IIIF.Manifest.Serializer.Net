@@ -82,8 +82,12 @@ public class RangeNavigationImportTests
     [Fact]
     public void V2SequenceViewingHint_Should_MoveToTheManifest()
     {
-        var manifest = new Manifest("https://example.org/manifest", new Label("m"))
-            .AddSequence(new Sequence("s").SetViewingHint(ViewingHint.Paged).AddCanvas(new Canvas("c", new Label("c"), 1, 1)));
+        var manifest = IiifSerializer.DeserializeManifest("""
+            {
+              "@context": "http://iiif.io/api/presentation/2/context.json", "@id": "https://example.org/manifest", "@type": "sc:Manifest", "label": "m",
+              "sequences": [{ "@id": "s", "@type": "sc:Sequence", "viewingHint": "paged", "canvases": [] }]
+            }
+            """);
 
         manifest.ViewingHint!.Value.Should().Be("paged");
         JObject.Parse(IiifSerializer.Serialize(manifest))["behavior"]!.Single().ToString().Should().Be("paged");

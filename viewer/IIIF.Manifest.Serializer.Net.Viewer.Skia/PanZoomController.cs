@@ -129,7 +129,7 @@ public sealed class PanZoomController
         if (!IsPositive(region.Width) || !IsPositive(region.Height)) throw new ArgumentOutOfRangeException(nameof(region), "Width and height must be positive.");
 
         Stop();
-        if (!(FitScale > 0)) return;
+        if (FitScale <= 0) return;
 
         var scale = ClampScale(Math.Min(_viewport.Width / region.Width, _viewport.Height / region.Height));
         Viewport = Clamp(_viewport with
