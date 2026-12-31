@@ -33,6 +33,7 @@ response bodies) that outgrew a single flat class.
 | --- | --- | --- | --- |
 | `Activity.cs` | `Activity` | 126 | A single Activity Streams change-discovery event (Create/Update/Delete/Move, ...). |
 | `ActivityObject.cs` | `ActivityObject` | 87 | The `object` an `Activity` describes a change to (id/type/canonical/seeAlso/provider). |
+| `AuthAccessTokenError1.cs` | `AuthAccessTokenError1` | 75 | Error response of an Auth API 1.0 access token service. |
 | `AuthService1.cs` | `AuthService1` | 144 | IIIF Auth API 1.0 service descriptor (login/clickthrough/kiosk/external/token/logout). |
 | `AutoCompleteService.cs` | `AutoCompleteService` | 37 | Content Search API 2.0 autocomplete service descriptor. |
 | `ContentStateService.cs` | `ContentStateService` | 38 | Legacy, spec-mismatched Content State service descriptor (kept as an inert extension point). |
@@ -46,6 +47,7 @@ response bodies) that outgrew a single flat class.
 | --- | --- | --- | --- | --- |
 | `Activity` | class | Activity Streams change event | `TrackableObject<Activity>` | `Id`, `Type`, `Object : ActivityObject`, `Target : DiscoveryResourceReference?`, `StartTime`, `EndTime`, `Summary`, `Actor : DiscoveryAgent?` |
 | `ActivityObject` | class | Target object of an `Activity` | `TrackableObject<ActivityObject>` | `Id`, `Type`, `Canonical`, `SeeAlso : IReadOnlyCollection<DiscoveryDataset>`, `Provider : IReadOnlyCollection<DiscoveryAgent>` |
+| `AuthAccessTokenError1` | class | Auth API 1.0 token error response | `TrackableObject<AuthAccessTokenError1>` | `Error`, `Description`, `MessageId` |
 | `AuthService1` | class | Auth API 1.0 service | `BaseItem<AuthService1>`, `IBaseService` | `Profile`, `Label`, `Header`, `Description`, `ConfirmLabel`, `FailureHeader`, `FailureDescription` |
 | `AutoCompleteService` | class | Search API 2.0 autocomplete service | `UnprefixedBaseItem<AutoCompleteService>`, `IBaseService` | `Profile : string` |
 | `ContentStateService` | class | Legacy Content State service descriptor | `BaseItem<ContentStateService>`, `IBaseService` | `Profile : string` |

@@ -43,8 +43,8 @@ public class CanvasImageLoaderTests
 
         var images = await new CanvasImageLoader(new TileSourceResolver(new FakeInfoProvider())).LoadAsync(navigator.CurrentView!.Canvases);
 
-        images.Select(x => x.Source.Id).Should().Equal("https://example.org/a", "https://example.org/b.jpg", "https://example.org/c.jpg");
-        images.Select(x => x.Bounds).Should().Equal(new ContentRegion(0, 0, 100, 200), new ContentRegion(110, 20, 30, 40), new ContentRegion(200, 0, 50, 50));
+        images.Images.Select(x => x.Source.Id).Should().Equal("https://example.org/a", "https://example.org/b.jpg", "https://example.org/c.jpg");
+        images.Images.Select(x => x.Bounds).Should().Equal(new ContentRegion(0, 0, 100, 200), new ContentRegion(110, 20, 30, 40), new ContentRegion(200, 0, 50, 50));
     }
 
     [Fact]
@@ -61,7 +61,7 @@ public class CanvasImageLoaderTests
         var second = await loader.LoadAsync(navigator.CurrentView!.Canvases);
 
         provider.Urls.Should().HaveCount(2);
-        second[1].Source.Should().BeSameAs(first[1].Source, "the renderer's cache depends on it");
+        second.Images[1].Source.Should().BeSameAs(first.Images[1].Source, "the renderer's cache depends on it");
     }
 
     [Fact]
@@ -75,7 +75,7 @@ public class CanvasImageLoaderTests
         await loader.Awaiting(x => x.LoadAsync(canvases)).Should().ThrowAsync<HttpRequestException>();
 
         provider.Failure = null;
-        (await loader.LoadAsync(canvases)).Should().ContainSingle();
+        (await loader.LoadAsync(canvases)).Images.Should().ContainSingle();
     }
 
     [Fact]
@@ -93,7 +93,7 @@ public class CanvasImageLoaderTests
 
         await canceled.Awaiting(x => x).Should().ThrowAsync<OperationCanceledException>();
         gate.SetResult();
-        (await other).Should().ContainSingle();
+        (await other).Images.Should().ContainSingle();
         provider.Urls.Should().ContainSingle();
     }
 

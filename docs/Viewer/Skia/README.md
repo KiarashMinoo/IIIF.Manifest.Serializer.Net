@@ -88,7 +88,8 @@ other levels fill in.
   center are loaded, and the rest stays blank or low-resolution.
 - An image without tiles is drawn from the smallest rendition that is sharp enough, whatever its size:
   a single image larger than the budget is still loaded.
-- A failed tile raises `LoadFailed` and isn't requested again until `RetryFailed` or `SetImages` is called.
+- A failed tile raises `LoadFailed` and isn't requested again until `RetryFailed` or `SetImages` is called. For
+  restricted images, see [Viewer.Core](../Core/README.md#restricted-content).
 - `ClearCache` frees the memory at once, e.g. on a low-memory warning.
 
 The host decides on each image's `Bounds`. To show the pages of a manifest, including plain image files, let
