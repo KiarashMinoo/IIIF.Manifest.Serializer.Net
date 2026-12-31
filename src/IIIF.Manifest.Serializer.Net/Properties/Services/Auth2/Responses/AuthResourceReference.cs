@@ -71,7 +71,8 @@ public sealed class AuthResourceReference : TrackableObject<AuthResourceReferenc
 
     public AuthResourceReference SetLabel(string label)
     {
-        return SetElementValue(x => x.Label, (IReadOnlyCollection<Label>)[new Label(label)]);
+        Label = [new Label(label)];
+        return this;
     }
 
     public AuthResourceReference AddService(IBaseService service)

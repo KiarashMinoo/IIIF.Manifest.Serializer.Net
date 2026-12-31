@@ -164,9 +164,9 @@ public sealed class ContentAuthenticator : IDisposable
     /// </summary>
     internal async Task<string?> FindTokenAsync(Uri url, CancellationToken cancellationToken)
     {
-        foreach (var service in FindServices(WebAddress.GetResourceKey(url.AbsoluteUri)))
+        var services = FindServices(WebAddress.GetResourceKey(url.AbsoluteUri));
+        foreach (var service in services.Where(x => _tokens.FindSession(x) is not null && CanSendToken(x, url)))
         {
-            if (_tokens.FindSession(service) is null || !CanSendToken(service, url)) continue;
             if (await _tokens.GetTokenAsync(service, [], cancellationToken).ConfigureAwait(false) is { } token) return token;
         }
 
