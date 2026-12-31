@@ -49,6 +49,10 @@ public sealed class SignInTests : IDisposable
             _server.Requests.Should().Contain("GET /done", "the page has closed the window by itself after several navigations");
             (FindSignInWindow() is null).Should().BeTrue();
 
+            connection.AuthenticationHost!.Cookies.GetAllCookies().Should().NotBeEmpty();
+            await connection.AuthenticationHost.ClearCookiesAsync();
+            connection.AuthenticationHost.Cookies.GetAllCookies().Should().BeEmpty();
+
             if (isAuth1) return; // this server has no logout for 1.0
 
             await connection.Authenticator!.SignOutAsync(connection.Authenticator.Sessions.Single());

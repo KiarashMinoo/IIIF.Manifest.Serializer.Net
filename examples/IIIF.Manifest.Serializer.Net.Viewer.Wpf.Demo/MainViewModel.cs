@@ -99,7 +99,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             Title = manifest.Label.FirstOrDefault()?.Value ?? "IIIF Viewer";
             Message = string.Empty;
         }
-        catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or Newtonsoft.Json.JsonException or UriFormatException)
+        catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException or InvalidOperationException or Newtonsoft.Json.JsonException or UriFormatException)
         {
             Message = exception.Message;
         }

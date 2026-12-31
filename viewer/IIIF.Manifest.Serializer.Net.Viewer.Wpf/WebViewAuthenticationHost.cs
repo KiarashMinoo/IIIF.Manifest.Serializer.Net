@@ -35,7 +35,7 @@ public sealed class WebViewAuthenticationHost : IAuthenticationHost, IDisposable
         if (string.IsNullOrWhiteSpace(_options.UserDataFolder)) throw new ArgumentException("UserDataFolder is required.", nameof(options));
 
         Origin = origin.GetLeftPart(UriPartial.Authority);
-        _httpClient = new HttpClient(new SocketsHttpHandler { CookieContainer = Cookies });
+        _httpClient = ViewerConnection.CreateHttpClient(new SocketsHttpHandler { CookieContainer = Cookies });
     }
 
     /// <summary>Use this as <see cref="AuthenticationOptions.Origin" />.</summary>

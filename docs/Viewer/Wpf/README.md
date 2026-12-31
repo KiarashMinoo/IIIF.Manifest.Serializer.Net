@@ -111,7 +111,7 @@ public ViewerConnection Connection { get; } = ViewerConnection.CreateWithSignIn(
   few texts that don't come from the server.
 - To load restricted manifests, use `Connection.Authenticator.GetDocumentAsync`.
 - Users can stay signed in after a restart, because the browser keeps its cookies in `UserDataFolder`. Call
-  `WebViewAuthenticationHost.ClearCookiesAsync` when another person takes over the computer.
+  `Connection.AuthenticationHost.ClearCookiesAsync` when another person takes over the computer.
 - Servers see `https://iiif-viewer.example` as the origin of the application. Set
   `WebViewAuthenticationOptions.Origin` for an institution that only admits known origins.
 - Signing in needs the WebView2 runtime. It is part of Windows 11; on Windows 10 the application may have to
@@ -127,7 +127,7 @@ handler, and pass the parts to the constructor of `ViewerConnection`.
 | Type | Kind | Summary | Key Members |
 | --- | --- | --- | --- |
 | `IiifManifestViewer` | control | Shows a manifest. | `Manifest`, `CurrentIndex`, `CurrentCanvas`, `CanvasCount`, `LayoutMode`, `Connection`, `ShowMessages`, `Texts`, `RestrictedImages`, `LoadError`, `GoToNext`, `GoToPrevious`, `GoTo`, `ZoomBy`, `FitToView`, `Retry` |
-| `ViewerConnection` | class | How images are loaded, and whether users can sign in. | `CreateWithSignIn`, `FromHttpClient`, `ImageLoader`, `DataProvider`, `Authenticator`, `Dispose` |
+| `ViewerConnection` | class | How images are loaded, and whether users can sign in. | `CreateWithSignIn`, `FromHttpClient`, `ImageLoader`, `DataProvider`, `Authenticator`, `AuthenticationHost`, `Dispose` |
 | `ViewerTexts` | record | The control's own texts. | `SignIn`, `SignInFailed`, `Restricted`, `LoadFailed`, `Retry` |
 | `WebViewAuthenticationHost` | class | `IAuthenticationHost` with a WebView2 browser. | `Origin`, `Cookies`, `OpenWindowAsync`, `GetTokenMessageAsync`, `ClearCookiesAsync`, `Dispose` |
 | `WebViewAuthenticationOptions` | record | Settings of the browser. | `Origin`, `UserDataFolder`, `GetOwner` |

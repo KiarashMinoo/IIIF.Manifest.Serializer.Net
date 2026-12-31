@@ -218,6 +218,30 @@ public class IiifManifestViewerTests
     }
 
     [Fact]
+    public Task MouseEvents_Should_ReachTheViewer()
+    {
+        return WpfThread.RunAsync(async () =>
+        {
+            using var window = await ViewerWindow.ShowAsync(CreateViewer(FakeImages.CreateManifest(1)));
+            var surface = (UIElement)window.Viewer.FindName("Surface");
+            var scale = window.Viewer.Viewport.Scale;
+
+            var wheel = new MouseWheelEventArgs(Mouse.PrimaryDevice, 0, Mouse.MouseWheelDeltaForOneLine) { RoutedEvent = UIElement.MouseWheelEvent };
+            surface.RaiseEvent(wheel);
+
+            wheel.Handled.Should().BeTrue("a surrounding ScrollViewer would scroll otherwise");
+            window.Viewer.Viewport.Scale.Should().BeApproximately(scale * 1.25, 1e-9);
+
+            surface.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = UIElement.MouseLeftButtonDownEvent });
+            surface.IsMouseCaptured.Should().BeTrue();
+            window.Viewer.IsFocused.Should().BeTrue("the keys work after a click");
+
+            surface.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 1, MouseButton.Left) { RoutedEvent = UIElement.MouseLeftButtonUpEvent });
+            surface.IsMouseCaptured.Should().BeFalse();
+        });
+    }
+
+    [Fact]
     public Task Dragging_Should_GoOnAfterAPageTurn()
     {
         return WpfThread.RunAsync(async () =>

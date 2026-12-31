@@ -46,6 +46,12 @@ public sealed class ViewerConnection : IDisposable
     /// </summary>
     public ContentAuthenticator? Authenticator { get; }
 
+    /// <summary>
+    ///     The browser that <see cref="CreateWithSignIn" /> has set up, e.g. to clear its cookies when another person takes
+    ///     over the computer; otherwise null.
+    /// </summary>
+    public WebViewAuthenticationHost? AuthenticationHost { get; private init; }
+
     /// <summary>Used by viewers without a connection of their own. Doesn't support signing in.</summary>
     internal static ViewerConnection Default => LazyDefault.Value;
 
@@ -77,7 +83,10 @@ public sealed class ViewerConnection : IDisposable
         var authenticator = new ContentAuthenticator(client, host, (authenticationOptions ?? new AuthenticationOptions()) with { Origin = host.Origin });
         var imageClient = CreateHttpClient(new AccessTokenHandler(authenticator, handler));
 
-        return new ViewerConnection(new CanvasImageLoader(authenticator), new HttpImageDataProvider(imageClient), authenticator, [imageClient, client, authenticator, host]);
+        return new ViewerConnection(new CanvasImageLoader(authenticator), new HttpImageDataProvider(imageClient), authenticator, [imageClient, client, authenticator, host])
+        {
+            AuthenticationHost = host
+        };
     }
 
     /// <summary>Releases what this class has created itself, including the browser. Call this on the UI thread.</summary>
@@ -96,7 +105,7 @@ public sealed class ViewerConnection : IDisposable
         };
     }
 
-    private static HttpClient CreateHttpClient(HttpMessageHandler handler)
+    internal static HttpClient CreateHttpClient(HttpMessageHandler handler)
     {
         var client = new HttpClient(handler);
         // Some servers refuse requests that don't name a client.
