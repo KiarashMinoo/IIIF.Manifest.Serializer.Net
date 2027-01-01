@@ -4,6 +4,7 @@ using Android.Webkit;
 using Microsoft.Maui.Handlers;
 using Microsoft.Maui.Platform;
 using AndroidWebView = Android.Webkit.WebView;
+using WebView = Microsoft.Maui.Controls.WebView;
 
 namespace IIIF.Manifests.Serializer.Viewer.Maui;
 

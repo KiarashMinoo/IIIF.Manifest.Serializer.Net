@@ -44,7 +44,7 @@ public sealed class MainPage : ContentPage
     private async Task ShowContentsAsync(MainViewModel model, IiifManifestViewer viewer)
     {
         var entries = model.Contents.SelectMany(Flatten).Where(x => x.Target is not null).ToList();
-        var names = entries.Select((x, i) => $"{i + 1}. {x.Label.FirstOrDefault()?.Value}").ToArray();
+        var names = entries.Select((x, i) => $"{i + 1}. {x.Range.Label.FirstOrDefault()?.Value}").ToArray();
         var selected = Array.IndexOf(names, await DisplayActionSheetAsync("Contents", "Cancel", null, names));
         if (selected >= 0) viewer.GoTo(entries[selected].Target!);
     }
