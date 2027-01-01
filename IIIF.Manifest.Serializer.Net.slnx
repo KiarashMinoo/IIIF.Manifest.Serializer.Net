@@ -2,6 +2,7 @@
     <Folder Name="/editor/">
         <Project Path="editor/IIIF.Manifest.Serializer.Net.Editor.Core/IIIF.Manifest.Serializer.Net.Editor.Core.csproj" />
         <Project Path="editor/IIIF.Manifest.Serializer.Net.Editor.Maui/IIIF.Manifest.Serializer.Net.Editor.Maui.csproj" />
+        <Project Path="editor/IIIF.Manifest.Serializer.Net.Editor.Wpf/IIIF.Manifest.Serializer.Net.Editor.Wpf.csproj" />
     </Folder>
     <Folder Name="/examples/">
         <Project Path="examples/IIIF.Manifest.Serializer.Net.Cookbook/IIIF.Manifest.Serializer.Net.Cookbook.csproj" />
@@ -29,6 +30,7 @@
         <Project Path="tests/IIIF.Manifest.Serializer.Net.ArchTests/IIIF.Manifest.Serializer.Net.ArchTests.csproj" />
         <Project Path="tests/IIIF.Manifest.Serializer.Net.Tests/IIIF.Manifest.Serializer.Net.Tests.csproj" />
         <Project Path="tests/IIIF.Manifest.Serializer.Net.Editor.Maui.Tests/IIIF.Manifest.Serializer.Net.Editor.Maui.Tests.csproj" />
+        <Project Path="tests/IIIF.Manifest.Serializer.Net.Editor.Wpf.Tests/IIIF.Manifest.Serializer.Net.Editor.Wpf.Tests.csproj" />
         <Project Path="tests/IIIF.Manifest.Serializer.Net.Viewer.Maui.Tests/IIIF.Manifest.Serializer.Net.Viewer.Maui.Tests.csproj" />
         <Project Path="tests/IIIF.Manifest.Serializer.Net.Viewer.Wpf.Tests/IIIF.Manifest.Serializer.Net.Viewer.Wpf.Tests.csproj" />
     </Folder>

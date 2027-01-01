@@ -58,6 +58,7 @@ resources, image services, and related IIIF service payloads.
   tree view models for the document and its ranges, undo and redo, a property inspector, and saving with validation.
 - .NET MAUI controls for an editor (not published yet): images and structure with one selection, and a toolbar, for phones and
   wide windows.
+- WPF controls for an editor (not published yet): tree, images, and properties side by side, a toolbar, and keyboard shortcuts.
 - A .NET MAUI control for Android, iOS, macOS, and Windows, with touch input, data binding, and a sign-in page.
 - A cookbook example project with faithful C# reconstructions of 71 real IIIF Cookbook recipes.
 - `System.Text.Json` interop for `Manifest`/`Collection`/`AnnotationCollection`/`ContentState`: each
@@ -92,6 +93,7 @@ resources, image services, and related IIIF service payloads.
 | `viewer/IIIF.Manifest.Serializer.Net.Viewer.Maui`         | .NET MAUI viewer control with touch input, data binding, and sign-in through the browser of the platform.                                                            |
 | `editor/IIIF.Manifest.Serializer.Net.Editor.Core`         | Hit testing, selection, tree view models, undo/redo, a property inspector, and saving for manifest editors, without any UI dependency. Not published yet.            |
 | `editor/IIIF.Manifest.Serializer.Net.Editor.Maui`         | .NET MAUI controls for manifest editors: canvas, tree, and properties with one selection, and a toolbar. Not published yet.                                           |
+| `editor/IIIF.Manifest.Serializer.Net.Editor.Wpf`          | WPF controls for manifest editors: tree, canvas, and properties side by side, a toolbar, and keyboard shortcuts. Not published yet.                                  |
 | `examples/IIIF.Manifest.Serializer.Net.Cookbook`          | IIIF Cookbook recipe builders.                                                                                                                                       |
 | `examples/IIIF.Manifest.Serializer.Net.Examples`          | Smaller demo catalog.                                                                                                                                                |
 | `examples/IIIF.Manifest.Serializer.Net.Viewer.Wpf.Demo`   | Small WPF viewer application (Windows only).                                                                                                                         |
@@ -101,6 +103,7 @@ resources, image services, and related IIIF service payloads.
 | `tests/IIIF.Manifest.Serializer.Net.Viewer.Wpf.Tests`     | Tests of the WPF control. They need Windows, so the workflows only build them.                                                                                       |
 | `tests/IIIF.Manifest.Serializer.Net.Viewer.Maui.Tests`    | Tests of the MAUI control. They run without a device, on any system.                                                                                                 |
 | `tests/IIIF.Manifest.Serializer.Net.Editor.Maui.Tests`    | Tests of the MAUI editor controls, also without a device.                                                                                                            |
+| `tests/IIIF.Manifest.Serializer.Net.Editor.Wpf.Tests`     | Tests of the WPF editor controls. They need Windows, so the workflows only build them.                                                                               |
 | `docs/SDK_VERSIONING_GUIDE.md`                            | Detailed implementation and design history for the multi-version model.                                                                                              |
 | `docs/SDK_FIRST_VERSION_IMPLEMENTATION_GUIDE.md`          | Target architecture and staged implementation plan for the first stable SDK version.                                                                                 |
 
@@ -399,12 +402,13 @@ locally before tagging.
   | [Viewer](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Viewer/README.md) (index, first example) | – | – | ✗ |
   | [Viewer.Core](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Viewer/Core/README.md) | 55 | 54 | ✓ |
   | [Viewer.Skia](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Viewer/Skia/README.md) | 12 | 11 | ✓ |
-  | [Viewer.Wpf](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Viewer/Wpf/README.md) | 7 | 9 | ✓ |
+  | [Viewer.Wpf](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Viewer/Wpf/README.md) | 8 | 10 | ✓ |
   | [Viewer.Maui](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Viewer/Maui/README.md) | 21 | 27 | ✓ |
   | [Editor.Core](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Editor/Core/README.md) | 21 | 27 | ✓ |
   | [Editor.Maui](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Editor/Maui/README.md) | 13 | 14 | ✓ |
+  | [Editor.Wpf](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Editor/Wpf/README.md) | 15 | 15 | ✓ |
 
-  More than 200 public API types across 275 source files are documented in 55 source folders. See
+  More than 200 public API types across 293 source files are documented in 56 source folders. See
   the [documentation catalog](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/README.md#docs-catalog) for the fully expanded catalog
   (every subfolder, not just each area's direct children) and the coverage audit.
 

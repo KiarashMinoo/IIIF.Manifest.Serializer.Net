@@ -1,7 +1,5 @@
 using System.Collections.Specialized;
 using System.ComponentModel;
-using IIIF.Manifests.Serializer.Shared;
-using IIIF.Manifests.Serializer.Viewer;
 
 namespace IIIF.Manifests.Serializer.Editor.Maui;
 
@@ -33,13 +31,7 @@ internal sealed class TreeRow : INotifyPropertyChanged, IDisposable
 
     public string Arrow => Node.IsExpanded ? "▾" : "▸";
 
-    public string Text => GetText(Node.Label, Node.Item);
-
-    /// <summary>Returns the label of a resource, or something short if it has none.</summary>
-    public static string GetText(IReadOnlyCollection<Properties.Label> labels, IBaseItem item)
-    {
-        return LabelText.Get(labels) is { Length: > 0 } label ? label : Shorten(item.Id);
-    }
+    public string Text => ResourceText.Get(Node.Label, Node.Item);
 
     public void SetDepth(int depth)
     {
@@ -69,13 +61,6 @@ internal sealed class TreeRow : INotifyPropertyChanged, IDisposable
     {
         Notify(nameof(HasChildren));
         if (Node.IsExpanded) _structureChanged();
-    }
-
-    // The ids of a document begin alike, and Windows can only cut off the end of a text.
-    private static string Shorten(string id)
-    {
-        var parts = id.Split('/', StringSplitOptions.RemoveEmptyEntries);
-        return parts.Length <= 2 ? id : string.Join('/', parts[^2..]);
     }
 
     private void Notify(string propertyName)

@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <PackageId>IIIF.Manifest.Serializer.Net.Editor.Wpf</PackageId>
+        <Title>IIIF Manifest Serializer .NET Editor WPF</Title>
+        <Description>WPF controls for editing IIIF manifests: images, structure, and properties with one selection, a toolbar, and keyboard shortcuts.</Description>
+        <PackageTags>iiif;wpf;editor;manifest;toolbar</PackageTags>
+        <RootNamespace>IIIF.Manifests.Serializer.Editor.Wpf</RootNamespace>
+        <!-- The same as Viewer.Wpf. -->
+        <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+        <UseWPF>true</UseWPF>
+        <!-- Lets the solution build on Linux, where CI runs. -->
+        <EnableWindowsTargeting>true</EnableWindowsTargeting>
+        <!-- Not published before issue #43, which finishes the editor and adds it to the release. -->
+        <IsPackable>false</IsPackable>
+        <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\..\viewer\IIIF.Manifest.Serializer.Net.Viewer.Wpf\IIIF.Manifest.Serializer.Net.Viewer.Wpf.csproj"/>
+        <ProjectReference Include="..\IIIF.Manifest.Serializer.Net.Editor.Core\IIIF.Manifest.Serializer.Net.Editor.Core.csproj"/>
+    </ItemGroup>
+    <ItemGroup>
+        <Compile Include="..\..\viewer\Shared\LabelText.cs" Link="Shared\LabelText.cs"/>
+        <Compile Include="..\Shared\*.cs" LinkBase="Shared"/>
+    </ItemGroup>
+    <ItemGroup>
+        <InternalsVisibleTo Include="IIIF.Manifest.Serializer.Net.Editor.Wpf.Tests"/>
+    </ItemGroup>
+</Project>

@@ -83,6 +83,9 @@ was to reshape it into a **version-aware** SDK:
   [`docs/Editor/Core/README.md`](docs/Editor/Core/README.md).
 - `editor/IIIF.Manifest.Serializer.Net.Editor.Maui` - the MAUI editor controls on top of Viewer.Maui and Editor.Core, also unpublished. It is
   plain .NET without platform code. Its tests run anywhere. See [`docs/Editor/Maui/README.md`](docs/Editor/Maui/README.md).
+- `editor/IIIF.Manifest.Serializer.Net.Editor.Wpf` - the WPF editor controls on top of Viewer.Wpf and Editor.Core, also unpublished. Its tests
+  only run on Windows; don't run them together with those of Viewer.Wpf, since both need the focus. `editor/Shared` holds files that
+  both editors compile. See [`docs/Editor/Wpf/README.md`](docs/Editor/Wpf/README.md).
 - `IIIF.Manifests.Serializer.Validation` - an opt-in, version-aware validation layer
   (`IiifValidator.ValidateManifest`/`ValidateCollection`/`ValidateJson`) separate from parsing,
   which stays tolerant by design. See [`docs/README.md`](docs/README.md#validation).

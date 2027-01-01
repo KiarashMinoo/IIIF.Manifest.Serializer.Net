@@ -213,4 +213,5 @@ flowchart LR
 
 - [Editor.Core](../Core/README.md) for hit testing, the selection, and the trees
 - [Viewer.Maui](../../Viewer/Maui/README.md) for the viewer and the platforms it runs on
+- [Editor.Wpf](../Wpf/README.md) for the WPF controls
 - [SDK_VERSIONING_GUIDE.md, Rounds 28 and 32](../../SDK_VERSIONING_GUIDE.md) for the design decisions

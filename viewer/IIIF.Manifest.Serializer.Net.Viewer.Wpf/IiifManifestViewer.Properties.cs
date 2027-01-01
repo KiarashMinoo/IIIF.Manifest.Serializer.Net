@@ -1,4 +1,6 @@
+using System.Collections.Concurrent;
 using System.Windows;
+using System.Windows.Media;
 using IIIF.Manifests.Serializer.Nodes;
 
 namespace IIIF.Manifests.Serializer.Viewer.Wpf;
@@ -45,6 +47,16 @@ public partial class IiifManifestViewer
     public static readonly DependencyProperty TextsProperty = DependencyProperty.Register(
         nameof(Texts), typeof(ViewerTexts), typeof(IiifManifestViewer), new PropertyMetadata(new ViewerTexts(), (d, _) => ((IiifManifestViewer)d).UpdateMessages()), x => x is not null);
 
+    /// <summary>Identifies <see cref="Highlights" />.</summary>
+    public static readonly DependencyProperty HighlightsProperty = DependencyProperty.Register(
+        nameof(Highlights), typeof(IReadOnlyList<CanvasTarget>), typeof(IiifManifestViewer),
+        new PropertyMetadata(Array.Empty<CanvasTarget>(), (d, _) => ((IiifManifestViewer)d).Surface.InvalidateVisual()), x => x is not null);
+
+    /// <summary>Identifies <see cref="HighlightColor" />.</summary>
+    public static readonly DependencyProperty HighlightColorProperty = DependencyProperty.Register(
+        nameof(HighlightColor), typeof(Color), typeof(IiifManifestViewer),
+        new PropertyMetadata(Color.FromRgb(0x0B, 0x57, 0xD0), (d, _) => ((IiifManifestViewer)d).Surface.InvalidateVisual()));
+
     /// <summary>Identifies <see cref="CanvasCount" />.</summary>
     public static readonly DependencyProperty CanvasCountProperty = CanvasCountPropertyKey.DependencyProperty;
 
@@ -57,7 +69,8 @@ public partial class IiifManifestViewer
     /// <summary>
     ///     The manifest to show. It opens at <see cref="CurrentCanvas" /> or <see cref="CurrentIndex" /> if one of them
     ///     was set while there was no manifest, and otherwise where the manifest wants to start. Replacing one manifest
-    ///     with another always starts there. Later changes inside the manifest aren't picked up.
+    ///     with another always starts there. After changes inside the manifest, call
+    ///     <see cref="Refresh" />.
     /// </summary>
     public Manifest? Manifest
     {
@@ -119,6 +132,26 @@ public partial class IiifManifestViewer
         get => (ViewerTexts)GetValue(TextsProperty);
         set => SetValue(TextsProperty, value);
     }
+
+    /// <summary>What to outline, e.g. the selection of an editor. Targets on canvases that aren't on display are ignored.</summary>
+    public IReadOnlyList<CanvasTarget> Highlights
+    {
+        get => (IReadOnlyList<CanvasTarget>)GetValue(HighlightsProperty);
+        set => SetValue(HighlightsProperty, value);
+    }
+
+    /// <summary>The color of the outline around <see cref="Highlights" />.</summary>
+    public Color HighlightColor
+    {
+        get => (Color)GetValue(HighlightColorProperty);
+        set => SetValue(HighlightColorProperty, value);
+    }
+
+    /// <summary>
+    ///     Image files that the viewer shows instead of downloading them, by URL, e.g. because they aren't published yet.
+    ///     Only for plain files, not for image services. Add a file before the canvas with it is shown.
+    /// </summary>
+    public IDictionary<string, byte[]> LocalImages { get; } = new ConcurrentDictionary<string, byte[]>();
 
     /// <summary>Number of canvases in <see cref="Manifest" />.</summary>
     public int CanvasCount => (int)GetValue(CanvasCountProperty);

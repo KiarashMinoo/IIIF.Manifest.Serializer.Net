@@ -14,12 +14,12 @@ internal sealed class ViewerWindow : IDisposable
 {
     private readonly Window _window;
 
-    private ViewerWindow(IiifManifestViewer viewer, object content)
+    private ViewerWindow(IiifManifestViewer viewer, object content, double width, double height)
     {
         Viewer = viewer;
         _window = new Window
         {
-            Content = content, Width = 400, Height = 300, Left = -5000, Top = -5000, WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize,
+            Content = content, Width = width, Height = height, Left = -5000, Top = -5000, WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize,
             ShowActivated = false, ShowInTaskbar = false
         };
     }
@@ -32,9 +32,11 @@ internal sealed class ViewerWindow : IDisposable
     /// <summary>Opens the window and waits until the viewer has loaded everything.</summary>
     /// <param name="viewer">The viewer to test.</param>
     /// <param name="content">What contains the viewer, if it isn't the only content of the window.</param>
-    public static async Task<ViewerWindow> ShowAsync(IiifManifestViewer viewer, object? content = null)
+    /// <param name="width">The width of the window.</param>
+    /// <param name="height">The height of the window.</param>
+    public static async Task<ViewerWindow> ShowAsync(IiifManifestViewer viewer, object? content = null, double width = 400, double height = 300)
     {
-        var window = new ViewerWindow(viewer, content ?? viewer);
+        var window = new ViewerWindow(viewer, content ?? viewer, width, height);
         window._window.Show();
         await window.WaitUntilIdleAsync();
         return window;

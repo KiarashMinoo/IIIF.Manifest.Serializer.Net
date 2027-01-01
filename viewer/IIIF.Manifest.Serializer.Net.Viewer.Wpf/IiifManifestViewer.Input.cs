@@ -12,7 +12,11 @@ public partial class IiifManifestViewer
     // In device-independent units.
     private const double KeyboardStep = 80;
 
+    // In device pixels.
+    private Point _startPosition;
     private Point _lastPosition;
+    private bool _isDragging;
+    private bool _wasCoasting;
     private bool _isCoasting;
     private TimeSpan? _lastFrame;
 
@@ -76,15 +80,22 @@ public partial class IiifManifestViewer
 
     internal void BeginDrag(Point position, TimeSpan time)
     {
-        _lastPosition = ToPixels(position);
+        _startPosition = _lastPosition = ToPixels(position);
+        _isDragging = false;
+        _wasCoasting = _panZoom.Phase == PanZoomPhase.Coasting;
         _panZoom.BeginInteraction(time);
     }
 
     internal void Drag(Point position, TimeSpan time)
     {
+        // Hands aren't steady, so a click can come with small movements.
+        var pixels = ToPixels(position);
+        var tolerance = ToPixels(new Point(SystemParameters.MinimumHorizontalDragDistance, SystemParameters.MinimumVerticalDragDistance));
+        if (!_isDragging && Math.Abs(pixels.X - _startPosition.X) < tolerance.X && Math.Abs(pixels.Y - _startPosition.Y) < tolerance.Y) return;
+
+        _isDragging = true;
         // Turning the page with the keyboard ends the gesture, but the button is still down.
         if (_panZoom.Phase != PanZoomPhase.Interacting) _panZoom.BeginInteraction(time);
-        var pixels = ToPixels(position);
         _panZoom.Drag(pixels.X - _lastPosition.X, pixels.Y - _lastPosition.Y, time);
         _lastPosition = pixels;
         FollowScroll();
@@ -92,8 +103,22 @@ public partial class IiifManifestViewer
 
     internal void EndDrag(TimeSpan time)
     {
+        if (!_isDragging)
+        {
+            _panZoom.Stop();
+            Surface.ReleaseMouseCapture(); // a handler may open a dialog
+            if (!_wasCoasting && _view is not null && !_panZoom.Viewport.IsEmpty) ContentClicked?.Invoke(this, CreateClick(_view));
+            return;
+        }
+
         if (_panZoom.Phase == PanZoomPhase.Interacting) _panZoom.EndInteraction(time);
         if (_panZoom.Phase == PanZoomPhase.Coasting) StartCoasting();
+    }
+
+    private ContentClickedEventArgs CreateClick(CanvasView view)
+    {
+        var viewport = _panZoom.Viewport;
+        return new ContentClickedEventArgs(view, viewport.ToContent(_startPosition.X, _startPosition.Y), viewport.Scale / VisualTreeHelper.GetDpi(Surface).DpiScaleX);
     }
 
     private void OnMouseWheel(object sender, MouseWheelEventArgs e)

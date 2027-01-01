@@ -1,6 +1,6 @@
 using IIIF.Manifests.Serializer.Viewer.Skia;
 
-namespace IIIF.Manifests.Serializer.Viewer.Maui;
+namespace IIIF.Manifests.Serializer.Viewer;
 
 /// <summary>Returns the image files that are at hand, and fetches all others.</summary>
 internal sealed class LocalImageProvider(IDictionary<string, byte[]> images, IImageDataProvider other) : IImageDataProvider
