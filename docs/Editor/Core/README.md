@@ -194,13 +194,15 @@ because later commands refer to them.
 - `Issues` holds what [`IiifValidator`](../../Validation/README.md) finds, and the resource and property each one belongs to. It
   is up to date after every step. Each step validates the whole document.
 - Errors don't keep the document from being saved. Check `IsValid` first if they should.
-- `Version` is 3.0 unless set. With 2.x, `Issues` also lists what that version can't express.
+- `Version` is 3.0 unless set. With 2.x, `Issues` also lists some of what that version can't express, but not that texts lose
+  their languages and the required statement its label.
 - `Serialize` returns the JSON without saving. `SerializeChanges` returns only what changed since the last save, and
   `GetChangeSet` lists the changes, including removals. Both are for manifests only. See
   [change tracking](../../CHANGE_TRACKING.md#changed-manifests) for what a changed manifest contains.
 
 What the library doesn't read is missing after saving. In 3.0 documents, that includes `navDate`, `accompanyingCanvas`, and
-all languages but the first of a metadata label. A 2.x file doesn't say which language a label or description is in.
+all languages but the first of a metadata label. Several annotation pages in the `items` of a canvas become one. A missing label
+is read as "Untitled", so `Issues` doesn't report it, and the next save writes it.
 
 [↑ Back to top](#contents)
 

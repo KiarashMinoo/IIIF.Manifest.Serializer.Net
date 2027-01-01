@@ -30,10 +30,11 @@ foreach (IiifValidationError finding in result.Errors)
     Console.WriteLine($"{finding.Severity}: {finding.RuleId} at {finding.Path}");
 ```
 
-- `ValidateManifest` checks a constructed manifest and its canvases.
+- `ValidateManifest` checks a constructed manifest, its canvases, and its ranges, including nested ones.
 - `ValidateCollection` checks a constructed collection.
 - `ValidateJson` parses and validates manifest JSON; malformed JSON becomes a
   `json-parse-error` finding rather than escaping as a JSON exception.
+- `GetValidBehaviors` returns the `behavior` values that are valid for a type of resource.
 - Only `Error` findings make `IiifValidationResult.IsValid` false.
 - A 2.0/2.1 target reports 3.0-only data that would be omitted during downgrade.
 
