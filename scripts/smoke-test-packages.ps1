@@ -124,17 +124,34 @@ Write-Host "`n== Creating clean smoke-test console app ==" -ForegroundColor Cyan
 Remove-Item -Recurse -Force $smokeDir -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $smokeDir | Out-Null
 
-# Restores that also need nuget.org read their sources from here. The file also turns off package source mapping,
-# which a developer's own NuGet.Config may contain and which would hide the local packages.
+# All restores read their sources from here. The mapping takes our own packages from the local folder only, even if the
+# same version is on nuget.org, and replaces any mapping in a developer's own NuGet.Config. The packages go to a folder
+# of their own: the computer's cache could already have that version, and would keep the local one for other projects.
+# The cache is only a source for everything else, so that MAUI isn't downloaded each time.
+$cacheDir = (dotnet nuget locals global-packages --list) -replace '^global-packages:\s*'
+New-Item -ItemType Directory -Force -Path $cacheDir | Out-Null
 Set-Content -Path (Join-Path $smokeDir "nuget.config") -Encoding utf8 -Value @"
 <configuration>
+  <config>
+    <add key="globalPackagesFolder" value="packages" />
+  </config>
   <packageSources>
     <clear />
     <add key="local" value="$((Resolve-Path $packagesDir).Path)" />
+    <add key="cache" value="$cacheDir" />
     <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
   </packageSources>
   <packageSourceMapping>
     <clear />
+    <packageSource key="local">
+      <package pattern="IIIF.Manifest.Serializer.Net*" />
+    </packageSource>
+    <packageSource key="cache">
+      <package pattern="*" />
+    </packageSource>
+    <packageSource key="nuget.org">
+      <package pattern="*" />
+    </packageSource>
   </packageSourceMapping>
 </configuration>
 "@
@@ -147,27 +164,20 @@ try {
     Push-Location "IiifPackageSmoke"
     try {
         Write-Host "`n== Installing packages from local artifacts/packages (never a ProjectReference) ==" -ForegroundColor Cyan
-        dotnet add package IIIF.Manifest.Serializer.Net --version $coreVersion --source $packagesDir
-        if ($LASTEXITCODE -ne 0) { throw "Failed to install core package" }
-
-        dotnet add package IIIF.Manifest.Serializer.Net.NavPlace --version $navPlaceVersion --source $packagesDir
-        if ($LASTEXITCODE -ne 0) { throw "Failed to install NavPlace package" }
-
-        dotnet add package IIIF.Manifest.Serializer.Net.Georeference --version $georeferenceVersion --source $packagesDir
-        if ($LASTEXITCODE -ne 0) { throw "Failed to install Georeference package" }
-
-        dotnet add package IIIF.Manifest.Serializer.Net.TextGranularity --version $textGranularityVersion --source $packagesDir
-        if ($LASTEXITCODE -ne 0) { throw "Failed to install TextGranularity package" }
-
-        dotnet add package IIIF.Manifest.Serializer.Net.Viewer.Core --version $viewerCoreVersion --source $packagesDir
-        if ($LASTEXITCODE -ne 0) { throw "Failed to install Viewer.Core package" }
-
-        # Unlike the other packages this one has a dependency from nuget.org, and --source replaces all
-        # configured sources, so it is added to the project file and restored from both.
-        dotnet add package IIIF.Manifest.Serializer.Net.Viewer.Skia --version $viewerSkiaVersion --no-restore
-        if ($LASTEXITCODE -ne 0) { throw "Failed to add Viewer.Skia package" }
+        $packages = [ordered]@{
+            "IIIF.Manifest.Serializer.Net"                 = $coreVersion
+            "IIIF.Manifest.Serializer.Net.NavPlace"        = $navPlaceVersion
+            "IIIF.Manifest.Serializer.Net.Georeference"    = $georeferenceVersion
+            "IIIF.Manifest.Serializer.Net.TextGranularity" = $textGranularityVersion
+            "IIIF.Manifest.Serializer.Net.Viewer.Core"     = $viewerCoreVersion
+            "IIIF.Manifest.Serializer.Net.Viewer.Skia"     = $viewerSkiaVersion
+        }
+        foreach ($package in $packages.GetEnumerator()) {
+            dotnet add package $package.Key --version $package.Value --no-restore
+            if ($LASTEXITCODE -ne 0) { throw "Failed to add $($package.Key)" }
+        }
         dotnet restore
-        if ($LASTEXITCODE -ne 0) { throw "Failed to install Viewer.Skia package" }
+        if ($LASTEXITCODE -ne 0) { throw "Failed to install the packages" }
 
         $programSource = @'
 using IIIF.Manifests.Serializer;

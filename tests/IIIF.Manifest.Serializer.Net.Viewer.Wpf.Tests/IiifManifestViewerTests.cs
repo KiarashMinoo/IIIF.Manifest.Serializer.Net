@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
+using System.Windows.Markup;
 using System.Windows.Media;
 using AwesomeAssertions;
 using IIIF.Manifests.Serializer.Nodes;
@@ -98,6 +99,41 @@ public class IiifManifestViewerTests
             model.Manifest = null;
             model.Index.Should().Be(-1);
             model.Canvas.Should().BeNull();
+        });
+    }
+
+    // Like the example in docs/Viewer/README.md.
+    [Fact]
+    public Task Xaml_Should_ShowAManifestFromJson_AndBindToTheViewModel()
+    {
+        return WpfThread.RunAsync(async () =>
+        {
+            var content = (DockPanel)XamlReader.Parse("""
+                <DockPanel xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                           xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                           xmlns:iiif="clr-namespace:IIIF.Manifests.Serializer.Viewer.Wpf;assembly=IIIF.Manifest.Serializer.Net.Viewer.Wpf">
+                    <Button x:Name="Next" DockPanel.Dock="Bottom" Content="Next" Command="NavigationCommands.NextPage"
+                            CommandTarget="{Binding ElementName=Viewer}" />
+                    <iiif:IiifManifestViewer x:Name="Viewer" Background="#202020" Manifest="{Binding Manifest}" CurrentIndex="{Binding Index}" />
+                </DockPanel>
+                """);
+            var model = new Model();
+            content.DataContext = model;
+            var viewer = (IiifManifestViewer)content.FindName("Viewer");
+            viewer.Connection = CreateConnection();
+            using var window = await ViewerWindow.ShowAsync(viewer, content);
+
+            model.Manifest = IiifSerializer.DeserializeManifest(IiifSerializer.Serialize(FakeImages.CreateManifest(3)));
+            await window.WaitUntilIdleAsync();
+            window.GetColor(0.5, 0.4).Should().Be(Colors.Red);
+
+            var next = (Button)content.FindName("Next");
+            ((RoutedCommand)next.Command).Execute(next.CommandParameter, next.CommandTarget);
+            model.Index.Should().Be(1);
+
+            model.Index = 2;
+            await window.WaitUntilIdleAsync();
+            window.GetColor(0.5, 0.4).Should().Be(Colors.Blue);
         });
     }
 

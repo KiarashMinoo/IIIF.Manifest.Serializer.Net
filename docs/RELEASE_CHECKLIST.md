@@ -1,8 +1,7 @@
 # Release Checklist
 
-Run through this before tagging a release / triggering `.github/workflows/publish-nuget.yml`'s
-`publish` job (issue #13, "SDK Phase 7"). Most items are already automated by that workflow's
-`pack` job - this checklist exists so a human (or a future CI gate) can confirm the same things
+Run through this before starting `.github/workflows/publish-nuget.yml` by hand (issue #13, "SDK
+Phase 7"). Most items are already automated by that workflow's `release` job - this checklist exists so a human (or a future CI gate) can confirm the same things
 deliberately, and so the checks are documented in one place rather than only implicit in the
 workflow YAML.
 
@@ -19,7 +18,7 @@ workflow YAML.
 - [ ] Package metadata verified: `Authors`/`Company`/`Product`/license expression/repository URL in `Directory.Build.props` are current and match this repository (see "License metadata" below).
 - [ ] `dotnet test tests/IIIF.Manifest.Serializer.Net.Viewer.Wpf.Tests` passes on a Windows computer. The workflows only build these tests.
 - [ ] The `maui` job of `ci.yml` passes, and `examples/IIIF.Manifest.Serializer.Net.Viewer.Maui.Demo` was tried on a device of each platform if the control has changed. Input and sign-in on a device have no automated tests.
-- [ ] `./scripts/smoke-test-packages.ps1` passes locally - packs all 8 packages, installs them into a throwaway clean console app, and Viewer.Wpf and Viewer.Maui into apps of their own, from the packed files (never a `ProjectReference`), and confirms a Manifest with a navPlace extension actually builds/serializes/round-trips through the *published artifact*, not just the in-repo project. This also runs automatically in `publish-nuget.yml`'s `pack` job, before packages are uploaded/published - a failure there blocks the `publish` job entirely.
+- [ ] `./scripts/smoke-test-packages.ps1` passes locally - packs all 8 packages, installs them into a throwaway clean console app, and Viewer.Wpf and Viewer.Maui into apps of their own, from the packed files (never a `ProjectReference`), and confirms a Manifest with a navPlace extension actually builds/serializes/round-trips through the *published artifact*, not just the in-repo project. This also runs automatically in `publish-nuget.yml`'s `release` job, before packages are uploaded/published - a failure there blocks the `publish-nuget-oidc` job entirely.
 - [ ] README install example (`docs/README.md`'s "Install" section) matches the actual package IDs and current version.
 
 ## License
@@ -39,7 +38,7 @@ workflow YAML.
 This SDK does not currently run an automated public-API-diff tool (e.g.
 `Microsoft.CodeAnalysis.PublicApiAnalyzers`, `Microsoft.DotNet.ApiCompat`) - adopting one is a
 larger, separate change (it requires committing an initial `PublicAPI.Shipped.txt`/
-`PublicAPI.Unshipped.txt` baseline covering the SDK's entire existing public surface across 5
+`PublicAPI.Unshipped.txt` baseline covering the SDK's entire existing public surface across 8
 packages, which is a substantial one-time cost of its own). Until that's adopted:
 
 - [ ] Manually confirm no public type/member was removed or had its signature changed in a
@@ -74,7 +73,7 @@ static `info.json` file), so it's explicitly deferred, not silently skipped.
   test harness (a distinct future feature, per the coverage matrix's finding) - re-evaluate only if
   that harness is ever built for other reasons.
 
-## Post-tag
+## After starting the release
 
-- [ ] Tag pushed (`v*.*.*`) triggers `publish-nuget.yml`'s `pack` → `publish` pipeline automatically; confirm the Actions run succeeds end-to-end, including the smoke-test step, before considering the release complete.
-- [ ] Packages appear on nuget.org with the expected version(s) shortly after the `publish` job completes.
+- [ ] `publish-nuget.yml` increments the version, creates the tag and the GitHub release, then packs and publishes; confirm the run succeeds end-to-end, including the smoke-test step, before considering the release complete.
+- [ ] Packages appear on nuget.org with the expected version(s) shortly after the `publish-nuget-oidc` job completes.
