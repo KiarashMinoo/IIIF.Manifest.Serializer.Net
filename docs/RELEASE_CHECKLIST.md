@@ -25,7 +25,7 @@ workflow YAML.
 ## License
 
 - [ ] License metadata (`Directory.Build.props`/`extensions/Directory.Build.props`'s `PackageLicenseExpression`) matches the repository's actual `LICENSE` file (MIT, per `CLAUDE.md`'s licensing-discipline convention).
-- [ ] No new dependency was introduced with an incompatible license, a paid tier, or telemetry/sponsorware since the last release - re-check anything added to `Directory.Packages.props` in `src/`/`extensions/`/`tests/` against `CLAUDE.md`'s licensing-discipline rule (MIT/BSD/Apache-2.0 only; no FluentAssertions ≥ 8.0.0; no Moq).
+- [ ] No new dependency was introduced with an incompatible license, a paid tier, or telemetry/sponsorware since the last release - re-check anything added to `Directory.Packages.props` in `src/`/`extensions/`/`tests/` against `CLAUDE.md`'s licensing-discipline rule (MIT/BSD/Apache-2.0 only; no FluentAssertions ≥ 8.0.0; no Moq; the Windows App SDK and Win2D are allowed in Viewer.Maui only).
 
 ## Documentation
 

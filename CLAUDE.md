@@ -140,7 +140,9 @@ rounds to the end; don't rewrite history that's already there.
   telemetry/sponsorware. Concretely: use **AwesomeAssertions**, not FluentAssertions ≥ 8.0.0
   (relicensed to a paid commercial model); never introduce Moq (2023 SponsorLink telemetry
   incident) - NSubstitute if a mocking library is ever genuinely needed (it currently isn't - this
-  is a data/serialization library with nothing to substitute).
+  is a data/serialization library with nothing to substitute). One exception: **Viewer.Maui** on
+  Windows brings in the Windows App SDK and Win2D through MAUI itself, under Microsoft's license
+  terms. The exception covers these two in this package only.
 - **Testing discipline**: xUnit + AwesomeAssertions, no AAA-comment boilerplate, descriptive test
   names (`<Member>_<Scenario>_<Expected>`). Land tests with the change that needs them, not in a
   separate pass. When asked to improve coverage, gap-fill against the actual coverage report

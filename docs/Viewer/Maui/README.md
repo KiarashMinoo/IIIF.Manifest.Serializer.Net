@@ -211,7 +211,7 @@ The `PlatformBrowser` classes have no automated tests. Use the demo on a device 
   .NET MAUI (MIT)
 
 On Windows, MAUI itself depends on the Windows App SDK and Win2D, which come under Microsoft's own license terms. Every
-MAUI application for Windows has them.
+MAUI application for Windows has them. They are the only exception to the license rule of this repository.
 
 [↑ Back to top](#contents)
 
