@@ -192,6 +192,7 @@ viewer/                               Viewer packages
   Shared                                         Source files that both controls compile
 editor/                               Editor packages, not published yet
   IIIF.Manifest.Serializer.Net.Editor.Core       UI-independent hit testing, selection, and tree view models
+  IIIF.Manifest.Serializer.Net.Editor.Maui       .NET MAUI controls: canvas and tree with one selection, toolbar
 examples/
   IIIF.Manifest.Serializer.Net.Examples          Small hand-picked feature demos
   IIIF.Manifest.Serializer.Net.Cookbook          Every github.com/IIIF/cookbook-recipes recipe, runnable
@@ -202,6 +203,7 @@ tests/
   IIIF.Manifest.Serializer.Net.ArchTests         NetArchTest.Rules namespace-layering checks
   IIIF.Manifest.Serializer.Net.Viewer.Wpf.Tests  Tests of the WPF control (Windows only)
   IIIF.Manifest.Serializer.Net.Viewer.Maui.Tests Tests of the MAUI control, without a device
+  IIIF.Manifest.Serializer.Net.Editor.Maui.Tests Tests of the MAUI editor controls, without a device
   Viewer.Shared                                  Test server and images for both controls
 docs/                                            This documentation set
 ```
@@ -473,10 +475,11 @@ subfolders, `Properties/Services` has 4).
 - [Viewer.Core](Viewer/Core/README.md) `Types:55` `Files:54` `Diagrams:✓`
 - [Viewer.Skia](Viewer/Skia/README.md) `Types:12` `Files:11` `Diagrams:✓`
 - [Viewer.Wpf](Viewer/Wpf/README.md) `Types:7` `Files:9` `Diagrams:✓`
-- [Viewer.Maui](Viewer/Maui/README.md) `Types:19` `Files:25` `Diagrams:✓`
+- [Viewer.Maui](Viewer/Maui/README.md) `Types:20` `Files:26` `Diagrams:✓`
 - [Editor.Core](Editor/Core/README.md) `Types:7` `Files:8` `Diagrams:✓`
+- [Editor.Maui](Editor/Maui/README.md) `Types:7` `Files:8` `Diagrams:✓`
 
-**Totals**: more than 200 public API types across 266 source files documented in 54 source folders (plus the `Extensions`
+**Totals**: more than 200 public API types across 275 source files documented in 55 source folders (plus the `Extensions`
 navigational index), spanning the core SDK (`src/IIIF.Manifest.Serializer.Net/`) and all 3
 extension packages.
 
@@ -517,7 +520,7 @@ they are consumer/demo and test code rather than package API surface.
   (root `Directory.Build.props`) and the README license badge must always agree with the `LICENSE`
   file - if one ever changes, update all three in the same commit.
 - **CI** (`.github/workflows/ci.yml`): every push/PR restores, builds in Release, runs `Tests`,
-  `ArchTests`, and `Viewer.Maui.Tests` in Release, then re-runs `Tests` in Debug with coverage
+  `ArchTests`, `Viewer.Maui.Tests`, and `Editor.Maui.Tests` in Release, then re-runs `Tests` in Debug with coverage
   collection (Release strips PDBs, so coverage needs a Debug build to instrument against) and
   publishes the coverage summary to the job summary plus an artifact. A second job on Windows builds
   Viewer.Maui for all platforms, and its demo.

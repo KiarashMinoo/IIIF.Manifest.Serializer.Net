@@ -81,6 +81,8 @@ was to reshape it into a **version-aware** SDK:
 - `editor/IIIF.Manifest.Serializer.Net.Editor.Core` - hit testing, selection, and tree view models for an editor, on top of Viewer.Core
   and without a UI dependency. `publish-nuget.yml` and the smoke test leave it out until issue #43. See
   [`docs/Editor/Core/README.md`](docs/Editor/Core/README.md).
+- `editor/IIIF.Manifest.Serializer.Net.Editor.Maui` - the MAUI editor controls on top of Viewer.Maui and Editor.Core, also unpublished. It is
+  plain .NET without platform code. Its tests run anywhere. See [`docs/Editor/Maui/README.md`](docs/Editor/Maui/README.md).
 - `IIIF.Manifests.Serializer.Validation` - an opt-in, version-aware validation layer
   (`IiifValidator.ValidateManifest`/`ValidateCollection`/`ValidateJson`) separate from parsing,
   which stays tolerant by design. See [`docs/README.md`](docs/README.md#validation).

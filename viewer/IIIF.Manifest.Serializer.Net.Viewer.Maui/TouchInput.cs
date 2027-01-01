@@ -20,7 +20,8 @@ internal sealed class TouchInput(PanZoomController panZoom)
     private (double X, double Y) _start;
     private (double X, double Y) _position;
     private TimeSpan _startTime;
-    private bool _isSimple; // one pointer that hasn't been joined by another, and isn't a mouse
+    private bool _isSimple; // one pointer that hasn't been joined by another
+    private bool _isMouse;
     private bool _hasMoved;
     private bool _wasCoasting;
     private (bool Left, bool Right, bool Up, bool Down) _movable;
@@ -34,18 +35,19 @@ internal sealed class TouchInput(PanZoomController panZoom)
     /// <summary>Called with the direction in which a finger swiped, e.g. (-1, 0) to the left, if the content can't be moved there.</summary>
     public Action<int, int> Swiped { get; init; } = (_, _) => { };
 
-    /// <summary>Called with the position of a tap with one finger.</summary>
-    public Action<double, double> Tapped { get; init; } = (_, _) => { };
+    /// <summary>Called with the position of a tap with one finger or a click, and whether it was a click.</summary>
+    public Action<double, double, bool> Tapped { get; init; } = (_, _, _) => { };
 
     /// <summary>A pointer has touched the view.</summary>
     /// <param name="id">Tells the pointers apart.</param>
     /// <param name="x">Horizontal position.</param>
     /// <param name="y">Vertical position.</param>
     /// <param name="time">Time of the event, on any clock.</param>
-    /// <param name="isMouse">A mouse only moves the content: it neither swipes nor taps.</param>
+    /// <param name="isMouse">A mouse doesn't swipe.</param>
     public void Press(long id, double x, double y, TimeSpan time, bool isMouse = false)
     {
-        _isSimple = _pointers.Count == 0 && !isMouse;
+        _isSimple = _pointers.Count == 0;
+        _isMouse = isMouse;
         _pointers[id] = (x, y);
         _position = GetCenter();
         if (_isSimple)
@@ -97,9 +99,9 @@ internal sealed class TouchInput(PanZoomController panZoom)
         {
             panZoom.Stop();
             // Touching content that coasts is for stopping it.
-            if (time - _startTime <= TapDuration && !_wasCoasting) Tapped(x, y);
+            if (time - _startTime <= TapDuration && !_wasCoasting) Tapped(x, y, _isMouse);
         }
-        else if (_isSimple && GetSwipe(time) is { } swipe)
+        else if (_isSimple && !_isMouse && GetSwipe(time) is { } swipe)
         {
             panZoom.Stop();
             Swiped(swipe.X, swipe.Y);

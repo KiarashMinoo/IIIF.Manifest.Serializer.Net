@@ -52,6 +52,9 @@ jobs:
       - name: Viewer.Maui tests (Release)
         run: dotnet test tests/IIIF.Manifest.Serializer.Net.Viewer.Maui.Tests/IIIF.Manifest.Serializer.Net.Viewer.Maui.Tests.csproj --configuration Release --no-build
 
+      - name: Editor.Maui tests (Release)
+        run: dotnet test tests/IIIF.Manifest.Serializer.Net.Editor.Maui.Tests/IIIF.Manifest.Serializer.Net.Editor.Maui.Tests.csproj --configuration Release --no-build
+
       # Release strips PDBs (DebugSymbols=false, DebugType=None in Directory.Build.props), so
       # coverlet has nothing to instrument against a Release build. Coverage is measured in Debug.
       - name: Test with coverage (Debug)

@@ -45,6 +45,21 @@ public partial class IiifManifestViewer
         nameof(Texts), typeof(ViewerTexts), typeof(IiifManifestViewer), new ViewerTexts(), validateValue: (_, value) => value is not null,
         propertyChanged: (b, _, _) => ((IiifManifestViewer)b).UpdateMessages());
 
+    /// <summary>Identifies <see cref="Highlights" />.</summary>
+    public static readonly BindableProperty HighlightsProperty = BindableProperty.Create(
+        nameof(Highlights), typeof(IReadOnlyList<CanvasTarget>), typeof(IiifManifestViewer), Array.Empty<CanvasTarget>(),
+        validateValue: (_, value) => value is not null, propertyChanged: (b, _, _) => ((IiifManifestViewer)b).Surface.InvalidateSurface());
+
+    /// <summary>Identifies <see cref="HighlightColor" />.</summary>
+    public static readonly BindableProperty HighlightColorProperty = BindableProperty.Create(
+        nameof(HighlightColor), typeof(Color), typeof(IiifManifestViewer), Color.FromArgb("#0B57D0"),
+        validateValue: (_, value) => value is not null, propertyChanged: (b, _, _) => ((IiifManifestViewer)b).Surface.InvalidateSurface());
+
+    /// <summary>Identifies <see cref="MessageMargin" />.</summary>
+    public static readonly BindableProperty MessageMarginProperty = BindableProperty.Create(
+        nameof(MessageMargin), typeof(Thickness), typeof(IiifManifestViewer), default(Thickness),
+        propertyChanged: (b, _, value) => ((IiifManifestViewer)b).MessageBar.Margin = (Thickness)value);
+
     /// <summary>Identifies <see cref="CanvasCount" />.</summary>
     public static readonly BindableProperty CanvasCountProperty = CanvasCountPropertyKey.BindableProperty;
 
@@ -53,6 +68,27 @@ public partial class IiifManifestViewer
 
     /// <summary>Identifies <see cref="LoadError" />.</summary>
     public static readonly BindableProperty LoadErrorProperty = LoadErrorPropertyKey.BindableProperty;
+
+    /// <summary>Canvases, or parts of them, that are outlined, such as a selection. Empty by default.</summary>
+    public IReadOnlyList<CanvasTarget> Highlights
+    {
+        get => (IReadOnlyList<CanvasTarget>)GetValue(HighlightsProperty);
+        set => SetValue(HighlightsProperty, value);
+    }
+
+    /// <summary>Space around the messages and sign-in buttons, e.g. to keep them clear of something that floats above the viewer.</summary>
+    public Thickness MessageMargin
+    {
+        get => (Thickness)GetValue(MessageMarginProperty);
+        set => SetValue(MessageMarginProperty, value);
+    }
+
+    /// <summary>The color of the outline around <see cref="Highlights" />.</summary>
+    public Color HighlightColor
+    {
+        get => (Color)GetValue(HighlightColorProperty);
+        set => SetValue(HighlightColorProperty, value);
+    }
 
     /// <summary>
     ///     The manifest to show. It opens at <see cref="CurrentCanvas" /> or <see cref="CurrentIndex" /> if one of them

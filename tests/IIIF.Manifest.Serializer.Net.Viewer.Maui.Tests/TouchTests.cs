@@ -222,4 +222,65 @@ public class TouchTests
             e.Handled.Should().BeFalse();
         });
     }
+
+    [Fact]
+    public Task Tap_Should_TellTheContentPoint_AndOnlyTurnThePageIfNotHandled()
+    {
+        return RunAsync(FakeImages.CreateManifest(3), screen =>
+        {
+            ContentTappedEventArgs? tapped = null;
+            var handle = true;
+            screen.Viewer.ContentTapped += (_, e) =>
+            {
+                tapped = e;
+                e.Handled = handle;
+            };
+
+            screen.Tap(395, 150);
+            tapped!.Point.Should().Be(screen.Viewer.Viewport.ToContent(395, 150));
+            tapped.View.Canvases.Should().ContainSingle();
+            screen.Viewer.CurrentIndex.Should().Be(0);
+
+            handle = false;
+            screen.Tap(395, 150);
+            screen.Viewer.CurrentIndex.Should().Be(1);
+        });
+    }
+
+    [Fact]
+    public Task Click_Should_TellTheContentPoint_ButNotTurnThePage()
+    {
+        return RunAsync(FakeImages.CreateManifest(3), screen =>
+        {
+            var count = 0;
+            screen.Viewer.ContentTapped += (_, _) => count++;
+
+            screen.Touch(SKTouchAction.Pressed, 395, 150, 0, device: SKTouchDeviceType.Mouse);
+            screen.Touch(SKTouchAction.Released, 395, 150, 80, device: SKTouchDeviceType.Mouse, inContact: false);
+            count.Should().Be(1);
+            screen.Viewer.CurrentIndex.Should().Be(0);
+
+            screen.Swipe(300, 150, 100, 150, SKTouchDeviceType.Mouse);
+            count.Should().Be(1, "dragging isn't a click");
+            screen.Viewer.CurrentIndex.Should().Be(0);
+        });
+    }
+
+    [Fact]
+    public Task Highlights_Should_BeOutlined()
+    {
+        return RunAsync(FakeImages.CreateManifest(1), screen =>
+        {
+            var viewer = screen.Viewer;
+            viewer.HighlightColor = Microsoft.Maui.Graphics.Colors.Black;
+            viewer.Highlights = [new CanvasTarget(viewer.CurrentCanvas!.Id, null)];
+            screen.Paint();
+
+            // The left edge of the canvas, halfway down.
+            var viewport = viewer.Viewport;
+            var x = -viewport.X * viewport.Scale;
+            screen.GetColor((x + 0.5) / 400, 0.5).Should().Be(SkiaSharp.SKColors.Black);
+            screen.GetColor(0.5, 0.5).Should().Be(SkiaSharp.SKColors.Red);
+        });
+    }
 }
