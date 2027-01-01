@@ -17,7 +17,7 @@
             </Style>
             <!-- What belongs into an empty field. Its tag is the field. -->
             <Style x:Key="Hint" TargetType="TextBlock">
-                <Setter Property="Margin" Value="7,5" />
+                <Setter Property="Margin" Value="7,4" />
                 <Setter Property="Opacity" Value="0.6" />
                 <Setter Property="IsHitTestVisible" Value="False" />
                 <Setter Property="TextTrimming" Value="CharacterEllipsis" />
@@ -53,7 +53,7 @@
                     <TextBox x:Name="Language" Grid.Column="1" Style="{StaticResource Field}" Margin="4,0,0,0" TextWrapping="NoWrap" VerticalScrollBarVisibility="Hidden"
                              Text="{Binding Language, UpdateSourceTrigger=PropertyChanged, TargetNullValue=''}"
                              AutomationProperties.Name="{Binding Texts.Language, RelativeSource={RelativeSource AncestorType=local:PropertyPanel}}" />
-                    <TextBlock Grid.Column="1" Style="{StaticResource Hint}" Margin="11,5,4,5" Tag="{Binding ElementName=Language}" Text="{Binding Texts.Language, RelativeSource={RelativeSource AncestorType=local:PropertyPanel}}" />
+                    <TextBlock Grid.Column="1" Style="{StaticResource Hint}" Margin="11,4,4,4" Tag="{Binding ElementName=Language}" Text="{Binding Texts.Language, RelativeSource={RelativeSource AncestorType=local:PropertyPanel}}" />
                     <Button Grid.Column="2" Style="{StaticResource IconButton}" Content="{StaticResource RemoveIcon}" ToolTip="{Binding Texts.Remove, RelativeSource={RelativeSource AncestorType=local:PropertyPanel}}"
                             Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=local:FieldList}}" Click="OnRemoveTextClick" />
                 </Grid>

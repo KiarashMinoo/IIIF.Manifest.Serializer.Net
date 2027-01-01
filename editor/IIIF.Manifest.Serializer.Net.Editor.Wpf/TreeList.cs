@@ -14,6 +14,10 @@ namespace IIIF.Manifests.Serializer.Editor.Wpf;
 /// </summary>
 internal sealed class TreeList : TreeView
 {
+    /// <summary>Whether the node of a row is selected.</summary>
+    private static readonly DependencyProperty IsNodeSelectedProperty = DependencyProperty.RegisterAttached(
+        "IsNodeSelected", typeof(bool), typeof(TreeList), new PropertyMetadata(false, (d, e) => d.SetCurrentValue(TreeViewItem.IsSelectedProperty, e.NewValue)));
+
     private ResourceTree? _tree;
     private TreeViewItem? _selectedItem;
 
@@ -32,8 +36,9 @@ internal sealed class TreeList : TreeView
 
         var style = new Style(typeof(TreeViewItem), (Style?)TryFindResource(typeof(TreeViewItem)));
         style.Setters.Add(new Setter(TreeViewItem.IsExpandedProperty, new Binding(nameof(ResourceNode.IsExpanded)) { Mode = BindingMode.TwoWay }));
-        // Not two-way: the control also selects items by itself, e.g. the parent of one that is removed.
-        style.Setters.Add(new Setter(TreeViewItem.IsSelectedProperty, new Binding(nameof(ResourceNode.IsSelected)) { Mode = BindingMode.OneWay }));
+        // IsSelected itself isn't bound. The control also selects rows by itself, e.g. the parent of one that is removed, which
+        // must not get into the document's selection, and after that a one-way binding misses changes.
+        style.Setters.Add(new Setter(IsNodeSelectedProperty, new Binding(nameof(ResourceNode.IsSelected)) { Mode = BindingMode.OneWay }));
         ItemContainerStyle = style;
 
         AddHandler(TreeViewItem.SelectedEvent, new RoutedEventHandler((_, e) => _selectedItem = (TreeViewItem)e.OriginalSource));
@@ -68,7 +73,6 @@ internal sealed class TreeList : TreeView
         if (e.OldValue is ResourceNode old && !IsAttached(old))
         {
             // The selected node is being removed, and the control has chosen its parent. Nobody asked for that.
-            // The binding can't correct that, since its value is still the same.
             Dispatcher.BeginInvoke(DispatcherPriority.DataBind, () =>
             {
                 if (_selectedItem is { DataContext: ResourceNode parent }) _selectedItem.SetCurrentValue(TreeViewItem.IsSelectedProperty, parent.IsSelected);

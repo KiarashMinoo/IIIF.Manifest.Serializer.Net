@@ -49,7 +49,7 @@ public class ManifestEditorTests
 
     private static async Task<ViewerWindow> ShowAsync(ManifestEditor editor, object? content = null)
     {
-        return await ViewerWindow.ShowAsync(editor.Viewer, content ?? editor, 1000, 500);
+        return await ViewerWindow.ShowAsync(editor.Viewer, content ?? editor, 1200, 500);
     }
 
     private static string[] GetRows(ManifestEditor editor)
@@ -60,6 +60,12 @@ public class ManifestEditorTests
     private static TreeViewItem GetRow(ManifestEditor editor, IBaseItem item)
     {
         return Ui.Find<TreeViewItem>(editor.Tree).Single(x => ((ResourceNode)x.DataContext).Item == item);
+    }
+
+    // Like a click, which keeps the binding of the row.
+    private static void SelectRow(ManifestEditor editor, IBaseItem item)
+    {
+        GetRow(editor, item).SetCurrentValue(TreeViewItem.IsSelectedProperty, true);
     }
 
     private static IBaseItem? GetSelectedRow(ManifestEditor editor)
@@ -108,7 +114,7 @@ public class ManifestEditorTests
             using var window = await ShowAsync(editor);
             var last = _manifest.Items.Last();
 
-            GetRow(editor, last).IsSelected = true;
+            SelectRow(editor, last);
             editor.Selection.Items.Should().Equal(last);
             editor.Viewer.CurrentIndex.Should().Be(2);
             editor.Viewer.Highlights.Should().Equal(new CanvasTarget(last.Id, null));
@@ -117,10 +123,13 @@ public class ManifestEditorTests
             Ui.Find<TextBlock>(GetRow(editor, last)).First().RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = Mouse.MouseUpEvent });
             editor.Viewer.CurrentIndex.Should().Be(2, "clicking the selected row opens its canvas again");
 
-            GetRow(editor, _manifest).IsSelected = true;
+            SelectRow(editor, _manifest);
             editor.Selection.Current.Should().BeSameAs(_manifest);
             editor.Viewer.CurrentIndex.Should().Be(2, "a manifest isn't on a canvas");
             editor.Viewer.Highlights.Should().BeEmpty();
+
+            editor.Selection.Select(last);
+            GetSelectedRow(editor).Should().BeSameAs(last, "the tree still follows the selection");
         });
     }
 
@@ -147,7 +156,7 @@ public class ManifestEditorTests
             Click(editor, 0.5, 0.5);
             editor.Selection.Current.Should().BeSameAs(comment);
 
-            Click(editor, 0.5, 0.01);
+            Click(editor, 0.01, 0.5);
             await Ui.SettleAsync();
             editor.Selection.Items.Should().BeEmpty("that is beside the canvas");
             GetSelectedRow(editor).Should().BeNull();
@@ -184,7 +193,7 @@ public class ManifestEditorTests
             using var window = await ShowAsync(editor);
             var history = editor.Document!.History;
             var canvas = First;
-            GetRow(editor, canvas).IsSelected = true;
+            SelectRow(editor, canvas);
 
             history.Execute(EditCommands.Move(_manifest, canvas, 2));
             await window.WaitUntilIdleAsync();
@@ -217,7 +226,7 @@ public class ManifestEditorTests
         {
             var editor = Create();
             using var window = await ShowAsync(editor);
-            GetRow(editor, First).IsSelected = true;
+            SelectRow(editor, First);
 
             editor.Document = new EditorDocument(FakeImages.CreateManifest(1));
             await window.WaitUntilIdleAsync();
@@ -239,26 +248,27 @@ public class ManifestEditorTests
             var editor = Create();
             using var window = await ShowAsync(editor);
             var panel = (PropertyPanel)editor.Inspector!;
+            var before = panel.ActualWidth;
             var splitter = Ui.Find<GridSplitter>(editor).Last();
             splitter.RaiseEvent(new DragStartedEventArgs(0, 0) { RoutedEvent = Thumb.DragStartedEvent });
             splitter.RaiseEvent(new DragDeltaEventArgs(50, 0) { RoutedEvent = Thumb.DragDeltaEvent });
             splitter.RaiseEvent(new DragCompletedEventArgs(50, 0, false) { RoutedEvent = Thumb.DragCompletedEvent });
             await Ui.SettleAsync();
-            panel.ActualWidth.Should().BeApproximately(250, 1);
-            var width = editor.Viewer.ActualWidth;
+            panel.ActualWidth.Should().BeApproximately(before - 50, 1);
+            var width = panel.ActualWidth;
 
             editor.Inspector = null;
             await Ui.SettleAsync();
-            editor.Viewer.ActualWidth.Should().BeApproximately(width + 255, 1);
+            (editor.Tree.ActualWidth + editor.Viewer.ActualWidth + 5).Should().BeApproximately(editor.ActualWidth, 1);
 
             editor.ValidateCommand.Execute(null);
             await Ui.SettleAsync();
-            editor.Issues.ActualWidth.Should().BeApproximately(250, 1);
+            editor.Issues.ActualWidth.Should().BeApproximately(width, 1);
 
             editor.Inspector = panel;
             editor.Issues.CloseButton.Press();
             await Ui.SettleAsync();
-            panel.ActualWidth.Should().BeApproximately(250, 1);
+            panel.ActualWidth.Should().BeApproximately(width, 1);
         });
     }
 

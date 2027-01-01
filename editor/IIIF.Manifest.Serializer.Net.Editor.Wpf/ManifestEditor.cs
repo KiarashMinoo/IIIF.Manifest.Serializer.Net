@@ -25,8 +25,11 @@ public class ManifestEditor : UserControl
 {
     // In device-independent units.
     private const double Tolerance = 6;
-    private const double PaneWidth = 300;
     private const double MinPaneWidth = 120;
+
+    // Shares of the whole width, so that all of them fit into a small window. The splitters use numbers of this size.
+    private static readonly GridLength PaneWidth = new(300, GridUnitType.Star);
+    private static readonly GridLength ViewerWidth = new(600, GridUnitType.Star);
 
     private static readonly Lazy<IImageInfoProvider> DefaultInfoProvider = new(() =>
     {
@@ -63,7 +66,7 @@ public class ManifestEditor : UserControl
     private readonly Command _addImageCommand;
     private readonly Command _validateCommand;
     private readonly Command _exportCommand;
-    private GridLength _inspectorWidth = new(PaneWidth);
+    private GridLength _inspectorWidth = PaneWidth;
     private ContentPoint? _lastPoint;
     private bool _isRefreshQueued;
     private bool _isAddingImage;
@@ -99,8 +102,8 @@ public class ManifestEditor : UserControl
         {
             ColumnDefinitions =
             {
-                new ColumnDefinition { Width = new GridLength(PaneWidth), MinWidth = MinPaneWidth }, new ColumnDefinition { Width = GridLength.Auto },
-                new ColumnDefinition { MinWidth = MinPaneWidth }, new ColumnDefinition { Width = GridLength.Auto }, _inspectorColumn
+                new ColumnDefinition { Width = PaneWidth, MinWidth = MinPaneWidth }, new ColumnDefinition { Width = GridLength.Auto },
+                new ColumnDefinition { Width = ViewerWidth, MinWidth = MinPaneWidth }, new ColumnDefinition { Width = GridLength.Auto }, _inspectorColumn
             }
         };
         UIElement[] parts = [Tree, CreateSplitter(), Viewer, _inspectorSplitter, _inspectorHost];
@@ -380,7 +383,7 @@ public class ManifestEditor : UserControl
         _inspectorHost.Child = IsShowingIssues ? Issues : Inspector;
         var isVisible = _inspectorHost.Child is not null;
         _inspectorSplitter.Visibility = isVisible ? Visibility.Visible : Visibility.Collapsed;
-        if (wasVisible == isVisible && _inspectorColumn.Width.IsAbsolute) return;
+        if (wasVisible == isVisible) return;
 
         // The splitter has changed the width, which has to be the same when the column comes back.
         if (wasVisible) _inspectorWidth = _inspectorColumn.Width;

@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 
@@ -93,6 +94,18 @@ public class EditorToolbar : ContentControl
     {
         get => (ICommand?)GetValue(SaveCommandProperty);
         set => SetValue(SaveCommandProperty, value);
+    }
+
+    /// <inheritdoc />
+    public override void OnApplyTemplate()
+    {
+        base.OnApplyTemplate();
+        if (GetTemplateChild("Bar") is not ToolBar bar) return;
+
+        // The bar always shows the button of its overflow menu, also when the menu is empty.
+        bar.ApplyTemplate();
+        if (bar.Template?.FindName("OverflowGrid", bar) is FrameworkElement menu)
+            menu.SetBinding(VisibilityProperty, new Binding(nameof(ToolBar.HasOverflowItems)) { Source = bar, Converter = new BooleanToVisibilityConverter() });
     }
 
     /// <summary>The color of the save button; by default, that of selected items in Windows.</summary>
