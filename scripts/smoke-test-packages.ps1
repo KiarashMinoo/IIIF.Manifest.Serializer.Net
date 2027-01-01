@@ -1,12 +1,12 @@
 #!/usr/bin/env pwsh
 <#
 .SYNOPSIS
-    Package smoke test (issue #13, SDK Phase 7): packs the core, 3 extension, and 4 viewer NuGet packages,
+    Package smoke test (issue #13, SDK Phase 7): packs the core, 3 extension, 4 viewer, and 3 editor NuGet packages,
     installs them into a throwaway clean console app (never a ProjectReference), and confirms a
     manifest can actually be built/serialized/deserialized using each extension - proving the
-    packages work as *published artifacts*, not just as in-repo project references. The WPF package goes
-    into an app of its own, which is built everywhere but only runs on Windows. So does the MAUI package, in an app
-    without a platform.
+    packages work as *published artifacts*, not just as in-repo project references. The WPF packages go
+    into an app of their own, which is built everywhere but only runs on Windows. So do the MAUI packages, in an app
+    without a platform. Both apps only reference the editor package, which has to bring the viewer along.
 
 .PARAMETER Configuration
     Build/pack configuration. Defaults to Release (matches .github/workflows/publish-nuget.yml).
@@ -62,10 +62,14 @@ if (-not $SkipPack) {
         "viewer/IIIF.Manifest.Serializer.Net.Viewer.Core/IIIF.Manifest.Serializer.Net.Viewer.Core.csproj",
         "viewer/IIIF.Manifest.Serializer.Net.Viewer.Skia/IIIF.Manifest.Serializer.Net.Viewer.Skia.csproj",
         "viewer/IIIF.Manifest.Serializer.Net.Viewer.Wpf/IIIF.Manifest.Serializer.Net.Viewer.Wpf.csproj",
-        "viewer/IIIF.Manifest.Serializer.Net.Viewer.Maui/IIIF.Manifest.Serializer.Net.Viewer.Maui.csproj"
+        "viewer/IIIF.Manifest.Serializer.Net.Viewer.Maui/IIIF.Manifest.Serializer.Net.Viewer.Maui.csproj",
+        "editor/IIIF.Manifest.Serializer.Net.Editor.Core/IIIF.Manifest.Serializer.Net.Editor.Core.csproj",
+        "editor/IIIF.Manifest.Serializer.Net.Editor.Wpf/IIIF.Manifest.Serializer.Net.Editor.Wpf.csproj",
+        "editor/IIIF.Manifest.Serializer.Net.Editor.Maui/IIIF.Manifest.Serializer.Net.Editor.Maui.csproj"
     )
 
-    $packArgs = @("--configuration", $Configuration, "--output", $packagesDir)
+    # With GeneratePackageOnBuild, pack expects that the project was already built, and fails in a clean checkout.
+    $packArgs = @("--configuration", $Configuration, "--output", $packagesDir, "-p:GeneratePackageOnBuild=false")
     if ($VersionSuffix) { $packArgs += @("-p:VersionSuffix=$VersionSuffix") }
 
     foreach ($project in $projects) {
@@ -98,6 +102,9 @@ $viewerCoreVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.Viewer.Core
 $viewerSkiaVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.Viewer.Skia"
 $viewerWpfVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.Viewer.Wpf"
 $viewerMauiVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.Viewer.Maui"
+$editorCoreVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.Editor.Core"
+$editorWpfVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.Editor.Wpf"
+$editorMauiVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.Editor.Maui"
 
 Write-Host "Core package version: $coreVersion" -ForegroundColor Cyan
 Write-Host "NavPlace package version: $navPlaceVersion" -ForegroundColor Cyan
@@ -107,6 +114,9 @@ Write-Host "Viewer.Core package version: $viewerCoreVersion" -ForegroundColor Cy
 Write-Host "Viewer.Skia package version: $viewerSkiaVersion" -ForegroundColor Cyan
 Write-Host "Viewer.Wpf package version: $viewerWpfVersion" -ForegroundColor Cyan
 Write-Host "Viewer.Maui package version: $viewerMauiVersion" -ForegroundColor Cyan
+Write-Host "Editor.Core package version: $editorCoreVersion" -ForegroundColor Cyan
+Write-Host "Editor.Wpf package version: $editorWpfVersion" -ForegroundColor Cyan
+Write-Host "Editor.Maui package version: $editorMauiVersion" -ForegroundColor Cyan
 
 # Without the library for a platform, an app would get the one for plain .NET there, and fail when the user signs in.
 Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -171,6 +181,7 @@ try {
             "IIIF.Manifest.Serializer.Net.TextGranularity" = $textGranularityVersion
             "IIIF.Manifest.Serializer.Net.Viewer.Core"     = $viewerCoreVersion
             "IIIF.Manifest.Serializer.Net.Viewer.Skia"     = $viewerSkiaVersion
+            "IIIF.Manifest.Serializer.Net.Editor.Core"     = $editorCoreVersion
         }
         foreach ($package in $packages.GetEnumerator()) {
             dotnet add package $package.Key --version $package.Value --no-restore
@@ -181,6 +192,7 @@ try {
 
         $programSource = @'
 using IIIF.Manifests.Serializer;
+using IIIF.Manifests.Serializer.Editor;
 using IIIF.Manifests.Serializer.Extensions;
 using IIIF.Manifests.Serializer.Nodes;
 using IIIF.Manifests.Serializer.Nodes.Contents.Annotation;
@@ -229,6 +241,22 @@ panZoom.SetContentSize(800, 1000);
 panZoom.SetViewSize(400, 500);
 if (panZoom.Viewport.Scale != 0.5) throw new InvalidOperationException($"Smoke test FAILED: unexpected scale {panZoom.Viewport.Scale}.");
 
+// Editor.Core: change the manifest, save it, and take the change back.
+string? saved = null;
+using var document = new EditorDocument(roundTripped)
+{
+    Writer = (text, _) =>
+    {
+        saved = text;
+        return Task.CompletedTask;
+    }
+};
+document.History.Execute(EditCommands.SetRights(roundTripped, Rights.CcBy));
+await document.SaveAsync();
+if (saved?.Contains(Rights.CcBy.Value) != true || document.HasChanges) throw new InvalidOperationException("Smoke test FAILED: the edited manifest was not saved.");
+document.History.Undo();
+if (roundTripped.Rights is not null) throw new InvalidOperationException("Smoke test FAILED: the edit was not undone.");
+
 Console.WriteLine("PACKAGE SMOKE TEST PASSED");
 Console.WriteLine(json);
 '@
@@ -247,7 +275,7 @@ Console.WriteLine(json);
         Pop-Location
     }
 
-    # Viewer.Wpf needs a Windows target framework, so it can't be part of the console app.
+    # Viewer.Wpf and Editor.Wpf need a Windows target framework, so they can't be part of the console app.
     New-Item -ItemType Directory -Path "IiifWpfSmoke" | Out-Null
     Push-Location "IiifWpfSmoke"
     try {
@@ -263,11 +291,13 @@ Console.WriteLine(json);
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="IIIF.Manifest.Serializer.Net.Viewer.Wpf" Version="$viewerWpfVersion" />
+    <PackageReference Include="IIIF.Manifest.Serializer.Net.Editor.Wpf" Version="$editorWpfVersion" />
   </ItemGroup>
 </Project>
 "@
         Set-Content -Path "Program.cs" -Encoding utf8 -Value @'
+using IIIF.Manifests.Serializer.Editor;
+using IIIF.Manifests.Serializer.Editor.Wpf;
 using IIIF.Manifests.Serializer.Nodes;
 using IIIF.Manifests.Serializer.Properties;
 using IIIF.Manifests.Serializer.Viewer.Wpf;
@@ -283,12 +313,16 @@ internal static class Program
         var viewer = new IiifManifestViewer { Connection = connection, Manifest = manifest };
         if (viewer.CanvasCount != 1 || viewer.CurrentIndex != 0) throw new InvalidOperationException("Smoke test FAILED: unexpected page.");
 
+        var editor = new ManifestEditor { Document = new EditorDocument(manifest) };
+        _ = new EditorToolbar { SaveCommand = editor.Document.SaveCommand, Content = editor };
+        if (editor.Viewer.CanvasCount != 1) throw new InvalidOperationException("Smoke test FAILED: the editor doesn't show the manifest.");
+
         Console.WriteLine("WPF PACKAGE SMOKE TEST PASSED");
     }
 }
 '@
         dotnet restore
-        if ($LASTEXITCODE -ne 0) { throw "Failed to install Viewer.Wpf package" }
+        if ($LASTEXITCODE -ne 0) { throw "Failed to install the Editor.Wpf package" }
         dotnet build --configuration Release --no-restore
         if ($LASTEXITCODE -ne 0) { throw "Smoke-test WPF app doesn't build" }
 
@@ -302,7 +336,7 @@ internal static class Program
         Pop-Location
     }
 
-    # An app for a real platform would need a workload, so this one only creates the control.
+    # An app for a real platform would need a workload, so this one only creates the controls.
     New-Item -ItemType Directory -Path "IiifMauiSmoke" | Out-Null
     Push-Location "IiifMauiSmoke"
     try {
@@ -316,11 +350,13 @@ internal static class Program
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="IIIF.Manifest.Serializer.Net.Viewer.Maui" Version="$viewerMauiVersion" />
+    <PackageReference Include="IIIF.Manifest.Serializer.Net.Editor.Maui" Version="$editorMauiVersion" />
   </ItemGroup>
 </Project>
 "@
         Set-Content -Path "Program.cs" -Encoding utf8 -Value @'
+using IIIF.Manifests.Serializer.Editor;
+using IIIF.Manifests.Serializer.Editor.Maui;
 using IIIF.Manifests.Serializer.Nodes;
 using IIIF.Manifests.Serializer.Viewer.Maui;
 using Label = IIIF.Manifests.Serializer.Properties.Label; // MAUI has one, too
@@ -329,6 +365,10 @@ var manifest = new Manifest("https://example.org/iiif/manifest", new Label("Smok
     .AddItem(new Canvas("https://example.org/iiif/canvas/1", new Label("Page 1"), 1000, 800));
 var viewer = new IiifManifestViewer { Manifest = manifest };
 if (viewer.CanvasCount != 1 || viewer.CurrentIndex != 0) throw new InvalidOperationException("Smoke test FAILED: unexpected page.");
+
+var editor = new ManifestEditor { Document = new EditorDocument(manifest) };
+_ = new EditorToolbar { SaveCommand = editor.Document.SaveCommand, Body = editor };
+if (editor.Viewer.CanvasCount != 1) throw new InvalidOperationException("Smoke test FAILED: the editor doesn't show the manifest.");
 
 Console.WriteLine("MAUI PACKAGE SMOKE TEST PASSED");
 '@
@@ -345,4 +385,4 @@ finally {
     Remove-Item -Recurse -Force $smokeDir -ErrorAction SilentlyContinue
 }
 
-Write-Host "`nPackage smoke test PASSED for core ($coreVersion), NavPlace ($navPlaceVersion), Georeference ($georeferenceVersion), TextGranularity ($textGranularityVersion), Viewer.Core ($viewerCoreVersion), Viewer.Skia ($viewerSkiaVersion), Viewer.Wpf ($viewerWpfVersion), Viewer.Maui ($viewerMauiVersion)." -ForegroundColor Green
+Write-Host "`nPackage smoke test PASSED for core ($coreVersion), NavPlace ($navPlaceVersion), Georeference ($georeferenceVersion), TextGranularity ($textGranularityVersion), Viewer.Core ($viewerCoreVersion), Viewer.Skia ($viewerSkiaVersion), Viewer.Wpf ($viewerWpfVersion), Viewer.Maui ($viewerMauiVersion), Editor.Core ($editorCoreVersion), Editor.Wpf ($editorWpfVersion), Editor.Maui ($editorMauiVersion)." -ForegroundColor Green

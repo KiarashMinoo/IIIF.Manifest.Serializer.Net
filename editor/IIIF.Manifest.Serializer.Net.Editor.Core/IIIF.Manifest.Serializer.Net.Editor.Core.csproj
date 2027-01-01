@@ -4,9 +4,6 @@
         <Title>IIIF Manifest Serializer .NET Editor Core</Title>
         <Description>UI-independent core for IIIF manifest editors: finds the annotation under a point on a canvas, keeps the selection, provides bindable trees of a document's structure and of its ranges, undoes and redoes changes, and has a property inspector, validation, saving, and adding of images.</Description>
         <PackageTags>iiif;editor;manifest;annotation;hit-testing;selection;range;table-of-contents;undo;property-inspector;validation</PackageTags>
-        <!-- Not published before issue #43, which finishes the editor and adds it to the release. -->
-        <IsPackable>false</IsPackable>
-        <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
     </PropertyGroup>
     <ItemGroup>
         <Compile Include="..\..\viewer\IIIF.Manifest.Serializer.Net.Viewer.Core\CanvasGeometry.cs" Link="CanvasGeometry.cs"/>
