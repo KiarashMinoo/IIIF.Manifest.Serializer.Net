@@ -312,8 +312,8 @@ internal static class Program
 "@
         Set-Content -Path "Program.cs" -Encoding utf8 -Value @'
 using IIIF.Manifests.Serializer.Nodes;
-using IIIF.Manifests.Serializer.Properties;
 using IIIF.Manifests.Serializer.Viewer.Maui;
+using Label = IIIF.Manifests.Serializer.Properties.Label; // MAUI has one, too
 
 var manifest = new Manifest("https://example.org/iiif/manifest", new Label("Smoke Test"))
     .AddItem(new Canvas("https://example.org/iiif/canvas/1", new Label("Page 1"), 1000, 800));
