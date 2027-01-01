@@ -29,6 +29,7 @@ internal sealed class ViewerWindow : IDisposable
     /// <summary>Device pixels per unit of WPF.</summary>
     public double Dpi => VisualTreeHelper.GetDpi(_window).DpiScaleX;
 
+    /// <summary>Opens the window and waits until the viewer has loaded everything.</summary>
     /// <param name="viewer">The viewer to test.</param>
     /// <param name="content">What contains the viewer, if it isn't the only content of the window.</param>
     public static async Task<ViewerWindow> ShowAsync(IiifManifestViewer viewer, object? content = null)
