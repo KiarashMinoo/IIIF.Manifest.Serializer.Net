@@ -48,6 +48,10 @@ jobs:
       - name: ArchTests (Release)
         run: dotnet test tests/IIIF.Manifest.Serializer.Net.ArchTests/IIIF.Manifest.Serializer.Net.ArchTests.csproj --configuration Release --no-build
 
+      # Without a device: the control's logic, drawn to memory. The WPF tests need Windows.
+      - name: Viewer.Maui tests (Release)
+        run: dotnet test tests/IIIF.Manifest.Serializer.Net.Viewer.Maui.Tests/IIIF.Manifest.Serializer.Net.Viewer.Maui.Tests.csproj --configuration Release --no-build
+
       # Release strips PDBs (DebugSymbols=false, DebugType=None in Directory.Build.props), so
       # coverlet has nothing to instrument against a Release build. Coverage is measured in Debug.
       - name: Test with coverage (Debug)
@@ -84,3 +88,26 @@ jobs:
           name: coverage-report
           path: coverage-report
           if-no-files-found: warn
+
+  # The solution leaves these platforms out, because iOS and macOS libraries can't be built on Linux. Without this job, an
+  # error there would only show up when a release is packed.
+  maui:
+    name: Build Viewer.Maui for all platforms
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Install workloads
+        run: dotnet workload install maui
+
+      - name: Build (Release)
+        run: dotnet build viewer/IIIF.Manifest.Serializer.Net.Viewer.Maui/IIIF.Manifest.Serializer.Net.Viewer.Maui.csproj --configuration Release -p:BuildMobile=true -p:GeneratePackageOnBuild=false
+
+      - name: Build demo
+        run: dotnet build examples/IIIF.Manifest.Serializer.Net.Viewer.Maui.Demo/IIIF.Manifest.Serializer.Net.Viewer.Maui.Demo.csproj

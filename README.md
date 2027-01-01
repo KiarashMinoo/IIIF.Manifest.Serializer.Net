@@ -54,6 +54,7 @@ resources, image services, and related IIIF service payloads.
   1.0/2.0 sign-in for restricted images.
 - A SkiaSharp rendering engine for viewers: pan, zoom, inertia, on-demand tile loading, and a tile cache.
 - A WPF control that shows manifests, with mouse and keyboard input, data binding, and a sign-in window.
+- A .NET MAUI control for Android, iOS, macOS, and Windows, with touch input, data binding, and a sign-in page.
 - A cookbook example project with faithful C# reconstructions of 71 real IIIF Cookbook recipes.
 - `System.Text.Json` interop for `Manifest`/`Collection`/`AnnotationCollection`/`ContentState`: each
   carries a bridging `[JsonConverter]` so `System.Text.Json.JsonSerializer.Serialize`/`Deserialize`
@@ -84,12 +85,15 @@ resources, image services, and related IIIF service payloads.
 | `viewer/IIIF.Manifest.Serializer.Net.Viewer.Core`         | Tile sources, canvas paging, table of contents, and sign-in for viewers, without any UI dependency.                                                                                       |
 | `viewer/IIIF.Manifest.Serializer.Net.Viewer.Skia`         | SkiaSharp rendering engine for viewers: pan/zoom, tile loading, and tile cache.                                                                                      |
 | `viewer/IIIF.Manifest.Serializer.Net.Viewer.Wpf`          | WPF viewer control with paging, input, data binding, and sign-in through WebView2.                                                                                   |
+| `viewer/IIIF.Manifest.Serializer.Net.Viewer.Maui`         | .NET MAUI viewer control with touch input, data binding, and sign-in through the browser of the platform.                                                            |
 | `examples/IIIF.Manifest.Serializer.Net.Cookbook`          | IIIF Cookbook recipe builders.                                                                                                                                       |
 | `examples/IIIF.Manifest.Serializer.Net.Examples`          | Smaller demo catalog.                                                                                                                                                |
 | `examples/IIIF.Manifest.Serializer.Net.Viewer.Wpf.Demo`   | Small WPF viewer application (Windows only).                                                                                                                         |
+| `examples/IIIF.Manifest.Serializer.Net.Viewer.Maui.Demo`  | Small .NET MAUI viewer application. It needs the MAUI workload, so it is not in the solution.                                                                        |
 | `tests/IIIF.Manifest.Serializer.Net.Tests`                | xUnit coverage for serializers, compatibility views, services, extensions, and examples.                                                                             |
 | `tests/IIIF.Manifest.Serializer.Net.ArchTests`            | NetArchTest.Rules checks enforcing namespace layering (e.g. `Shared`/`Properties` must not depend on `Nodes`) and conventions (e.g. `Helpers` types must be static). |
 | `tests/IIIF.Manifest.Serializer.Net.Viewer.Wpf.Tests`     | Tests of the WPF control. They need Windows, so the workflows only build them.                                                                                       |
+| `tests/IIIF.Manifest.Serializer.Net.Viewer.Maui.Tests`    | Tests of the MAUI control. They run without a device, on any system.                                                                                                 |
 | `docs/SDK_VERSIONING_GUIDE.md`                            | Detailed implementation and design history for the multi-version model.                                                                                              |
 | `docs/SDK_FIRST_VERSION_IMPLEMENTATION_GUIDE.md`          | Target architecture and staged implementation plan for the first stable SDK version.                                                                                 |
 
@@ -133,15 +137,17 @@ dotnet add package IIIF.Manifest.Serializer.Net.TextGranularity
 ```
 
 For a viewer that requests image tiles, add the viewer core package. To have them drawn as well, add the SkiaSharp
-engine, which includes it. For a finished WPF control, add only the last one:
+engine, which includes it. For a finished WPF or .NET MAUI control, add only
+that one:
 
 ```powershell
 dotnet add package IIIF.Manifest.Serializer.Net.Viewer.Core
 dotnet add package IIIF.Manifest.Serializer.Net.Viewer.Skia
 dotnet add package IIIF.Manifest.Serializer.Net.Viewer.Wpf
+dotnet add package IIIF.Manifest.Serializer.Net.Viewer.Maui
 ```
 
-All seven packages use the version in `Directory.Build.props`; the extension and viewer packages reference the
+All eight packages use the version in `Directory.Build.props`; the extension and viewer packages reference the
 matching core package version when packed.
 
 ```csharp
@@ -338,8 +344,9 @@ describes the package as:
 | `IIIF.Manifest.Serializer.Net.Viewer.Core` | [Viewer core package](https://www.nuget.org/packages/IIIF.Manifest.Serializer.Net.Viewer.Core) | [Viewer core API](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Viewer/Core/README.md) |
 | `IIIF.Manifest.Serializer.Net.Viewer.Skia` | [Viewer Skia package](https://www.nuget.org/packages/IIIF.Manifest.Serializer.Net.Viewer.Skia) | [Viewer Skia API](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Viewer/Skia/README.md) |
 | `IIIF.Manifest.Serializer.Net.Viewer.Wpf` | [Viewer WPF package](https://www.nuget.org/packages/IIIF.Manifest.Serializer.Net.Viewer.Wpf) | [Viewer WPF API](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Viewer/Wpf/README.md) |
+| `IIIF.Manifest.Serializer.Net.Viewer.Maui` | [Viewer MAUI package](https://www.nuget.org/packages/IIIF.Manifest.Serializer.Net.Viewer.Maui) | [Viewer MAUI API](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Viewer/Maui/README.md) |
 
-All seven packages are consumed straight from [nuget.org](https://www.nuget.org) - there is no
+All eight packages are consumed straight from [nuget.org](https://www.nuget.org) - there is no
 `NuGet.Config` in this repository and no private/custom feed to configure.
 
 This repository's package version is managed by the root `Directory.Build.props`. Folder-scoped
@@ -384,7 +391,8 @@ locally before tagging.
   | [Validation](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Validation/README.md) | 5 | 6 | ✓ |
   | [Viewer.Core](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Viewer/Core/README.md) | 54 | 53 | ✓ |
   | [Viewer.Skia](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Viewer/Skia/README.md) | 13 | 12 | ✓ |
-  | [Viewer.Wpf](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Viewer/Wpf/README.md) | 10 | 12 | ✓ |
+  | [Viewer.Wpf](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Viewer/Wpf/README.md) | 7 | 9 | ✓ |
+  | [Viewer.Maui](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Viewer/Maui/README.md) | 19 | 25 | ✓ |
 
   More than 200 public API types across 258 source files are documented in 53 source folders. See
   the [documentation catalog](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/README.md#docs-catalog) for the fully expanded catalog

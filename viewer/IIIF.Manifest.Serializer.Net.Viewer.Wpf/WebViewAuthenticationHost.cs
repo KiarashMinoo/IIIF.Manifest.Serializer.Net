@@ -62,7 +62,7 @@ public sealed class WebViewAuthenticationHost : IAuthenticationHost, IDisposable
             }
             finally
             {
-                await _cookies.UpdateAsync(page.CookieManager);
+                await page.CopyCookiesAsync(_cookies);
             }
 
             return true;
@@ -78,11 +78,11 @@ public sealed class WebViewAuthenticationHost : IAuthenticationHost, IDisposable
         {
             var page = await GetPageAsync();
             // The browser can remember the user from an earlier run, and then no window has been opened.
-            await _cookies.UpdateAsync(page.CookieManager);
+            await page.CopyCookiesAsync(_cookies);
             if (request.JsonUrl is { } jsonUrl) return await GetJsonAsync(jsonUrl, cancellationToken);
 
             var message = await page.GetTokenMessageAsync(request, cancellationToken);
-            await _cookies.UpdateAsync(page.CookieManager);
+            await page.CopyCookiesAsync(_cookies);
             return message;
         }, cancellationToken);
     }
@@ -96,7 +96,7 @@ public sealed class WebViewAuthenticationHost : IAuthenticationHost, IDisposable
         return RunAsync(async () =>
         {
             var page = await GetPageAsync();
-            page.CookieManager.DeleteAllCookies();
+            page.DeleteCookies();
             _cookies.Clear();
             return true;
         }, CancellationToken.None);

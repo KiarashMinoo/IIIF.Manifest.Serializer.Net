@@ -62,12 +62,14 @@ dotnet add package IIIF.Manifest.Serializer.Net.TextGranularity
 ```
 
 For a viewer that requests image tiles (see [Viewer.Core](Viewer/Core/README.md)), to have them drawn with
-SkiaSharp (see [Viewer.Skia](Viewer/Skia/README.md)), or for a finished WPF control (see [Viewer.Wpf](Viewer/Wpf/README.md)):
+SkiaSharp (see [Viewer.Skia](Viewer/Skia/README.md)), or for a finished control for WPF (see [Viewer.Wpf](Viewer/Wpf/README.md))
+or .NET MAUI (see [Viewer.Maui](Viewer/Maui/README.md)):
 
 ```powershell
 dotnet add package IIIF.Manifest.Serializer.Net.Viewer.Core
 dotnet add package IIIF.Manifest.Serializer.Net.Viewer.Skia
 dotnet add package IIIF.Manifest.Serializer.Net.Viewer.Wpf
+dotnet add package IIIF.Manifest.Serializer.Net.Viewer.Maui
 ```
 
 ## Quick start
@@ -186,14 +188,19 @@ viewer/                               Viewer packages
   IIIF.Manifest.Serializer.Net.Viewer.Core       UI-independent tile sources, canvas paging, table of contents, and sign-in
   IIIF.Manifest.Serializer.Net.Viewer.Skia       SkiaSharp rendering engine: pan/zoom, tile loading, tile cache
   IIIF.Manifest.Serializer.Net.Viewer.Wpf        WPF control: input, data binding, sign-in window
+  IIIF.Manifest.Serializer.Net.Viewer.Maui       .NET MAUI control: touch input, data binding, sign-in page
+  Shared                                         Source files that both controls compile
 examples/
   IIIF.Manifest.Serializer.Net.Examples          Small hand-picked feature demos
   IIIF.Manifest.Serializer.Net.Cookbook          Every github.com/IIIF/cookbook-recipes recipe, runnable
   IIIF.Manifest.Serializer.Net.Viewer.Wpf.Demo   Small WPF viewer application (Windows only)
+  IIIF.Manifest.Serializer.Net.Viewer.Maui.Demo  Small .NET MAUI viewer application (not in the solution, needs the MAUI workload)
 tests/
   IIIF.Manifest.Serializer.Net.Tests             xUnit + AwesomeAssertions test suite
   IIIF.Manifest.Serializer.Net.ArchTests         NetArchTest.Rules namespace-layering checks
   IIIF.Manifest.Serializer.Net.Viewer.Wpf.Tests  Tests of the WPF control (Windows only)
+  IIIF.Manifest.Serializer.Net.Viewer.Maui.Tests Tests of the MAUI control, without a device
+  Viewer.Shared                                  Test server and images for both controls
 docs/                                            This documentation set
 ```
 
@@ -462,7 +469,8 @@ subfolders, `Properties/Services` has 4).
 - [Validation](Validation/README.md) `Types:5` `Files:6` `Diagrams:✓`
 - [Viewer.Core](Viewer/Core/README.md) `Types:54` `Files:53` `Diagrams:✓`
 - [Viewer.Skia](Viewer/Skia/README.md) `Types:13` `Files:12` `Diagrams:✓`
-- [Viewer.Wpf](Viewer/Wpf/README.md) `Types:10` `Files:12` `Diagrams:✓`
+- [Viewer.Wpf](Viewer/Wpf/README.md) `Types:7` `Files:9` `Diagrams:✓`
+- [Viewer.Maui](Viewer/Maui/README.md) `Types:19` `Files:25` `Diagrams:✓`
 
 **Totals**: more than 200 public API types across 258 source files documented in 53 source folders (plus the `Extensions`
 navigational index), spanning the core SDK (`src/IIIF.Manifest.Serializer.Net/`) and all 3
@@ -523,11 +531,12 @@ they are consumer/demo and test code rather than package API surface.
   auto-opened issue instead of blocking anything.
 - **Publishing** (`.github/workflows/publish-nuget.yml`): triggers on `v*.*.*` tags, or manually via
   `workflow_dispatch` for a `prerelease` channel with an optional version suffix. Builds, runs both
-  cross-platform test projects, packs all 7 packages (core, 3 extensions, Viewer.Core, Viewer.Skia, and Viewer.Wpf), and pushes every `.nupkg` to nuget.org
+  cross-platform test projects, packs all 8 packages (core, 3 extensions, Viewer.Core, Viewer.Skia, Viewer.Wpf, and Viewer.Maui), and pushes every `.nupkg` to nuget.org
   with `--skip-duplicate`. All workflows pin the .NET SDK via `global-json-file: global.json` -
-  never hardcode a different SDK version in a workflow.
-- **Package smoke test** (`scripts/smoke-test-packages.ps1`, issue #13): packs all 7 packages,
-  installs them into a throwaway clean console app, and Viewer.Wpf into a WPF app, from the packed files (never a `ProjectReference`),
+  never hardcode a different SDK version in a workflow. The release runs on Windows, because
+  Viewer.Maui contains iOS and macOS libraries, which can't be built on Linux.
+- **Package smoke test** (`scripts/smoke-test-packages.ps1`, issue #13): packs all 8 packages,
+  installs them into a throwaway clean console app, and Viewer.Wpf and Viewer.Maui into apps of their own, from the packed files (never a `ProjectReference`),
   and confirms a Manifest with a navPlace extension actually builds/serializes/round-trips through
   the *published artifact* - catching packaging problems CI's `--no-build` steps wouldn't surface
   (e.g. a missing content file, a dependency that doesn't resolve outside the solution's own

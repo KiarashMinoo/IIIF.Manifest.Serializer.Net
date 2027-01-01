@@ -1,11 +1,12 @@
 #!/usr/bin/env pwsh
 <#
 .SYNOPSIS
-    Package smoke test (issue #13, SDK Phase 7): packs the core, 3 extension, and 3 viewer NuGet packages,
+    Package smoke test (issue #13, SDK Phase 7): packs the core, 3 extension, and 4 viewer NuGet packages,
     installs them into a throwaway clean console app (never a ProjectReference), and confirms a
     manifest can actually be built/serialized/deserialized using each extension - proving the
     packages work as *published artifacts*, not just as in-repo project references. The WPF package goes
-    into an app of its own, which is built everywhere but only runs on Windows.
+    into an app of its own, which is built everywhere but only runs on Windows. So does the MAUI package, in an app
+    without a platform.
 
 .PARAMETER Configuration
     Build/pack configuration. Defaults to Release (matches .github/workflows/publish-nuget.yml).
@@ -22,6 +23,10 @@
     where the shared pack-solution.ps1 script (used by reusable-ci.yml's Pack step) actually
     writes packed output -- the two scripts don't share a default directory name.
 
+.PARAMETER RequireAllPlatforms
+    Fail if the Viewer.Maui package lacks the library for Android, iOS, or macOS. A release needs all of them, but
+    packing them takes workloads and -p:BuildMobile=true, so a local run only warns.
+
 .EXAMPLE
     ./scripts/smoke-test-packages.ps1
 
@@ -35,7 +40,8 @@ param(
     [string]$Configuration = "Release",
     [switch]$SkipPack,
     [string]$VersionSuffix = "",
-    [string]$PackagesDir = "artifacts/packages"
+    [string]$PackagesDir = "artifacts/packages",
+    [switch]$RequireAllPlatforms
 )
 
 $ErrorActionPreference = "Stop"
@@ -55,7 +61,8 @@ if (-not $SkipPack) {
         "extensions/IIIF.Manifest.Serializer.Net.TextGranularity/IIIF.Manifest.Serializer.Net.TextGranularity.csproj",
         "viewer/IIIF.Manifest.Serializer.Net.Viewer.Core/IIIF.Manifest.Serializer.Net.Viewer.Core.csproj",
         "viewer/IIIF.Manifest.Serializer.Net.Viewer.Skia/IIIF.Manifest.Serializer.Net.Viewer.Skia.csproj",
-        "viewer/IIIF.Manifest.Serializer.Net.Viewer.Wpf/IIIF.Manifest.Serializer.Net.Viewer.Wpf.csproj"
+        "viewer/IIIF.Manifest.Serializer.Net.Viewer.Wpf/IIIF.Manifest.Serializer.Net.Viewer.Wpf.csproj",
+        "viewer/IIIF.Manifest.Serializer.Net.Viewer.Maui/IIIF.Manifest.Serializer.Net.Viewer.Maui.csproj"
     )
 
     $packArgs = @("--configuration", $Configuration, "--output", $packagesDir)
@@ -90,6 +97,7 @@ $textGranularityVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.TextGr
 $viewerCoreVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.Viewer.Core"
 $viewerSkiaVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.Viewer.Skia"
 $viewerWpfVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.Viewer.Wpf"
+$viewerMauiVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.Viewer.Maui"
 
 Write-Host "Core package version: $coreVersion" -ForegroundColor Cyan
 Write-Host "NavPlace package version: $navPlaceVersion" -ForegroundColor Cyan
@@ -98,6 +106,19 @@ Write-Host "TextGranularity package version: $textGranularityVersion" -Foregroun
 Write-Host "Viewer.Core package version: $viewerCoreVersion" -ForegroundColor Cyan
 Write-Host "Viewer.Skia package version: $viewerSkiaVersion" -ForegroundColor Cyan
 Write-Host "Viewer.Wpf package version: $viewerWpfVersion" -ForegroundColor Cyan
+Write-Host "Viewer.Maui package version: $viewerMauiVersion" -ForegroundColor Cyan
+
+# Without the library for a platform, an app would get the one for plain .NET there, and fail when the user signs in.
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$archive = [System.IO.Compression.ZipFile]::OpenRead((Join-Path $packagesDir "IIIF.Manifest.Serializer.Net.Viewer.Maui.$viewerMauiVersion.nupkg"))
+try { $frameworks = $archive.Entries.FullName | Where-Object { $_ -match '^lib/([^/]+)/.*\.dll$' } | ForEach-Object { $_.Split('/')[1] } }
+finally { $archive.Dispose() }
+Write-Host "Viewer.Maui frameworks: $($frameworks -join ', ')" -ForegroundColor Cyan
+foreach ($framework in 'net10.0', 'net10.0-windows', 'net10.0-android', 'net10.0-ios', 'net10.0-maccatalyst') {
+    if ($frameworks | Where-Object { $_ -match "^$([regex]::Escape($framework))[\d.]*$" }) { continue }
+    if ($RequireAllPlatforms -or $framework -in 'net10.0', 'net10.0-windows') { throw "The Viewer.Maui package has no library for $framework" }
+    Write-Warning "The Viewer.Maui package has no library for $framework. A release must not be packed like this."
+}
 
 Write-Host "`n== Creating clean smoke-test console app ==" -ForegroundColor Cyan
 Remove-Item -Recurse -Force $smokeDir -ErrorAction SilentlyContinue
@@ -270,10 +291,48 @@ internal static class Program
     finally {
         Pop-Location
     }
+
+    # An app for a real platform would need a workload, so this one only creates the control.
+    New-Item -ItemType Directory -Path "IiifMauiSmoke" | Out-Null
+    Push-Location "IiifMauiSmoke"
+    try {
+        Write-Host "`n== Running smoke-test MAUI app ==" -ForegroundColor Cyan
+        Set-Content -Path "IiifMauiSmoke.csproj" -Encoding utf8 -Value @"
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="IIIF.Manifest.Serializer.Net.Viewer.Maui" Version="$viewerMauiVersion" />
+  </ItemGroup>
+</Project>
+"@
+        Set-Content -Path "Program.cs" -Encoding utf8 -Value @'
+using IIIF.Manifests.Serializer.Nodes;
+using IIIF.Manifests.Serializer.Properties;
+using IIIF.Manifests.Serializer.Viewer.Maui;
+
+var manifest = new Manifest("https://example.org/iiif/manifest", new Label("Smoke Test"))
+    .AddItem(new Canvas("https://example.org/iiif/canvas/1", new Label("Page 1"), 1000, 800));
+var viewer = new IiifManifestViewer { Manifest = manifest };
+if (viewer.CanvasCount != 1 || viewer.CurrentIndex != 0) throw new InvalidOperationException("Smoke test FAILED: unexpected page.");
+
+Console.WriteLine("MAUI PACKAGE SMOKE TEST PASSED");
+'@
+        $output = (dotnet run --configuration Release 2>&1 | Out-String)
+        Write-Host $output
+        if ($output -notmatch "MAUI PACKAGE SMOKE TEST PASSED") { throw "Smoke-test MAUI app did not print the expected success marker" }
+    }
+    finally {
+        Pop-Location
+    }
 }
 finally {
     Pop-Location
     Remove-Item -Recurse -Force $smokeDir -ErrorAction SilentlyContinue
 }
 
-Write-Host "`nPackage smoke test PASSED for core ($coreVersion), NavPlace ($navPlaceVersion), Georeference ($georeferenceVersion), TextGranularity ($textGranularityVersion), Viewer.Core ($viewerCoreVersion), Viewer.Skia ($viewerSkiaVersion), Viewer.Wpf ($viewerWpfVersion)." -ForegroundColor Green
+Write-Host "`nPackage smoke test PASSED for core ($coreVersion), NavPlace ($navPlaceVersion), Georeference ($georeferenceVersion), TextGranularity ($textGranularityVersion), Viewer.Core ($viewerCoreVersion), Viewer.Skia ($viewerSkiaVersion), Viewer.Wpf ($viewerWpfVersion), Viewer.Maui ($viewerMauiVersion)." -ForegroundColor Green

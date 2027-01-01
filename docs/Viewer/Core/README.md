@@ -337,4 +337,5 @@ sequenceDiagram
   descriptors this package reads
 - [Viewer.Skia](../Skia/README.md), the rendering engine built on this package
 - [Viewer.Wpf](../Wpf/README.md), a WPF control with an `IAuthenticationHost`
+- [Viewer.Maui](../Maui/README.md), the same for .NET MAUI
 - [SDK_VERSIONING_GUIDE.md, Rounds 20, 22, and 23](../../SDK_VERSIONING_GUIDE.md) for the design decisions

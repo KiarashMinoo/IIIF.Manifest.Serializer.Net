@@ -10,6 +10,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using AwesomeAssertions;
 using IIIF.Manifests.Serializer.Nodes;
+using IIIF.Manifests.Serializer.Viewer.Tests;
 using Xunit;
 using Canvas = IIIF.Manifests.Serializer.Nodes.Canvas;
 
@@ -21,7 +22,12 @@ public class IiifManifestViewerTests
 
     private IiifManifestViewer CreateViewer(Manifest? manifest = null)
     {
-        return new IiifManifestViewer { Connection = _images.CreateConnection(), Manifest = manifest };
+        return new IiifManifestViewer { Connection = CreateConnection(), Manifest = manifest };
+    }
+
+    private ViewerConnection CreateConnection()
+    {
+        return new ViewerConnection(new CanvasImageLoader(new TileSourceResolver(_images)), _images);
     }
 
     [Fact]
@@ -350,7 +356,7 @@ public class IiifManifestViewerTests
     {
         return WpfThread.RunAsync(async () =>
         {
-            var connection = _images.CreateConnection();
+            var connection = CreateConnection();
             var reference = await ShowAndCloseAsync(connection);
 
             for (var i = 0; i < 20 && reference.IsAlive; i++)

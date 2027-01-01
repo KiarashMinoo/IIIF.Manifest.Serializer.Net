@@ -388,7 +388,7 @@ public partial class IiifManifestViewer : UserControl
 
     private void UpdateMessages()
     {
-        var prompts = PromptItem.Create(RestrictedImages, Texts);
+        var prompts = PromptItem.Create(RestrictedImages, Texts.SignIn);
         Prompts.ItemsSource = prompts;
         AccessMessage.Text = string.Join(Environment.NewLine, RestrictedImages
             .Select(x => string.Join(Environment.NewLine, new[] { LabelText.Get(x.Access.Heading), LabelText.Get(x.Access.Note) }.Where(text => text.Length > 0)))

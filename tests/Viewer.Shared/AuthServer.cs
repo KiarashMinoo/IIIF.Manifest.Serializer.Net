@@ -7,7 +7,7 @@ using System.Text;
 using System.Threading.Tasks;
 using SkiaSharp;
 
-namespace IIIF.Manifests.Serializer.Viewer.Wpf.Tests;
+namespace IIIF.Manifests.Serializer.Viewer.Tests;
 
 /// <summary>
 ///     An institution on this computer, with a restricted image, a login, and token services for Auth 1.0 and 2.0. The

@@ -17,12 +17,14 @@
     </Folder>
     <Folder Name="/viewer/">
         <Project Path="viewer/IIIF.Manifest.Serializer.Net.Viewer.Core/IIIF.Manifest.Serializer.Net.Viewer.Core.csproj" />
+        <Project Path="viewer/IIIF.Manifest.Serializer.Net.Viewer.Maui/IIIF.Manifest.Serializer.Net.Viewer.Maui.csproj" />
         <Project Path="viewer/IIIF.Manifest.Serializer.Net.Viewer.Skia/IIIF.Manifest.Serializer.Net.Viewer.Skia.csproj" />
         <Project Path="viewer/IIIF.Manifest.Serializer.Net.Viewer.Wpf/IIIF.Manifest.Serializer.Net.Viewer.Wpf.csproj" />
     </Folder>
     <Folder Name="/tests/">
         <Project Path="tests/IIIF.Manifest.Serializer.Net.ArchTests/IIIF.Manifest.Serializer.Net.ArchTests.csproj" />
         <Project Path="tests/IIIF.Manifest.Serializer.Net.Tests/IIIF.Manifest.Serializer.Net.Tests.csproj" />
+        <Project Path="tests/IIIF.Manifest.Serializer.Net.Viewer.Maui.Tests/IIIF.Manifest.Serializer.Net.Viewer.Maui.Tests.csproj" />
         <Project Path="tests/IIIF.Manifest.Serializer.Net.Viewer.Wpf.Tests/IIIF.Manifest.Serializer.Net.Viewer.Wpf.Tests.csproj" />
     </Folder>
 </Solution>

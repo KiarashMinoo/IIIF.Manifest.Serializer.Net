@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Linq;
-using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -10,6 +9,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Interop;
 using System.Windows.Media;
 using AwesomeAssertions;
+using IIIF.Manifests.Serializer.Viewer.Tests;
 using Xunit;
 
 namespace IIIF.Manifests.Serializer.Viewer.Wpf.Tests;
@@ -120,20 +120,6 @@ public sealed class SignInTests : IDisposable
             await host.OpenWindowAsync(_server.Url + "/done");
             host.Cookies.GetAllCookies().Should().BeEmpty("they are gone from the browser as well");
         });
-    }
-
-    [Fact]
-    public void BrowserCookies_Should_KeepHostCookiesToTheirHost()
-    {
-        var cookies = new BrowserCookies();
-
-        cookies.Update([new Cookie("host", "1", "/", "example.org"), new Cookie("domain", "1", "/", ".example.org")]);
-
-        cookies.Container.GetCookieHeader(new Uri("https://example.org/")).Should().Contain("host=1").And.Contain("domain=1");
-        cookies.Container.GetCookieHeader(new Uri("https://images.example.org/")).Should().Be("domain=1");
-
-        cookies.Update([]);
-        cookies.Container.GetAllCookies().Should().BeEmpty();
     }
 
     [Theory]

@@ -1,8 +1,7 @@
 using System.Diagnostics;
 using System.Net;
-using Microsoft.Web.WebView2.Core;
 
-namespace IIIF.Manifests.Serializer.Viewer.Wpf;
+namespace IIIF.Manifests.Serializer.Viewer;
 
 /// <summary>
 ///     Copies the cookies of the browser to a <see cref="CookieContainer" />.
@@ -14,11 +13,6 @@ internal sealed class BrowserCookies
 
     // The defaults of 20 cookies per domain and 4096 bytes are less than what browsers allow.
     public CookieContainer Container { get; } = new(3000, 180, 16 * 1024);
-
-    public async Task UpdateAsync(CoreWebView2CookieManager manager)
-    {
-        Update((await manager.GetCookiesAsync(string.Empty)).Select(Convert).OfType<Cookie>());
-    }
 
     public void Update(IEnumerable<Cookie> cookies)
     {
@@ -66,18 +60,5 @@ internal sealed class BrowserCookies
         {
             Secure = cookie.Secure, HttpOnly = cookie.HttpOnly, Expires = cookie.Expires, Expired = cookie.Expired
         });
-    }
-
-    private static Cookie? Convert(CoreWebView2Cookie cookie)
-    {
-        try
-        {
-            return cookie.ToSystemNetCookie();
-        }
-        catch (CookieException exception)
-        {
-            Trace.TraceWarning($"Cookie '{cookie.Name}' of '{cookie.Domain}' can't be used outside the browser: {exception.Message}");
-            return null;
-        }
     }
 }

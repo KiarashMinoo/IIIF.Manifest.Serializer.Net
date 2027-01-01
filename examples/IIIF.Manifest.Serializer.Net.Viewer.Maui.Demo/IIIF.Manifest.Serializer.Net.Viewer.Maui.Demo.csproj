@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- Needs the MAUI workload (dotnet workload install maui), so it isn't part of the solution. -->
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <RootNamespace>IIIF.Manifests.Serializer.Viewer.Maui.Demo</RootNamespace>
+        <TargetFramework/>
+        <!-- Like the control, this is for Windows only unless BuildMobile is true. -->
+        <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">net10.0-windows10.0.19041.0</TargetFrameworks>
+        <TargetFrameworks Condition="'$(BuildMobile)' == 'true'">$(TargetFrameworks);net10.0-android;net10.0-ios;net10.0-maccatalyst</TargetFrameworks>
+        <UseMaui>true</UseMaui>
+        <SingleProject>true</SingleProject>
+        <SkipValidateMauiImplicitPackageReferences>true</SkipValidateMauiImplicitPackageReferences>
+        <IsPackable>false</IsPackable>
+        <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
+        <ApplicationTitle>IIIF Viewer</ApplicationTitle>
+        <ApplicationId>io.github.kiarashminoo.iiif.viewer.demo</ApplicationId>
+        <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+        <ApplicationVersion>1</ApplicationVersion>
+        <WindowsPackageType>None</WindowsPackageType>
+        <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    </PropertyGroup>
+    <PropertyGroup>
+        <DemoPlatform Condition="'$(TargetFramework)' != ''">$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)'))</DemoPlatform>
+        <SupportedOSPlatformVersion Condition="'$(DemoPlatform)' == 'windows'">10.0.17763.0</SupportedOSPlatformVersion>
+        <SupportedOSPlatformVersion Condition="'$(DemoPlatform)' == 'android'">23</SupportedOSPlatformVersion>
+        <SupportedOSPlatformVersion Condition="'$(DemoPlatform)' == 'ios' or '$(DemoPlatform)' == 'maccatalyst'">15.0</SupportedOSPlatformVersion>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\..\viewer\IIIF.Manifest.Serializer.Net.Viewer.Maui\IIIF.Manifest.Serializer.Net.Viewer.Maui.csproj"/>
+    </ItemGroup>
+</Project>

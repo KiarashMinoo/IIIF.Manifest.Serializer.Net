@@ -5,15 +5,17 @@ using System.Linq;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
-using IIIF.Manifests.Serializer.Nodes;
 using IIIF.Manifests.Serializer.Nodes.Contents.Annotation;
 using IIIF.Manifests.Serializer.Nodes.Contents.Image.Resource;
 using IIIF.Manifests.Serializer.Properties;
 using IIIF.Manifests.Serializer.Properties.Services;
 using IIIF.Manifests.Serializer.Viewer.Skia;
 using SkiaSharp;
+using Canvas = IIIF.Manifests.Serializer.Nodes.Canvas;
+using Label = IIIF.Manifests.Serializer.Properties.Label;
+using Manifest = IIIF.Manifests.Serializer.Nodes.Manifest;
 
-namespace IIIF.Manifests.Serializer.Viewer.Wpf.Tests;
+namespace IIIF.Manifests.Serializer.Viewer.Tests;
 
 /// <summary>Serves plain images in one color each, and info.json documents, without a network.</summary>
 internal sealed class FakeImages : IImageDataProvider, IImageInfoProvider
@@ -23,11 +25,6 @@ internal sealed class FakeImages : IImageDataProvider, IImageInfoProvider
     public ConcurrentQueue<string> InfoRequests { get; } = [];
 
     public ConcurrentDictionary<string, bool> Broken { get; } = [];
-
-    public ViewerConnection CreateConnection()
-    {
-        return new ViewerConnection(new CanvasImageLoader(new TileSourceResolver(this)), this);
-    }
 
     /// <summary>Creates a manifest with square pages; page n has the color n.</summary>
     public static Manifest CreateManifest(int pages, string? behavior = null)

@@ -4,7 +4,7 @@ using AwesomeAssertions;
 using IIIF.Manifests.Serializer.Properties;
 using Xunit;
 
-namespace IIIF.Manifests.Serializer.Viewer.Wpf.Tests;
+namespace IIIF.Manifests.Serializer.Viewer.Maui.Tests;
 
 public class LabelTextTests
 {

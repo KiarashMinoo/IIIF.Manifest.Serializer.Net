@@ -1,9 +1,9 @@
 using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
-using IIIF.Manifests.Serializer.Properties;
+using Label = IIIF.Manifests.Serializer.Properties.Label;
 
-namespace IIIF.Manifests.Serializer.Viewer.Wpf;
+namespace IIIF.Manifests.Serializer.Viewer;
 
 /// <summary>
 ///     Turns the texts of a server into one plain text for the user.
