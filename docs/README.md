@@ -61,12 +61,13 @@ dotnet add package IIIF.Manifest.Serializer.Net.Georeference
 dotnet add package IIIF.Manifest.Serializer.Net.TextGranularity
 ```
 
-For a viewer that requests image tiles (see [Viewer.Core](Viewer/Core/README.md)), and to have them drawn with
-SkiaSharp (see [Viewer.Skia](Viewer/Skia/README.md)):
+For a viewer that requests image tiles (see [Viewer.Core](Viewer/Core/README.md)), to have them drawn with
+SkiaSharp (see [Viewer.Skia](Viewer/Skia/README.md)), or for a finished WPF control (see [Viewer.Wpf](Viewer/Wpf/README.md)):
 
 ```powershell
 dotnet add package IIIF.Manifest.Serializer.Net.Viewer.Core
 dotnet add package IIIF.Manifest.Serializer.Net.Viewer.Skia
+dotnet add package IIIF.Manifest.Serializer.Net.Viewer.Wpf
 ```
 
 ## Quick start
@@ -184,12 +185,15 @@ extensions/                           Separately published extension packages
 viewer/                               Viewer packages
   IIIF.Manifest.Serializer.Net.Viewer.Core       UI-independent tile sources, canvas paging, table of contents, and sign-in
   IIIF.Manifest.Serializer.Net.Viewer.Skia       SkiaSharp rendering engine: pan/zoom, tile loading, tile cache
+  IIIF.Manifest.Serializer.Net.Viewer.Wpf        WPF control: input, data binding, sign-in window
 examples/
   IIIF.Manifest.Serializer.Net.Examples          Small hand-picked feature demos
   IIIF.Manifest.Serializer.Net.Cookbook          Every github.com/IIIF/cookbook-recipes recipe, runnable
+  IIIF.Manifest.Serializer.Net.Viewer.Wpf.Demo   Small WPF viewer application (Windows only)
 tests/
   IIIF.Manifest.Serializer.Net.Tests             xUnit + AwesomeAssertions test suite
   IIIF.Manifest.Serializer.Net.ArchTests         NetArchTest.Rules namespace-layering checks
+  IIIF.Manifest.Serializer.Net.Viewer.Wpf.Tests  Tests of the WPF control (Windows only)
 docs/                                            This documentation set
 ```
 
@@ -458,8 +462,9 @@ subfolders, `Properties/Services` has 4).
 - [Validation](Validation/README.md) `Types:5` `Files:6` `Diagrams:✓`
 - [Viewer.Core](Viewer/Core/README.md) `Types:54` `Files:53` `Diagrams:✓`
 - [Viewer.Skia](Viewer/Skia/README.md) `Types:13` `Files:12` `Diagrams:✓`
+- [Viewer.Wpf](Viewer/Wpf/README.md) `Types:10` `Files:12` `Diagrams:✓`
 
-**Totals**: more than 200 public API types across 246 source files documented in 52 source folders (plus the `Extensions`
+**Totals**: more than 200 public API types across 258 source files documented in 53 source folders (plus the `Extensions`
 navigational index), spanning the core SDK (`src/IIIF.Manifest.Serializer.Net/`) and all 3
 extension packages.
 
@@ -518,11 +523,11 @@ they are consumer/demo and test code rather than package API surface.
   auto-opened issue instead of blocking anything.
 - **Publishing** (`.github/workflows/publish-nuget.yml`): triggers on `v*.*.*` tags, or manually via
   `workflow_dispatch` for a `prerelease` channel with an optional version suffix. Builds, runs both
-  test projects, packs all 6 packages (core, 3 extensions, Viewer.Core, and Viewer.Skia), and pushes every `.nupkg` to nuget.org
+  cross-platform test projects, packs all 7 packages (core, 3 extensions, Viewer.Core, Viewer.Skia, and Viewer.Wpf), and pushes every `.nupkg` to nuget.org
   with `--skip-duplicate`. All workflows pin the .NET SDK via `global-json-file: global.json` -
   never hardcode a different SDK version in a workflow.
-- **Package smoke test** (`scripts/smoke-test-packages.ps1`, issue #13): packs all 6 packages,
-  installs them into a throwaway clean console app via `--source` (never a `ProjectReference`),
+- **Package smoke test** (`scripts/smoke-test-packages.ps1`, issue #13): packs all 7 packages,
+  installs them into a throwaway clean console app, and Viewer.Wpf into a WPF app, from the packed files (never a `ProjectReference`),
   and confirms a Manifest with a navPlace extension actually builds/serializes/round-trips through
   the *published artifact* - catching packaging problems CI's `--no-build` steps wouldn't surface
   (e.g. a missing content file, a dependency that doesn't resolve outside the solution's own

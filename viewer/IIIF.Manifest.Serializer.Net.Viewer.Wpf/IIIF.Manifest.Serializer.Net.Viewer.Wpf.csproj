@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <PackageId>IIIF.Manifest.Serializer.Net.Viewer.Wpf</PackageId>
+        <Title>IIIF Manifest Serializer .NET Viewer WPF</Title>
+        <Description>WPF control that shows IIIF manifests: deep zoom, paging, keyboard and mouse input, data binding, and sign-in to restricted images with WebView2.</Description>
+        <PackageTags>iiif;wpf;viewer;manifest;deep-zoom;pan-zoom;skiasharp;webview2</PackageTags>
+        <RootNamespace>IIIF.Manifests.Serializer.Viewer.Wpf</RootNamespace>
+        <!-- SkiaSharp.Views.WPF has no assets for an earlier version of Windows. -->
+        <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+        <UseWPF>true</UseWPF>
+        <!-- Lets the solution build on Linux, where CI and the release run. -->
+        <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="Microsoft.Web.WebView2"/>
+        <PackageReference Include="SkiaSharp.Views.WPF"/>
+        <ProjectReference Include="..\IIIF.Manifest.Serializer.Net.Viewer.Skia\IIIF.Manifest.Serializer.Net.Viewer.Skia.csproj"/>
+    </ItemGroup>
+    <ItemGroup>
+        <InternalsVisibleTo Include="IIIF.Manifest.Serializer.Net.Viewer.Wpf.Tests"/>
+    </ItemGroup>
+</Project>

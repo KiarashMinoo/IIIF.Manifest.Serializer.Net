@@ -2,6 +2,7 @@
     <Folder Name="/examples/">
         <Project Path="examples/IIIF.Manifest.Serializer.Net.Cookbook/IIIF.Manifest.Serializer.Net.Cookbook.csproj" />
         <Project Path="examples/IIIF.Manifest.Serializer.Net.Examples/IIIF.Manifest.Serializer.Net.Examples.csproj" />
+        <Project Path="examples/IIIF.Manifest.Serializer.Net.Viewer.Wpf.Demo/IIIF.Manifest.Serializer.Net.Viewer.Wpf.Demo.csproj" />
     </Folder>
     <Folder Name="/extensions/">
         <Project Path="extensions/IIIF.Manifest.Serializer.Net.Georeference/IIIF.Manifest.Serializer.Net.Georeference.csproj" />
@@ -17,9 +18,11 @@
     <Folder Name="/viewer/">
         <Project Path="viewer/IIIF.Manifest.Serializer.Net.Viewer.Core/IIIF.Manifest.Serializer.Net.Viewer.Core.csproj" />
         <Project Path="viewer/IIIF.Manifest.Serializer.Net.Viewer.Skia/IIIF.Manifest.Serializer.Net.Viewer.Skia.csproj" />
+        <Project Path="viewer/IIIF.Manifest.Serializer.Net.Viewer.Wpf/IIIF.Manifest.Serializer.Net.Viewer.Wpf.csproj" />
     </Folder>
     <Folder Name="/tests/">
         <Project Path="tests/IIIF.Manifest.Serializer.Net.ArchTests/IIIF.Manifest.Serializer.Net.ArchTests.csproj" />
         <Project Path="tests/IIIF.Manifest.Serializer.Net.Tests/IIIF.Manifest.Serializer.Net.Tests.csproj" />
+        <Project Path="tests/IIIF.Manifest.Serializer.Net.Viewer.Wpf.Tests/IIIF.Manifest.Serializer.Net.Viewer.Wpf.Tests.csproj" />
     </Folder>
 </Solution>
