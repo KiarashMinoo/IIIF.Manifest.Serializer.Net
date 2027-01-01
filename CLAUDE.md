@@ -78,7 +78,7 @@ was to reshape it into a **version-aware** SDK:
 - `viewer/IIIF.Manifest.Serializer.Net.Viewer.Maui` - the .NET MAUI control, like the WPF one but with touch input. The solution builds it for
   plain .NET, and on Windows also for Windows; `-p:BuildMobile=true` adds Android, iOS, and macOS, which need workloads and not Linux. Its tests run anywhere.
   `viewer/Shared` holds files that both controls compile. See [`docs/Viewer/Maui/README.md`](docs/Viewer/Maui/README.md).
-- `editor/IIIF.Manifest.Serializer.Net.Editor.Core` - hit testing, selection, and tree view models for an editor, on top of Viewer.Core
+- `editor/IIIF.Manifest.Serializer.Net.Editor.Core` - hit testing, selection, tree view models, and undo/redo for an editor, on top of Viewer.Core
   and without a UI dependency. `publish-nuget.yml` and the smoke test leave it out until issue #43. See
   [`docs/Editor/Core/README.md`](docs/Editor/Core/README.md).
 - `editor/IIIF.Manifest.Serializer.Net.Editor.Maui` - the MAUI editor controls on top of Viewer.Maui and Editor.Core, also unpublished. It is

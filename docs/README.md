@@ -191,7 +191,7 @@ viewer/                               Viewer packages
   IIIF.Manifest.Serializer.Net.Viewer.Maui       .NET MAUI control: touch input, data binding, sign-in page
   Shared                                         Source files that both controls compile
 editor/                               Editor packages, not published yet
-  IIIF.Manifest.Serializer.Net.Editor.Core       UI-independent hit testing, selection, and tree view models
+  IIIF.Manifest.Serializer.Net.Editor.Core       UI-independent hit testing, selection, tree view models, and undo/redo
   IIIF.Manifest.Serializer.Net.Editor.Maui       .NET MAUI controls: canvas and tree with one selection, toolbar
 examples/
   IIIF.Manifest.Serializer.Net.Examples          Small hand-picked feature demos
@@ -476,7 +476,7 @@ subfolders, `Properties/Services` has 4).
 - [Viewer.Skia](Viewer/Skia/README.md) `Types:12` `Files:11` `Diagrams:✓`
 - [Viewer.Wpf](Viewer/Wpf/README.md) `Types:7` `Files:9` `Diagrams:✓`
 - [Viewer.Maui](Viewer/Maui/README.md) `Types:20` `Files:26` `Diagrams:✓`
-- [Editor.Core](Editor/Core/README.md) `Types:7` `Files:8` `Diagrams:✓`
+- [Editor.Core](Editor/Core/README.md) `Types:10` `Files:14` `Diagrams:✓`
 - [Editor.Maui](Editor/Maui/README.md) `Types:7` `Files:8` `Diagrams:✓`
 
 **Totals**: more than 200 public API types across 275 source files documented in 55 source folders (plus the `Extensions`

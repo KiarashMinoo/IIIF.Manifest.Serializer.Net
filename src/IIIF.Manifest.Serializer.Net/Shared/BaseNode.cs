@@ -391,7 +391,7 @@ public class BaseNode<TBaseNode> : BaseItem<TBaseNode> where TBaseNode : BaseNod
         return (TBaseNode)this;
     }
 
-    public TBaseNode SetRequiredStatement(RequiredStatement requiredStatement)
+    public TBaseNode SetRequiredStatement(RequiredStatement? requiredStatement)
     {
         return SetElementValue(a => a.RequiredStatement, requiredStatement);
     }
@@ -497,7 +497,7 @@ public class BaseNode<TBaseNode> : BaseItem<TBaseNode> where TBaseNode : BaseNod
         return (TBaseNode)this;
     }
 
-    public TBaseNode SetRights(Rights rights)
+    public TBaseNode SetRights(Rights? rights)
     {
         return SetElementValue(a => a.Rights, rights);
     }
