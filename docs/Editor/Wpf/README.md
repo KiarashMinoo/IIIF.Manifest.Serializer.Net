@@ -27,7 +27,8 @@ commands above it. They connect the [WPF viewer](../../Viewer/Wpf/README.md) to 
 [Editor.Core](../Core/README.md). Source: `editor/IIIF.Manifest.Serializer.Net.Editor.Wpf`, namespace
 `IIIF.Manifests.Serializer.Editor.Wpf`.
 
-The package isn't published yet.
+[Editor](../README.md) has a complete first example, and
+[Editor.Wpf.Demo](../../../examples/IIIF.Manifest.Serializer.Net.Editor.Wpf.Demo) is a small application that opens, edits, and saves files.
 
 [↑ Back to top](#contents)
 

@@ -79,11 +79,11 @@ was to reshape it into a **version-aware** SDK:
   plain .NET, and on Windows also for Windows; `-p:BuildMobile=true` adds Android, iOS, and macOS, which need workloads and not Linux. Its tests run anywhere.
   `viewer/Shared` holds files that both controls compile. See [`docs/Viewer/Maui/README.md`](docs/Viewer/Maui/README.md).
 - `editor/IIIF.Manifest.Serializer.Net.Editor.Core` - hit testing, selection, tree view models, undo/redo, property inspector, and saving for an editor, on top of Viewer.Core
-  and without a UI dependency. `publish-nuget.yml` and the smoke test leave it out until issue #43. See
+  and without a UI dependency. See [`docs/Editor/README.md`](docs/Editor/README.md) for a first example of all three editor packages, and
   [`docs/Editor/Core/README.md`](docs/Editor/Core/README.md).
-- `editor/IIIF.Manifest.Serializer.Net.Editor.Maui` - the MAUI editor controls on top of Viewer.Maui and Editor.Core, also unpublished. It is
+- `editor/IIIF.Manifest.Serializer.Net.Editor.Maui` - the MAUI editor controls on top of Viewer.Maui and Editor.Core. It is
   plain .NET without platform code. Its tests run anywhere. See [`docs/Editor/Maui/README.md`](docs/Editor/Maui/README.md).
-- `editor/IIIF.Manifest.Serializer.Net.Editor.Wpf` - the WPF editor controls on top of Viewer.Wpf and Editor.Core, also unpublished. Its tests
+- `editor/IIIF.Manifest.Serializer.Net.Editor.Wpf` - the WPF editor controls on top of Viewer.Wpf and Editor.Core. Its tests
   only run on Windows; don't run them together with those of Viewer.Wpf, since both need the focus. `editor/Shared` holds files that
   both editors compile. See [`docs/Editor/Wpf/README.md`](docs/Editor/Wpf/README.md).
 - `IIIF.Manifests.Serializer.Validation` - an opt-in, version-aware validation layer
