@@ -6,7 +6,7 @@ namespace IIIF.Manifests.Serializer.Viewer;
 
 /// <summary>
 ///     Pages through the canvases of a manifest: which canvases are shown together, how they are arranged, and
-///     which one is current. The layout is computed once, so later changes to the manifest aren't picked up. Not
+///     which one is current. The layout is computed once; after changes to the manifest, create a new navigator. Not
 ///     thread-safe: use it from the UI thread.
 /// </summary>
 public sealed class CanvasNavigator

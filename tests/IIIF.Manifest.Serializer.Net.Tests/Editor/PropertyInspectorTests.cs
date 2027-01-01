@@ -303,6 +303,28 @@ public class PropertyInspectorTests
         inspector.Resource.Should().BeNull();
     }
 
+    [Theory]
+    [InlineData("first\nsecond", "first\rsecond")]
+    [InlineData("first\nsecond", "first\r\nsecond")]
+    [InlineData("first\r\nsecond", "first\rsecond")]
+    public void LineBreaks_Should_StayAsTheyAre_WhenATextBoxReplacesThem(string stored, string shown)
+    {
+        var manifest = CreateManifest().AddSummary(new Description(stored)).AddMetadata(new Metadata(stored, "value"));
+        manifest.ClearChanges();
+        using var document = new EditorDocument(manifest);
+        using var inspector = Inspect(document);
+
+        inspector.Summary.Rows[0].Text = shown;
+        inspector.Metadata.Rows[^1].Label = shown;
+        document.HasChanges.Should().BeFalse();
+        document.History.CanUndo.Should().BeFalse();
+
+        inspector.Summary.Rows[0].Text = shown + "\r";
+        manifest.Summary.Single().Value.Should().Be("first\nsecond\n");
+        document.History.Undo();
+        manifest.Summary.Single().Value.Should().Be(stored);
+    }
+
     [Fact]
     public void ControlsThatWriteBack_Should_NotDisturb()
     {

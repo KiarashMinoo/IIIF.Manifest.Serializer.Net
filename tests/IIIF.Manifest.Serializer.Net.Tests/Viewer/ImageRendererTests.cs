@@ -264,6 +264,40 @@ public partial class ImageRendererTests
         bitmap.GetPixel(50, 52).Should().Be(SKColors.Black);
     }
 
+    [Theory]
+    [InlineData(1, "red blue / green yellow")]
+    [InlineData(2, "blue red / yellow green")]
+    [InlineData(3, "yellow green / blue red")]
+    [InlineData(4, "green yellow / red blue")]
+    [InlineData(5, "red green / blue yellow")]
+    [InlineData(6, "green red / yellow blue")]
+    [InlineData(7, "yellow blue / green red")]
+    [InlineData(8, "blue yellow / red green")]
+    public async Task Render_Should_TurnPhotos_AsTheirExifDataSays(byte orientation, string expected)
+    {
+        var (width, height) = orientation < 5 ? (80, 40) : (40, 80);
+        using var renderer = new ImageRenderer(new PhotoProvider(orientation));
+        renderer.SetImages([new PlacedImage(ImageTileSource.FromImageFile("https://example.org/photo.jpg", new PixelSize(width, height)), new ContentRegion(0, 0, width, height))]);
+
+        using var bitmap = await RenderCompletely(renderer, new Viewport(0, 0, 1, width, height));
+
+        var (x, y) = (width / 4, height / 4);
+        $"{GetName(x, y)} {GetName(3 * x, y)} / {GetName(x, 3 * y)} {GetName(3 * x, 3 * y)}".Should().Be(expected);
+
+        string GetName(int column, int row)
+        {
+            var color = bitmap.GetPixel(column, row);
+            return (color.Red > 128, color.Green > 128, color.Blue > 128) switch
+            {
+                (true, false, false) => "red",
+                (false, true, false) => "green",
+                (false, false, true) => "blue",
+                (true, true, false) => "yellow",
+                _ => color.ToString()
+            };
+        }
+    }
+
     [Fact]
     public async Task Render_Should_DrawNothing_WhenTheViewportIsEmpty()
     {
@@ -398,6 +432,28 @@ public partial class ImageRendererTests
 
         [GeneratedRegex(@"/(full|(?<x>\d+),(?<y>\d+),\d+,\d+)/(?<w>\d+),(?<h>\d+)/0/default\.jpg$")]
         private static partial Regex RequestPattern();
+    }
+
+    /// <summary>Returns a JPEG file of 80 x 40 pixels with four colors and an Exif orientation.</summary>
+    private sealed class PhotoProvider(byte orientation) : IImageDataProvider
+    {
+        public Task<byte[]> GetImageDataAsync(string url, CancellationToken cancellationToken = default)
+        {
+            using var bitmap = new SKBitmap(80, 40);
+            bitmap.Erase(SKColors.Red);
+            bitmap.Erase(SKColors.Blue, new SKRectI(40, 0, 80, 20));
+            bitmap.Erase(SKColors.Lime, new SKRectI(0, 20, 40, 40));
+            bitmap.Erase(SKColors.Yellow, new SKRectI(40, 20, 80, 40));
+            using var data = bitmap.Encode(SKEncodedImageFormat.Jpeg, 100);
+            var jpeg = data.ToArray();
+
+            byte[] exif =
+            [
+                0xFF, 0xE1, 0, 34, (byte)'E', (byte)'x', (byte)'i', (byte)'f', 0, 0, (byte)'M', (byte)'M', 0, 42, 0, 0, 0, 8,
+                0, 1, 0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, orientation, 0, 0, 0, 0, 0, 0
+            ];
+            return Task.FromResult<byte[]>([.. jpeg[..2], .. exif, .. jpeg[2..]]);
+        }
     }
 
     private sealed class StubHandler : HttpMessageHandler

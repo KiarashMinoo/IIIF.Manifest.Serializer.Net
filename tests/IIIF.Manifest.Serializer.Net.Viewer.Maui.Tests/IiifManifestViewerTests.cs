@@ -4,6 +4,9 @@ using System.Linq;
 using System.Net.Http;
 using System.Threading.Tasks;
 using AwesomeAssertions;
+using IIIF.Manifests.Serializer.Nodes.Contents.Annotation;
+using IIIF.Manifests.Serializer.Nodes.Contents.Image.Resource;
+using IIIF.Manifests.Serializer.Properties;
 using IIIF.Manifests.Serializer.Viewer.Tests;
 using Microsoft.Maui;
 using Microsoft.Maui.Controls;
@@ -237,6 +240,101 @@ public class IiifManifestViewerTests
 
             viewer.FitToView();
             viewer.Viewport.VisibleRegion.Height.Should().BeGreaterThanOrEqualTo(1000);
+        });
+    }
+
+    [Fact]
+    public Task Refresh_Should_KeepThePageAndTheZoom_WhenOtherCanvasesChange()
+    {
+        return UiThread.RunAsync(async () =>
+        {
+            var manifest = FakeImages.CreateManifest(3);
+            var added = (Canvas)FakeImages.CreateManifest(4).Items.Last();
+            using var screen = await Screen.ShowAsync(CreateViewer(manifest));
+            var viewer = screen.Viewer;
+            viewer.CurrentIndex = 1;
+            viewer.ZoomBy(3);
+            await screen.WaitUntilIdleAsync();
+            var viewport = viewer.Viewport;
+            var requests = _images.InfoRequests.Count;
+
+            manifest.InsertItem(0, added);
+            viewer.Refresh();
+            screen.Paint();
+
+            (viewer.CurrentIndex, viewer.CanvasCount).Should().Be((2, 4));
+            viewer.Viewport.Should().Be(viewport);
+            screen.GetColor(0.5, 0.5).Should().Be(SKColors.Lime, "the image doesn't disappear while it is loaded again");
+            await screen.WaitUntilIdleAsync();
+            _images.InfoRequests.Skip(requests).Should().NotContain("https://example.org/1/info.json");
+
+            viewer.GoToPrevious();
+            viewer.GoToPrevious();
+            await screen.WaitUntilIdleAsync();
+            screen.GetColor(0.5, 0.5).Should().Be(SKColors.Yellow);
+        });
+    }
+
+    [Fact]
+    public Task Refresh_Should_GoToTheNextPage_WhenTheCurrentOneIsRemoved()
+    {
+        return UiThread.RunAsync(async () =>
+        {
+            var manifest = FakeImages.CreateManifest(3);
+            using var screen = await Screen.ShowAsync(CreateViewer(manifest));
+            var viewer = screen.Viewer;
+            viewer.CurrentIndex = 1;
+
+            manifest.RemoveItem(manifest.Items.ElementAt(1));
+            viewer.Refresh();
+            await screen.WaitUntilIdleAsync();
+            viewer.CurrentIndex.Should().Be(1);
+            screen.GetColor(0.5, 0.5).Should().Be(SKColors.Blue);
+
+            manifest.RemoveItem(manifest.Items.Last());
+            viewer.Refresh();
+            viewer.CurrentIndex.Should().Be(0);
+
+            var last = manifest.Items.Single();
+            manifest.RemoveItem(last);
+            viewer.Refresh();
+            screen.Paint();
+            (viewer.CurrentIndex, viewer.CurrentCanvas).Should().Be((-1, null));
+
+            manifest.AddItem(last);
+            viewer.Refresh();
+            await screen.WaitUntilIdleAsync();
+            viewer.CurrentIndex.Should().Be(0);
+            screen.GetColor(0.5, 0.5).Should().Be(SKColors.Red);
+        });
+    }
+
+    [Fact]
+    public Task Refresh_Should_ShowImagesThatAreAddedToTheCanvas_AndOtherwiseLoadNothing()
+    {
+        return UiThread.RunAsync(async () =>
+        {
+            var manifest = FakeImages.CreateManifest(1);
+            var canvas = (Canvas)manifest.Items.Single();
+            _images.Broken["https://example.org/0"] = true;
+            using var screen = await Screen.ShowAsync(CreateViewer(manifest));
+            var viewer = screen.Viewer;
+            var requests = _images.InfoRequests.Count;
+
+            canvas.SetLabel([new Label("new")]);
+            viewer.Refresh();
+            await screen.WaitUntilIdleAsync();
+            _images.InfoRequests.Should().HaveCount(requests, "a failed image isn't tried again with every letter that is typed");
+            viewer.LoadError.Should().NotBeNull();
+
+            _images.Broken.Clear();
+            viewer.LocalImages["https://example.org/local.png"] = FakeImages.Encode(SKColors.Blue);
+            canvas.AddAnnotation(new Annotation("local", new ImageResource("https://example.org/local.png", ImageFormat.Png), canvas.Id + "#xywh=0,0,500,1000"));
+            viewer.Refresh();
+            await screen.WaitUntilIdleAsync();
+
+            screen.GetColor(0.4, 0.5).Should().Be(SKColors.Blue);
+            screen.GetColor(0.6, 0.5).Should().Be(SKColors.Red);
         });
     }
 

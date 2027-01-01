@@ -1,5 +1,6 @@
 using System.Collections.Specialized;
 using System.ComponentModel;
+using IIIF.Manifests.Serializer.Shared;
 using IIIF.Manifests.Serializer.Viewer;
 
 namespace IIIF.Manifests.Serializer.Editor.Maui;
@@ -32,7 +33,13 @@ internal sealed class TreeRow : INotifyPropertyChanged, IDisposable
 
     public string Arrow => Node.IsExpanded ? "▾" : "▸";
 
-    public string Text => LabelText.Get(Node.Label) is { Length: > 0 } label ? label : Shorten(Node.Item.Id);
+    public string Text => GetText(Node.Label, Node.Item);
+
+    /// <summary>Returns the label of a resource, or something short if it has none.</summary>
+    public static string GetText(IReadOnlyCollection<Properties.Label> labels, IBaseItem item)
+    {
+        return LabelText.Get(labels) is { Length: > 0 } label ? label : Shorten(item.Id);
+    }
 
     public void SetDepth(int depth)
     {

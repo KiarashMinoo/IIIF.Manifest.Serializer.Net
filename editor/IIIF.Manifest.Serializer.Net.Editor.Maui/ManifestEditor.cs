@@ -1,3 +1,5 @@
+using System.ComponentModel;
+using System.Windows.Input;
 using IIIF.Manifests.Serializer.Shared;
 using IIIF.Manifests.Serializer.Viewer;
 using IIIF.Manifests.Serializer.Viewer.Maui;
@@ -6,13 +8,13 @@ using Manifest = IIIF.Manifests.Serializer.Nodes.Manifest;
 namespace IIIF.Manifests.Serializer.Editor.Maui;
 
 /// <summary>
-///     Shows a manifest for editing: its images, the tree of its resources, and an <see cref="Inspector" /> that the
-///     application provides, with one selection for all of them. They are side by side in wide windows, and tabs in narrow
-///     ones, such as on phones. Put it into an <see cref="EditorToolbar" /> to have the commands around it.
+///     Shows a manifest for editing: its images, the tree of its resources, and the properties of what is selected. They are
+///     side by side in wide windows, and tabs in narrow ones, such as on phones. Put it into an <see cref="EditorToolbar" /> to
+///     have the commands around it.
 /// </summary>
 /// <remarks>
-///     Call <see cref="AppBuilderExtensions.UseIiifViewer" /> in <c>MauiProgram</c>. The editor listens to the manifest. Set
-///     <see cref="Manifest" /> to null when a manifest is used for longer than its editor.
+///     Call <see cref="AppBuilderExtensions.UseIiifViewer" /> in <c>MauiProgram</c>. The editor listens to the document. Set
+///     <see cref="Document" /> to null when a document is used for longer than its editor.
 /// </remarks>
 public sealed class ManifestEditor : ContentView
 {
@@ -27,9 +29,24 @@ public sealed class ManifestEditor : ContentView
     private const double ToolbarHeight = 88;
     private const double SaveWidth = 104;
 
-    /// <summary>Identifies <see cref="Manifest" />.</summary>
-    public static readonly BindableProperty ManifestProperty = BindableProperty.Create(
-        nameof(Manifest), typeof(Manifest), typeof(ManifestEditor), propertyChanged: (b, _, _) => ((ManifestEditor)b).OnManifestChanged());
+    private static readonly Lazy<IImageInfoProvider> DefaultInfoProvider = new(() =>
+    {
+        var client = new HttpClient();
+        // Some servers refuse requests that don't name a client.
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("IIIF.Manifest.Serializer.Net.Editor.Maui");
+        return new HttpImageInfoProvider(client);
+    });
+
+    private static readonly BindablePropertyKey PropertiesPropertyKey = BindableProperty.CreateReadOnly(
+        nameof(Properties), typeof(PropertyInspector), typeof(ManifestEditor), null);
+
+    /// <summary>Identifies <see cref="Document" />.</summary>
+    public static readonly BindableProperty DocumentProperty = BindableProperty.Create(
+        nameof(Document), typeof(EditorDocument), typeof(ManifestEditor), validateValue: (_, value) => value is null or EditorDocument { Resource: Nodes.Manifest },
+        propertyChanged: (b, old, value) => ((ManifestEditor)b).OnDocumentChanged((EditorDocument?)old, (EditorDocument?)value));
+
+    /// <summary>Identifies <see cref="Properties" />.</summary>
+    public static readonly BindableProperty PropertiesProperty = PropertiesPropertyKey.BindableProperty;
 
     /// <summary>Identifies <see cref="Inspector" />.</summary>
     public static readonly BindableProperty InspectorProperty = BindableProperty.Create(
@@ -38,23 +55,37 @@ public sealed class ManifestEditor : ContentView
     /// <summary>Identifies <see cref="Texts" />.</summary>
     public static readonly BindableProperty TextsProperty = BindableProperty.Create(
         nameof(Texts), typeof(ManifestEditorTexts), typeof(ManifestEditor), new ManifestEditorTexts(), validateValue: (_, value) => value is not null,
-        propertyChanged: (b, _, _) => ((ManifestEditor)b).UpdateLayout());
+        propertyChanged: (b, _, _) => ((ManifestEditor)b).OnTextsChanged());
 
     private readonly Grid _layout = new();
     private readonly ScrollView _tabs;
     private readonly ContentView _inspectorHost = new();
     private readonly Button[] _tabButtons;
+    private readonly Command _addImageCommand;
+    private readonly Command _validateCommand;
+    private readonly Command _exportCommand;
     private double _width;
     private ContentPoint? _lastPoint;
+    private bool _isRefreshQueued;
+    private bool _isAddingImage;
 
-    /// <summary>Creates an editor without a manifest.</summary>
+    /// <summary>Creates an editor without a document.</summary>
     public ManifestEditor()
     {
+        _addImageCommand = new Command(async () => await AddImageAsync(), () => Document is not null && !_isAddingImage);
+        _validateCommand = new Command(ShowIssues, () => Document is not null);
+        _exportCommand = new Command(async () => await ExportAsync(), () => Document is not null);
+        Dialogs = new EditorDialogs(this);
+
         Viewer = new IiifManifestViewer();
         Viewer.ContentTapped += OnContentTapped;
         Tree = new TreeList();
         Tree.NodeSelected += OnNodeSelected;
         Selection.Changed += (_, _) => UpdateHighlights();
+
+        Issues = new IssueList { GetName = GetName };
+        Issues.IssueSelected += OnIssueSelected;
+        Issues.Closed += (_, _) => ShowInspector();
 
         _tabButtons = [CreateTab(Tab.Canvas), CreateTab(Tab.Structure), CreateTab(Tab.Inspector)];
         var row = new HorizontalStackLayout { HeightRequest = 40 };
@@ -70,7 +101,7 @@ public sealed class ManifestEditor : ContentView
         _layout.Add(_inspectorHost);
         _layout.Add(_tabs);
         Content = _layout;
-        UpdateLayout();
+        Inspector = new PropertyPanel();
     }
 
     internal enum Tab
@@ -80,14 +111,23 @@ public sealed class ManifestEditor : ContentView
         Inspector
     }
 
-    /// <summary>The manifest to edit.</summary>
-    public Manifest? Manifest
+    /// <summary>
+    ///     The manifest to edit, with its history. The documents of collections are ignored. The editor doesn't dispose it, and
+    ///     tells the user when <see cref="EditorDocument.SaveCommand" /> fails.
+    /// </summary>
+    public EditorDocument? Document
     {
-        get => (Manifest?)GetValue(ManifestProperty);
-        set => SetValue(ManifestProperty, value);
+        get => (EditorDocument?)GetValue(DocumentProperty);
+        set => SetValue(DocumentProperty, value);
     }
 
-    /// <summary>A view for the properties of the selected resource. Bind it to <see cref="Selection" />.</summary>
+    /// <summary>The properties of the selected resource, for an <see cref="Inspector" /> of your own; null without a document.</summary>
+    public PropertyInspector? Properties => (PropertyInspector?)GetValue(PropertiesProperty);
+
+    /// <summary>
+    ///     The view for the properties of the selected resource: by default, a <see cref="PropertyPanel" />. Bind another one to
+    ///     <see cref="Properties" />. Without one, its column isn't there.
+    /// </summary>
     public View? Inspector
     {
         get => (View?)GetValue(InspectorProperty);
@@ -101,6 +141,24 @@ public sealed class ManifestEditor : ContentView
         set => SetValue(TextsProperty, value);
     }
 
+    /// <summary>
+    ///     Puts a picked image file where viewers can load it, and returns its address. Without this, the editor asks the user
+    ///     where the file will be published. Until the document is closed, it shows the picked file instead of downloading it.
+    /// </summary>
+    public Func<ImageFile, CancellationToken, Task<string>>? ImageUploader { get; set; }
+
+    /// <summary>Fetches the <c>info.json</c> of image services that are added; by default over HTTP, without signing in.</summary>
+    public IImageInfoProvider? ImageInfoProvider { get; set; }
+
+    /// <summary>Asks for an image, and adds a canvas with it after the selected one, or else at the end.</summary>
+    public ICommand AddImageCommand => _addImageCommand;
+
+    /// <summary>Shows what the validator says about the document, in the place of <see cref="Inspector" />.</summary>
+    public ICommand ValidateCommand => _validateCommand;
+
+    /// <summary>Lets the user save or send the document as a file. It doesn't count as saved.</summary>
+    public ICommand ExportCommand => _exportCommand;
+
     /// <summary>The selected resources.</summary>
     public SelectionModel Selection { get; } = new();
 
@@ -109,7 +167,15 @@ public sealed class ManifestEditor : ContentView
 
     internal TreeList Tree { get; }
 
+    internal IssueList Issues { get; }
+
+    internal EditorDialogs Dialogs { get; set; }
+
+    internal bool IsShowingIssues { get; private set; }
+
     internal Tab CurrentTab { get; private set; }
+
+    private Manifest? Manifest => (Manifest?)Document?.Resource;
 
     internal IReadOnlyList<Button> TabButtons => _tabButtons;
 
@@ -127,20 +193,208 @@ public sealed class ManifestEditor : ContentView
         return width < EditorToolbar.WideFrom ? 1 : width < ThreeColumnsFrom ? 2 : 3;
     }
 
-    private void OnManifestChanged()
+    private void OnDocumentChanged(EditorDocument? old, EditorDocument? value)
     {
+        if (old is not null)
+        {
+            ((INotifyPropertyChanged)old.Resource).PropertyChanged -= OnResourceChanged;
+            old.PropertyChanged -= OnDocumentPropertyChanged;
+            old.SaveFailed -= OnSaveFailed;
+        }
+
+        Properties?.Dispose();
         (Tree.Tree as IDisposable)?.Dispose();
         Selection.Clear();
         _lastPoint = null;
+        Viewer.LocalImages.Clear();
+
         Tree.Tree = Manifest is null ? null : new StructureTree(Manifest, Selection);
         Viewer.Manifest = Manifest;
+        SetValue(PropertiesPropertyKey, value is null ? null : new PropertyInspector(value, Selection));
+        if (Inspector is PropertyPanel panel) panel.Inspector = Properties;
+        if (value is not null)
+        {
+            ((INotifyPropertyChanged)value.Resource).PropertyChanged += OnResourceChanged;
+            value.PropertyChanged += OnDocumentPropertyChanged;
+            value.SaveFailed += OnSaveFailed;
+        }
+
+        Issues.Update(value?.Issues ?? [], Texts);
+        if (value is null) ShowInspector();
+        _addImageCommand.ChangeCanExecute();
+        _validateCommand.ChangeCanExecute();
+        _exportCommand.ChangeCanExecute();
     }
 
     private void OnInspectorChanged(View? value)
     {
-        _inspectorHost.Content = value;
-        if (value is null && CurrentTab == Tab.Inspector) CurrentTab = Tab.Canvas;
+        if (value is PropertyPanel panel) panel.Inspector = Properties;
+        UpdatePane();
+    }
+
+    private void OnTextsChanged()
+    {
+        // The initial values of the properties are set before the constructor runs.
+        if (_tabButtons is null) return;
+
+        Issues.Update(Document?.Issues ?? [], Texts);
         UpdateLayout();
+    }
+
+    // ---- Changes of the document
+
+    // One step can raise many events, and what is in between isn't meant to be seen.
+    private void OnResourceChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (_isRefreshQueued) return;
+
+        _isRefreshQueued = true;
+        Dispatcher.Dispatch(() =>
+        {
+            _isRefreshQueued = false;
+            RefreshViewer();
+        });
+    }
+
+    private void RefreshViewer()
+    {
+        Viewer.Refresh();
+        UpdateHighlights();
+    }
+
+    private void OnDocumentPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(EditorDocument.Issues)) Issues.Update(Document!.Issues, Texts);
+    }
+
+    private async void OnSaveFailed(object? sender, SaveFailedEventArgs e)
+    {
+        await Dialogs.ShowErrorAsync(Texts.SaveFailed, e.Exception.Message, Texts.Close);
+    }
+
+    // ---- Commands
+
+    private async Task AddImageAsync()
+    {
+        if (_isAddingImage || Document is not { } document) return;
+
+        _isAddingImage = true;
+        _addImageCommand.ChangeCanExecute();
+        try
+        {
+            var choice = await Dialogs.ChooseAsync(Texts.AddImage, Texts.Cancel, [Texts.FromPhotos, Texts.FromFile, Texts.FromService]);
+            if (choice == Texts.FromPhotos) await AddFileAsync(document, await Dialogs.PickPhotoAsync());
+            else if (choice == Texts.FromFile) await AddFileAsync(document, await Dialogs.PickFileAsync());
+            else if (choice == Texts.FromService) await AddServiceAsync(document);
+        }
+        catch (OperationCanceledException)
+        {
+            // Nothing was added, as the user wanted.
+        }
+        catch (Exception exception)
+        {
+            // E.g. the user doesn't allow access to the photos, or the file has another format.
+            await Dialogs.ShowErrorAsync(Texts.AddImageFailed, exception.Message, Texts.Close);
+        }
+        finally
+        {
+            _isAddingImage = false;
+            _addImageCommand.ChangeCanExecute();
+        }
+    }
+
+    private async Task AddFileAsync(EditorDocument document, ImageFile? file)
+    {
+        if (file is null) return;
+
+        // Before the upload, so that nothing is uploaded in vain.
+        using var stream = new MemoryStream(file.Data);
+        _ = NewImage.FromFile(stream, file.Name);
+
+        var url = ImageUploader is { } upload ? await upload(file, CancellationToken.None) : await AskForUrlAsync(Texts.FileUrl);
+        if (url is null || Document != document) return;
+
+        var image = NewImage.FromFile(stream, url);
+        Viewer.LocalImages[image.Url] = file.Data;
+        AddCanvas(document, image, System.IO.Path.GetFileNameWithoutExtension(file.Name));
+    }
+
+    private async Task AddServiceAsync(EditorDocument document)
+    {
+        if (await AskForUrlAsync(Texts.ServiceUrl) is not { } url) return;
+
+        var image = await new ImageProbe(ImageInfoProvider ?? DefaultInfoProvider.Value).ProbeAsync(url);
+        if (Document == document) AddCanvas(document, image, Uri.UnescapeDataString(image.ServiceId!.Split('/')[^1]));
+    }
+
+    private async Task<string?> AskForUrlAsync(string message)
+    {
+        var text = await Dialogs.AskForUrlAsync(Texts.AddImage, message, Texts.Accept, Texts.Cancel);
+        if (text is null) return null;
+
+        return Uri.TryCreate(text.Trim(), UriKind.Absolute, out var url) && (url.Scheme == Uri.UriSchemeHttps || url.Scheme == Uri.UriSchemeHttp)
+            ? url.AbsoluteUri
+            : throw new ArgumentException(Texts.InvalidUrl);
+    }
+
+    private void AddCanvas(EditorDocument document, NewImage image, string label)
+    {
+        var manifest = (Manifest)document.Resource;
+        var node = Selection.Current is { } current ? Tree.Tree!.Find(current) : null;
+        while (node is not null && node.Item is not Nodes.Canvas) node = node.Parent;
+        var index = node is null ? -1 : manifest.Items.ToList().IndexOf(node.Item);
+
+        var canvas = image.CreateCanvas(manifest, new Serializer.Properties.Label(label));
+        document.History.Execute(EditCommands.Insert(manifest, canvas, index < 0 ? null : index + 1));
+        RefreshViewer();
+        Open(canvas);
+        Show(Tab.Canvas);
+    }
+
+    private async Task ExportAsync()
+    {
+        if (Document is not { } document) return;
+
+        try
+        {
+            await Dialogs.ShareAsync(Texts.Export, "manifest.json", document.Serialize());
+        }
+        catch (Exception exception)
+        {
+            await Dialogs.ShowErrorAsync(Texts.ExportFailed, exception.Message, Texts.Close);
+        }
+    }
+
+    private void ShowIssues()
+    {
+        IsShowingIssues = true;
+        UpdatePane();
+        Show(Tab.Inspector);
+    }
+
+    private void ShowInspector()
+    {
+        IsShowingIssues = false;
+        UpdatePane();
+    }
+
+    private void UpdatePane()
+    {
+        _inspectorHost.Content = IsShowingIssues ? Issues : Inspector;
+        if (_inspectorHost.Content is null && CurrentTab == Tab.Inspector) CurrentTab = Tab.Canvas;
+        UpdateLayout();
+    }
+
+    private void OnIssueSelected(object? sender, ValidationIssue issue)
+    {
+        Open(issue.Resource);
+        // Without an inspector, there is nothing to go back to.
+        if (Inspector is not null) ShowInspector();
+    }
+
+    private string GetName(IBaseItem item)
+    {
+        return Tree.Tree?.Find(item) is { } node ? TreeRow.GetText(node.Label, item) : item.Id;
     }
 
     // ---- Selection
@@ -179,11 +433,27 @@ public sealed class ManifestEditor : ContentView
     {
         _lastPoint = null;
         Selection.Select(node.Item);
-        if (node.Target is not { } target || !Viewer.GoTo(target)) return;
+        if (GoTo(node)) Show(Tab.Canvas);
+    }
+
+    /// <summary>Selects a resource and shows it in the tree and on the canvas.</summary>
+    private void Open(IBaseItem item)
+    {
+        _lastPoint = null;
+        Selection.Select(item);
+        if (Tree.Tree?.Find(item) is not { } node) return;
+
+        Tree.Reveal(node);
+        GoTo(node);
+    }
+
+    private bool GoTo(ResourceNode node)
+    {
+        if (node.Target is not { } target || !Viewer.GoTo(target)) return false;
 
         // Otherwise the view stays zoomed in on what was opened before.
         if (target.Region is null) Viewer.FitToView();
-        Show(Tab.Canvas);
+        return true;
     }
 
     private void UpdateHighlights()
@@ -216,7 +486,7 @@ public sealed class ManifestEditor : ContentView
         if (_tabButtons is null) return;
 
         var columns = GetColumns(_width);
-        var hasInspector = Inspector is not null;
+        var hasInspector = _inspectorHost.Content is not null;
         _layout.RowDefinitions = [new RowDefinition(columns == 1 ? GridLength.Auto : GridLength.Star), new RowDefinition(columns == 2 && !hasInspector ? new GridLength(0) : GridLength.Star)];
         _layout.ColumnDefinitions = columns switch
         {

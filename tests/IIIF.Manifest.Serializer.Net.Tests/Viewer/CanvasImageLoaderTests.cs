@@ -65,6 +65,22 @@ public class CanvasImageLoaderTests
     }
 
     [Fact]
+    public async Task LoadAsync_Should_NoticeChangesOfTheCanvas_AndKeepTheOtherImages()
+    {
+        var provider = new FakeInfoProvider();
+        var loader = new CanvasImageLoader(new TileSourceResolver(provider));
+        var canvases = CreateNavigator((ImageWithService("a"), "c0")).CurrentView!.Canvases;
+        var first = await loader.LoadAsync(canvases);
+
+        canvases[0].Canvas.AddAnnotation(new Annotation("b", Image("b"), "c0#xywh=10,20,30,40"));
+        var second = await loader.LoadAsync(canvases);
+
+        second.Images.Select(x => x.Source.Id).Should().Equal("https://example.org/a", "https://example.org/b.jpg");
+        second.Images[0].Source.Should().BeSameAs(first.Images[0].Source, "the renderer's cache depends on it");
+        provider.Urls.Should().ContainSingle();
+    }
+
+    [Fact]
     public async Task LoadAsync_Should_ReportFailuresAndRetryThem()
     {
         var provider = new FakeInfoProvider { Failure = new HttpRequestException("offline") };
