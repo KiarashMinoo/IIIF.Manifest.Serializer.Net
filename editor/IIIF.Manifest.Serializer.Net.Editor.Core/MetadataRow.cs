@@ -30,7 +30,7 @@ public sealed class MetadataRow : INotifyPropertyChanged
         get => _label;
         set
         {
-            value ??= "";
+            value = TextRow.KeepLineBreaks(_label, value);
             if (_list is null || Values.IsUpdating || _label == value) return;
 
             _label = value;

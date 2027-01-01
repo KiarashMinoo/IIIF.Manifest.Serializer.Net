@@ -94,7 +94,9 @@ The control takes all touches, so it can't be scrolled as part of a `ScrollView`
 - Values that don't exist in the manifest are ignored.
 - A position that is set before the manifest is where the manifest opens. Replacing one manifest with another
   always starts where the new one wants to.
-- Changes inside a manifest that is already shown aren't picked up. Assign another `Manifest` instance.
+- After changing a manifest that is already shown, call `Refresh()`. It keeps the current canvas, the zoom, and the images that are
+  still the same. If the current canvas is gone, the viewer shows the one at its place.
+- `LocalImages` holds image files by URL that the viewer shows instead of downloading them, e.g. before they are published.
 - To open an entry of the table of contents, call `GoTo(entry.Target)`. This also zooms to the part of the canvas that
   the entry refers to.
 - `Highlights` outlines canvases or parts of them, e.g. a selection, in the `HighlightColor`.
@@ -143,7 +145,7 @@ from its `CreateHandler`, and pass the parts to the constructor of `ViewerConnec
 | Type | Kind | Summary | Key Members |
 | --- | --- | --- | --- |
 | `AppBuilderExtensions` | static class | Registers the control. | `UseIiifViewer` |
-| `IiifManifestViewer` | control | Shows a manifest. | `Manifest`, `CurrentIndex`, `CurrentCanvas`, `CanvasCount`, `LayoutMode`, `Connection`, `ShowMessages`, `Texts`, `RestrictedImages`, `LoadError`, `NextCommand`, `PreviousCommand`, `ZoomInCommand`, `ZoomOutCommand`, `GoToNext`, `GoToPrevious`, `GoTo`, `ZoomBy`, `FitToView`, `Retry`, `Highlights`, `HighlightColor`, `MessageMargin`, `ContentTapped` |
+| `IiifManifestViewer` | control | Shows a manifest. | `Manifest`, `CurrentIndex`, `CurrentCanvas`, `CanvasCount`, `LayoutMode`, `Connection`, `ShowMessages`, `Texts`, `RestrictedImages`, `LoadError`, `NextCommand`, `PreviousCommand`, `ZoomInCommand`, `ZoomOutCommand`, `GoToNext`, `GoToPrevious`, `GoTo`, `ZoomBy`, `FitToView`, `Retry`, `Refresh`, `LocalImages`, `Highlights`, `HighlightColor`, `MessageMargin`, `ContentTapped` |
 | `ContentTappedEventArgs` | class | A tap or click on the canvases. | `View`, `Point`, `Scale`, `Handled` |
 | `ViewerConnection` | class | How images are loaded, and whether users can sign in. | `CreateWithSignIn`, `FromHttpClient`, `ImageLoader`, `DataProvider`, `Authenticator`, `AuthenticationHost`, `Dispose` |
 | `ViewerTexts` | record | The control's own texts. | `SignIn`, `SignInFailed`, `Restricted`, `LoadFailed`, `Retry` |

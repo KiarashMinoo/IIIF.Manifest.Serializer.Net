@@ -22,11 +22,14 @@ public sealed class TextRow : INotifyPropertyChanged
     /// <inheritdoc />
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    /// <summary>The text.</summary>
+    /// <summary>
+    ///     The text. Lines that are typed end with <c>\n</c>. Text boxes that replace the line breaks with their own ones
+    ///     don't change anything.
+    /// </summary>
     public string Text
     {
         get => _text;
-        set => Change(value ?? "", _language);
+        set => Change(KeepLineBreaks(_text, value), _language);
     }
 
     /// <summary>The language, such as <c>en</c>; null if unknown or none.</summary>
@@ -57,6 +60,21 @@ public sealed class TextRow : INotifyPropertyChanged
     internal static string? Normalize(string? language)
     {
         return string.IsNullOrWhiteSpace(language) || language == "none" ? null : language;
+    }
+
+    /// <summary>
+    ///     Returns the typed text, or the old one if only its line breaks differ: text boxes of Windows turn <c>\n</c> into
+    ///     <c>\r</c> or <c>\r\n</c> as soon as they show it.
+    /// </summary>
+    internal static string KeepLineBreaks(string old, string? typed)
+    {
+        typed = UseLineFeeds(typed ?? "");
+        return typed == UseLineFeeds(old) ? old : typed;
+    }
+
+    private static string UseLineFeeds(string text)
+    {
+        return text.Replace("\r\n", "\n").Replace('\r', '\n');
     }
 
     private void Change(string text, string? language)

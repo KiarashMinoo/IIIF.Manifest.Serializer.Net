@@ -192,7 +192,7 @@ viewer/                               Viewer packages
   Shared                                         Source files that both controls compile
 editor/                               Editor packages, not published yet
   IIIF.Manifest.Serializer.Net.Editor.Core       UI-independent hit testing, selection, trees, undo/redo, property inspector, and saving
-  IIIF.Manifest.Serializer.Net.Editor.Maui       .NET MAUI controls: canvas and tree with one selection, toolbar
+  IIIF.Manifest.Serializer.Net.Editor.Maui       .NET MAUI controls: canvas, tree, and properties with one selection, toolbar
 examples/
   IIIF.Manifest.Serializer.Net.Examples          Small hand-picked feature demos
   IIIF.Manifest.Serializer.Net.Cookbook          Every github.com/IIIF/cookbook-recipes recipe, runnable
@@ -476,9 +476,9 @@ subfolders, `Properties/Services` has 4).
 - [Viewer.Core](Viewer/Core/README.md) `Types:55` `Files:54` `Diagrams:✓`
 - [Viewer.Skia](Viewer/Skia/README.md) `Types:12` `Files:11` `Diagrams:✓`
 - [Viewer.Wpf](Viewer/Wpf/README.md) `Types:7` `Files:9` `Diagrams:✓`
-- [Viewer.Maui](Viewer/Maui/README.md) `Types:20` `Files:26` `Diagrams:✓`
+- [Viewer.Maui](Viewer/Maui/README.md) `Types:21` `Files:27` `Diagrams:✓`
 - [Editor.Core](Editor/Core/README.md) `Types:21` `Files:27` `Diagrams:✓`
-- [Editor.Maui](Editor/Maui/README.md) `Types:7` `Files:8` `Diagrams:✓`
+- [Editor.Maui](Editor/Maui/README.md) `Types:13` `Files:14` `Diagrams:✓`
 
 **Totals**: more than 200 public API types across 275 source files documented in 55 source folders (plus the `Extensions`
 navigational index), spanning the core SDK (`src/IIIF.Manifest.Serializer.Net/`) and all 3

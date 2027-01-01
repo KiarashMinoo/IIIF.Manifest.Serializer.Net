@@ -149,26 +149,15 @@ public sealed class PropertyPanel : ContentView
 
     private Grid CreateText(TextList? list, string placeholder, string description, bool isMultiline)
     {
-        View text;
-        if (isMultiline)
-        {
-            var editor = new Microsoft.Maui.Controls.Editor { AutoSize = EditorAutoSizeOption.TextChanges, MinimumHeightRequest = 72, MaximumHeightRequest = 240, Placeholder = placeholder };
-            editor.SetBinding(Microsoft.Maui.Controls.Editor.TextProperty, static (TextRow x) => x.Text, BindingMode.TwoWay);
-            Theme.SetText(editor);
-            text = Prepare(editor, description);
-        }
-        else
-        {
-            var entry = CreateEntry(placeholder, description);
-            entry.SetBinding(Entry.TextProperty, static (TextRow x) => x.Text, BindingMode.TwoWay);
-            text = entry;
-        }
+        var text = CreateEditor(placeholder, description);
+        if (isMultiline) text.MinimumHeightRequest = 72;
+        text.SetBinding(Microsoft.Maui.Controls.Editor.TextProperty, static (TextRow x) => x.Text, BindingMode.TwoWay);
 
         var language = CreateEntry(Texts.Language, Texts.Language, Keyboard.Plain);
         language.VerticalOptions = LayoutOptions.Start;
         language.SetBinding(Entry.TextProperty, static (TextRow x) => x.Language, BindingMode.TwoWay);
 
-        var row = new Grid { ColumnSpacing = 4, ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(56), new ColumnDefinition(GridLength.Auto)] };
+        var row = new Grid { ColumnSpacing = 4, ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(64), new ColumnDefinition(GridLength.Auto)] };
         row.Add(text);
         row.Add(language, 1);
         row.Add(CreateButton(RemoveIcon, Texts.Remove, () =>
@@ -190,9 +179,9 @@ public sealed class PropertyPanel : ContentView
 
     private Border CreateMetadata(MetadataList list)
     {
-        var label = CreateEntry(Texts.MetadataLabel, Texts.MetadataLabel);
+        var label = CreateEditor(Texts.MetadataLabel, Texts.MetadataLabel);
         label.FontAttributes = FontAttributes.Bold;
-        label.SetBinding(Entry.TextProperty, static (MetadataRow x) => x.Label, BindingMode.TwoWay);
+        label.SetBinding(Microsoft.Maui.Controls.Editor.TextProperty, static (MetadataRow x) => x.Label, BindingMode.TwoWay);
 
         var values = CreateTexts(null, Texts.MetadataValue, Texts.MetadataValue, false);
         values.SetBinding(BindableLayout.ItemsSourceProperty, static (MetadataRow x) => x.Values.Rows);
@@ -234,7 +223,8 @@ public sealed class PropertyPanel : ContentView
 
     private static HorizontalStackLayout CreateBehavior()
     {
-        var box = new CheckBox();
+        // On Windows, it is 120 wide otherwise.
+        var box = new CheckBox { MinimumWidthRequest = 44, WidthRequest = 44 };
         box.SetBinding(CheckBox.IsCheckedProperty, static (BehaviorOption x) => x.IsSelected, BindingMode.TwoWay);
         box.SetBinding(SemanticProperties.DescriptionProperty, static (BehaviorOption x) => x.Value);
         var text = new Label { VerticalOptions = LayoutOptions.Center };
@@ -286,6 +276,14 @@ public sealed class PropertyPanel : ContentView
         button.SetText(text);
         button.Button.Clicked += (_, _) => action();
         return button;
+    }
+
+    // A field for one line would cut off the other ones of texts that have several, and change the document that way.
+    private Microsoft.Maui.Controls.Editor CreateEditor(string placeholder, string description)
+    {
+        var editor = new Microsoft.Maui.Controls.Editor { AutoSize = EditorAutoSizeOption.TextChanges, MaximumHeightRequest = 240, Placeholder = placeholder };
+        Theme.SetText(editor);
+        return Prepare(editor, description);
     }
 
     private Entry CreateEntry(string placeholder, string description, Keyboard? keyboard = null)

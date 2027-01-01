@@ -122,12 +122,12 @@ public class PropertyPanelTests
             _manifest.Metadata.Select(x => x.Label).Should().Equal("Year", "Author");
 
             Click("Add: Value");
-            var entry = Find<Entry>(_panel).Where(x => x.Placeholder == "Value").ElementAt(1);
+            var entry = Find<InputView>(_panel).Where(x => x.Placeholder == "Value").ElementAt(1);
             entry.Text = "1901";
             _manifest.Metadata.First().Value.Select(x => x.Value).Should().Equal("1900", "1901");
 
             Click("Add: Metadata");
-            Find<Entry>(_panel).Last(x => x.Placeholder == "Name").Text = "Place";
+            Find<InputView>(_panel).Last(x => x.Placeholder == "Name").Text = "Place";
             _manifest.Metadata.Select(x => x.Label).Should().Equal("Year", "Author", "Place");
             return Task.CompletedTask;
         });
