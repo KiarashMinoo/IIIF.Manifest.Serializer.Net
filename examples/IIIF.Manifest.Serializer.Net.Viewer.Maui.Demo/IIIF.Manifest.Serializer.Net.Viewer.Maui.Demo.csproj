@@ -5,8 +5,9 @@
         <RootNamespace>IIIF.Manifests.Serializer.Viewer.Maui.Demo</RootNamespace>
         <TargetFramework/>
         <!-- Like the control, this is for Windows only unless BuildMobile is true. -->
+        <MobileTargetFrameworks Condition="'$(MobileTargetFrameworks)' == ''">net10.0-android;net10.0-ios;net10.0-maccatalyst</MobileTargetFrameworks>
         <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">net10.0-windows10.0.19041.0</TargetFrameworks>
-        <TargetFrameworks Condition="'$(BuildMobile)' == 'true'">$(TargetFrameworks);net10.0-android;net10.0-ios;net10.0-maccatalyst</TargetFrameworks>
+        <TargetFrameworks Condition="'$(BuildMobile)' == 'true'">$(TargetFrameworks);$(MobileTargetFrameworks)</TargetFrameworks>
         <UseMaui>true</UseMaui>
         <SingleProject>true</SingleProject>
         <SkipValidateMauiImplicitPackageReferences>true</SkipValidateMauiImplicitPackageReferences>
