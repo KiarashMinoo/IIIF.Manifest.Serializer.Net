@@ -2258,7 +2258,8 @@ Android, iOS, and macOS weren't tried on a device.
 - Column widths are shares of the window. Fixed side widths pushed the inspector out of windows below 730 units.
 - Undo, redo, and save are handled as preview events of `ApplicationCommands`. A `TextBox` handles Undo itself, and would take back its own
   typing past the history of the document. The handlers also swallow a command that can't be executed, because it would otherwise
-  reach the text box. Save is only handled for documents with a `Writer`, so that an application can save in its own way.
+  reach the text box. Without a toolbar, the editor only handles Save for documents with a `Writer`, so that an application can save in
+  its own way. The toolbar runs the command it was given.
 - When undoing removes the field that has the focus, the editor takes the focus. WPF gives it to the window, where the shortcuts don't work.
 - `TreeViewItem.IsSelected` isn't bound. `TreeView` selects the parent when the selected row is removed, which a two-way binding would write into the
   shared selection. After such a change, a one-way binding misses later changes. An attached property follows the node instead.

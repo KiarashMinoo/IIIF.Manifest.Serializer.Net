@@ -134,6 +134,37 @@ public class ManifestEditorTests
     }
 
     [Fact]
+    public Task Tree_Should_ShowRanges_AndOpenTheirCanvases()
+    {
+        return WpfThread.RunAsync(async () =>
+        {
+            var entry = new CanvasReference(_manifest.Items.Last().Id);
+            var section = new Structure("https://example.org/range/2", new Label("Section")).AddItem(entry);
+            var chapter = new Structure("https://example.org/range/1", new Label("Chapter")).AddItem(section);
+            _manifest.AddStructure(chapter);
+            var editor = Create();
+            using var window = await ShowAsync(editor);
+            GetRows(editor).Should().Equal("Book", "0", "1", "2", "Chapter");
+
+            GetRow(editor, chapter).IsExpanded = true;
+            await Ui.SettleAsync();
+            SelectRow(editor, section);
+
+            editor.Selection.Current.Should().BeSameAs(section);
+            editor.Viewer.CurrentIndex.Should().Be(0, "only the entries of a range stand for a canvas");
+            ((PropertyPanel)editor.Inspector!).Heading.Text.Should().Be("Range");
+            editor.Properties!.Label.Rows[0].Text = "Part";
+            await Ui.SettleAsync();
+            GetRows(editor).Should().Contain("Part");
+
+            GetRow(editor, section).IsExpanded = true;
+            await Ui.SettleAsync();
+            SelectRow(editor, entry);
+            editor.Viewer.CurrentIndex.Should().Be(2);
+        });
+    }
+
+    [Fact]
     public Task Click_Should_SelectOnTheCanvasAndInTheTree_AndGoDeeperWhenRepeated()
     {
         return WpfThread.RunAsync(async () =>

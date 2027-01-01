@@ -79,7 +79,8 @@ shown. The column keeps the width that the user gave it.
 - Clicking the canvas selects the topmost item there and shows it in the tree. Clicking the same place again selects what lies
   below, ending with the canvas itself.
 - Clicking beside the canvas clears the selection.
-- Selecting or clicking a row of the tree goes to its canvas, and zooms to the part an annotation is on.
+- Selecting or clicking a row of the tree goes to its canvas, and zooms to the part an annotation is on. Ranges
+  are in the tree after the canvases. Their canvases can be opened, a range itself is only selected.
 - The viewer outlines what is selected.
 
 Rows without a label show the last two parts of the id.
@@ -100,7 +101,7 @@ pale. Buttons that don't fit move into the overflow menu of the bar; Save always
 | --- | --- |
 | Ctrl+Z | Undo |
 | Ctrl+Y | Redo |
-| Ctrl+S | Save, if the document has a `Writer` |
+| Ctrl+S | The `SaveCommand` of the toolbar, or without a toolbar, that of a document with a `Writer` |
 
 They work wherever the focus is inside the editor or the toolbar. In text fields, they undo steps of the document instead of the
 field's own changes. This also applies to text boxes in an inspector of your own. The editor handles the WPF commands
@@ -109,6 +110,9 @@ field's own changes. This also applies to text boxes in an inspector of your own
 ```xml
 <MenuItem Command="ApplicationCommands.Undo" CommandTarget="{Binding ElementName=Editor}" />
 ```
+
+To save in your own way, bind your own command to `EditorToolbar.SaveCommand`, and Ctrl+S runs it. The toolbar handles Save for
+whichever command it has, so a command binding on the window only gets Save if the toolbar has none.
 
 The viewer has [keys of its own](../../Viewer/Wpf/README.md#input) for paging and zooming.
 
