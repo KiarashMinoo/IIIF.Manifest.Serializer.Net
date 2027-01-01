@@ -73,6 +73,12 @@ public static partial class IiifSerializer
         return string.IsNullOrWhiteSpace(value) ? [] : [new Label(value)];
     }
 
+    private static IReadOnlyCollection<Label> ReadLabelsOrUntitled(JToken? token)
+    {
+        var labels = ReadLabels(token);
+        return labels.Count > 0 ? labels : [new Label("Untitled")];
+    }
+
     private static IEnumerable<string> ReadStringArray(JToken? token)
     {
         return token switch

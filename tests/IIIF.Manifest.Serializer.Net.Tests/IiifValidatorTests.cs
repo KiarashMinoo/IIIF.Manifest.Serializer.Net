@@ -1,5 +1,6 @@
 using System.Linq;
 using IIIF.Manifests.Serializer.Nodes;
+using IIIF.Manifests.Serializer.Nodes.Contents.Annotation;
 using IIIF.Manifests.Serializer.Properties;
 using IIIF.Manifests.Serializer.Validation;
 
@@ -213,5 +214,25 @@ public class IiifValidatorTests
 
         result.IsValid.Should().BeFalse();
         result.Errors.Should().ContainSingle(x => x.RuleId == "manifest-label-required");
+    }
+
+    [Fact]
+    public void ValidateManifest_Should_CheckNestedRanges()
+    {
+        var manifest = new Manifest("m", new Label("Book"))
+            .AddItem(new Canvas("c", new Label("Page"), 2, 1))
+            .AddStructure(new Structure("r1").AddItem(new CanvasReference("c")).AddItem(new Structure("r2").AddBehavior(Behavior.FacingPages)));
+
+        IiifValidator.ValidateManifest(manifest).Errors.Should().ContainSingle(x => x.Path!.StartsWith("$.structures[0].items[1]"));
+    }
+
+    [Fact]
+    public void GetValidBehaviors_Should_OnlyReturnOnesThatAreValidForTheType()
+    {
+        IiifValidator.GetValidBehaviors(new Structure("r")).Should().Contain("no-nav").And.NotContain("facing-pages");
+        IiifValidator.GetValidBehaviors(new Manifest("m", new Label("Book"))).Should().Contain("paged").And.NotContain("facing-pages");
+        IiifValidator.GetValidBehaviors(new Canvas("c", new Label("Page"), 2, 1)).Should().Contain("facing-pages");
+        IiifValidator.GetValidBehaviors(new Collection("c", new Label("Books"))).Should().Contain("multi-part");
+        IiifValidator.GetValidBehaviors(new AnnotationPage("p")).Should().BeEmpty();
     }
 }

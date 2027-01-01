@@ -42,7 +42,8 @@ public static partial class IiifSerializer
     {
         var height = (int?)obj["height"] ?? 1;
         var width = (int?)obj["width"] ?? 1;
-        var canvas = new Canvas(ReadRequiredString(obj, "id"), ReadLabels(obj["label"]).FirstOrDefault() ?? new Label("Untitled"), height, width);
+        var labels = ReadLabelsOrUntitled(obj["label"]);
+        var canvas = new Canvas(ReadRequiredString(obj, "id"), labels.First(), height, width).SetLabel(labels);
 
         ReadV3Behavior(obj, canvas);
 

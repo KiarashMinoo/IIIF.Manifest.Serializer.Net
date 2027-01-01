@@ -504,7 +504,7 @@ public class BaseNode<TBaseNode> : BaseItem<TBaseNode> where TBaseNode : BaseNod
 
     [PresentationAPI("2.0", "2.1", IsDeprecated = true, DeprecatedInVersion = "3.0", ReplacedBy = "behavior")]
     [Obsolete("Deprecated in IIIF Presentation API 3.0. Replaced by behavior.")]
-    public TBaseNode SetViewingHint(ViewingHint viewingHint)
+    public TBaseNode SetViewingHint(ViewingHint? viewingHint)
     {
         return SetElementValue(a => a.ViewingHint, viewingHint);
     }

@@ -45,7 +45,7 @@ public static partial class IiifSerializer
 
     private static Manifest ReadV3Manifest(JObject obj)
     {
-        var manifest = new Manifest(ReadRequiredString(obj, "id"), ReadLabels(obj["label"]).FirstOrDefault() ?? new Label("Untitled"));
+        var manifest = new Manifest(ReadRequiredString(obj, "id"), ReadLabelsOrUntitled(obj["label"]));
 
         ReadV3Behavior(obj, manifest);
 
