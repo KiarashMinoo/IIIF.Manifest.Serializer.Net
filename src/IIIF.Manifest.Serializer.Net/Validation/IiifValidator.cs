@@ -177,6 +177,10 @@ public static class IiifValidator
             errors.Add(new IiifValidationError("v2-downgrade-loses-placeholdercanvas", IiifValidationSeverity.Warning,
                 "placeholderCanvas has no Presentation 2.x equivalent and will be omitted when writing this version.", "$.placeholderCanvas"));
 
+        if (manifest.AccompanyingCanvas is not null)
+            errors.Add(new IiifValidationError("v2-downgrade-loses-accompanyingcanvas", IiifValidationSeverity.Warning,
+                "accompanyingCanvas has no Presentation 2.x equivalent and will be omitted when writing this version.", "$.accompanyingCanvas"));
+
         if (manifest.Start is not null)
             errors.Add(new IiifValidationError("v2-downgrade-loses-start", IiifValidationSeverity.Warning, "start has no Presentation 2.x equivalent and will be omitted when writing this version.",
                 "$.start"));

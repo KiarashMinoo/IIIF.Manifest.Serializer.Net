@@ -23,6 +23,7 @@ public class BaseNode<TBaseNode> : BaseItem<TBaseNode> where TBaseNode : BaseNod
     public const string HomepageJName = "homepage";
     public const string ProviderJName = "provider";
     public const string AccompanyingCanvasJName = "accompanyingCanvas";
+    public const string NavDateJName = "navDate";
     public const string BehaviorJName = "behavior";
     public const string RelatedJName = "related";
     public const string ItemsJName = "items";
@@ -254,11 +255,14 @@ public class BaseNode<TBaseNode> : BaseItem<TBaseNode> where TBaseNode : BaseNod
         private set => SetElementValue(value);
     }
 
+    /// <summary>
+    ///     A date for navigation, e.g. in a calendar or on a timeline. Valid on Manifest, Collection, Canvas, and Range.
+    /// </summary>
     [PresentationAPI("2.0")]
-    [JsonProperty(AccompanyingCanvasJName)]
-    public AccompanyingCanvas? AccompanyingCanvas
+    [JsonProperty(NavDateJName)]
+    public DateTime? NavDate
     {
-        get => GetElementValue(x => x.AccompanyingCanvas);
+        get => GetElementValue(x => x.NavDate);
         private set => SetElementValue(value);
     }
 
@@ -474,9 +478,9 @@ public class BaseNode<TBaseNode> : BaseItem<TBaseNode> where TBaseNode : BaseNod
         return (TBaseNode)this;
     }
 
-    public TBaseNode SetAccompanyingCanvas(AccompanyingCanvas accompanyingCanvas)
+    public TBaseNode SetNavDate(DateTime navDate)
     {
-        return SetElementValue(a => a.AccompanyingCanvas, accompanyingCanvas);
+        return SetElementValue(a => a.NavDate, navDate);
     }
 
     public TBaseNode SetLogo(Logo logo)

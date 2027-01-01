@@ -27,6 +27,8 @@ public static partial class IiifSerializer
 
         if (canvas.PlaceholderCanvas is not null) obj["placeholderCanvas"] = WriteV3Canvas(canvas.PlaceholderCanvas);
 
+        if (canvas.AccompanyingCanvas is not null) obj["accompanyingCanvas"] = WriteV3Canvas(canvas.AccompanyingCanvas);
+
         var pages = canvas.Items.OfType<AnnotationPage>().Select(WriteV3AnnotationPage).ToList();
         if (pages.Count > 0) obj["items"] = new JArray(pages);
 
@@ -50,6 +52,8 @@ public static partial class IiifSerializer
         if ((double?)obj["duration"] is { } duration) canvas.SetDuration(duration);
 
         if (obj["placeholderCanvas"] is JObject placeholderObj) canvas.SetPlaceholderCanvas(ReadV3Canvas(placeholderObj));
+
+        if (obj["accompanyingCanvas"] is JObject accompanyingObj) canvas.SetAccompanyingCanvas(ReadV3Canvas(accompanyingObj));
 
         foreach (var annotationObj in obj["items"]?.OfType<JObject>().SelectMany(x => x["items"]?.OfType<JObject>() ?? Enumerable.Empty<JObject>()) ?? Enumerable.Empty<JObject>())
             if (ReadV3Annotation(canvas, annotationObj) is { } annotation)

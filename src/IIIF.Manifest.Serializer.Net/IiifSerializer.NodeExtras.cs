@@ -1,3 +1,5 @@
+using System.Globalization;
+using IIIF.Manifests.Serializer.Helpers;
 using IIIF.Manifests.Serializer.Properties;
 using IIIF.Manifests.Serializer.Shared;
 using Newtonsoft.Json.Linq;
@@ -7,7 +9,7 @@ namespace IIIF.Manifests.Serializer;
 /// <summary>
 ///     Every BaseNode-generic descriptive/linking property valid on Manifest, Collection, Canvas, and
 ///     Range alike: rights, requiredStatement, partOf, summary, metadata, thumbnail, rendering,
-///     homepage, seeAlso, behavior. <see cref="Properties.Provider" /> is wired up separately by its own
+///     homepage, seeAlso, behavior, navDate. <see cref="Properties.Provider" /> is wired up separately by its own
 ///     callers (see <c>IiifSerializer.Provider.cs</c>), since per spec it's only valid on
 ///     Manifest/Collection. The individual resource types read/written here each have their own
 ///     partial file: <c>IiifSerializer.Metadata.cs</c>, <c>IiifSerializer.ImageLikeResources.cs</c>
@@ -17,6 +19,8 @@ public static partial class IiifSerializer
 {
     private static void WriteV3NodeExtras<TBaseNode>(BaseNode<TBaseNode> node, JObject obj) where TBaseNode : BaseNode<TBaseNode>
     {
+        WriteV3NavDate(node, obj);
+
         if (node.Rights is not null) obj["rights"] = node.Rights.Value;
 
         if (node.RequiredStatement is not null)
@@ -58,6 +62,8 @@ public static partial class IiifSerializer
 
     private static void ReadV3NodeExtras<TBaseNode>(JObject obj, BaseNode<TBaseNode> node) where TBaseNode : BaseNode<TBaseNode>
     {
+        ReadV3NavDate(obj, node);
+
         if ((string?)obj["rights"] is { } rights) node.SetRights(new Rights(rights));
 
         if (obj["requiredStatement"] is JObject requiredStatementObj)
@@ -92,6 +98,32 @@ public static partial class IiifSerializer
         ReadV3AdditionalProperty(obj, node, "navPlace");
     }
 
+
+    private static void WriteV3NavDate<TBaseNode>(BaseNode<TBaseNode> node, JObject obj) where TBaseNode : BaseNode<TBaseNode>
+    {
+        if (node.NavDate is not { } navDate) return;
+
+        // The time zone is required, and UTC recommended. A date that doesn't say what it is was meant as UTC.
+        var utc = navDate.Kind == DateTimeKind.Local ? navDate.ToUniversalTime() : navDate;
+        obj["navDate"] = utc.ToString("yyyy-MM-dd'T'HH:mm:ss.FFFFFFF'Z'", CultureInfo.InvariantCulture);
+    }
+
+    private static void ReadV3NavDate<TBaseNode>(JObject obj, BaseNode<TBaseNode> node) where TBaseNode : BaseNode<TBaseNode>
+    {
+        if (ReadV3Date(obj["navDate"]) is { } navDate) node.SetNavDate(navDate);
+    }
+
+    private static DateTime? ReadV3Date(JToken? token)
+    {
+        if (token?.Type != JTokenType.String) return null;
+
+        const DateTimeStyles styles = DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal;
+        var text = (string)token!;
+        return DateTime.TryParseExact(text, DatetimeHelper.formats, CultureInfo.InvariantCulture, styles, out var date) ||
+               DateTime.TryParse(text, CultureInfo.InvariantCulture, styles, out date) // e.g. with fractions of seconds
+            ? date
+            : null;
+    }
 
     private static void WriteV3Behavior<TBaseNode>(BaseNode<TBaseNode> node, JObject obj) where TBaseNode : BaseNode<TBaseNode>
     {

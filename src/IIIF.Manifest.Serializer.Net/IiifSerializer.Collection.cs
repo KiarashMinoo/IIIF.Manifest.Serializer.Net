@@ -22,6 +22,8 @@ public static partial class IiifSerializer
 
         if (collection.ViewingDirection is not null) obj["viewingDirection"] = collection.ViewingDirection.Value;
 
+        if (collection.AccompanyingCanvas is not null) obj["accompanyingCanvas"] = WriteV3Canvas(collection.AccompanyingCanvas);
+
         var items = collection.Items.Select(WriteV3CollectionItem).ToList();
         if (items.Count > 0) obj["items"] = new JArray(items);
 
@@ -53,6 +55,10 @@ public static partial class IiifSerializer
 
         if (label.Count > 0) itemObj["label"] = BuildLabelLanguageMapToken(label);
 
+        // So that clients can build a calendar or timeline without loading every item.
+        if (item is Collection collectionItem) WriteV3NavDate(collectionItem, itemObj);
+        if (item is Manifest manifestItem) WriteV3NavDate(manifestItem, itemObj);
+
         return itemObj;
     }
 
@@ -64,15 +70,20 @@ public static partial class IiifSerializer
 
         if ((string?)obj["viewingDirection"] is { } viewingDirection) collection.SetViewingDirection(new ViewingDirection(viewingDirection));
 
+        if (obj["accompanyingCanvas"] is JObject accompanyingObj) collection.SetAccompanyingCanvas(ReadV3Canvas(accompanyingObj));
+
         foreach (var itemObj in obj["items"]?.OfType<JObject>() ?? Enumerable.Empty<JObject>())
             switch ((string?)itemObj["type"])
             {
                 case "Collection":
-                    collection.AddItem(new Collection(ReadRequiredString(itemObj, "id"), ReadLabelsOrUntitled(itemObj["label"])));
+                    var collectionStub = new Collection(ReadRequiredString(itemObj, "id"), ReadLabelsOrUntitled(itemObj["label"]));
+                    ReadV3NavDate(itemObj, collectionStub);
+                    collection.AddItem(collectionStub);
                     break;
                 case "Manifest":
                     var manifestStub = new Manifest(ReadRequiredString(itemObj, "id"));
                     foreach (var label in ReadLabels(itemObj["label"])) manifestStub.AddLabel(label);
+                    ReadV3NavDate(itemObj, manifestStub);
                     collection.AddItem(manifestStub);
                     break;
             }

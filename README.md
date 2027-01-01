@@ -392,7 +392,7 @@ locally before tagging.
   | &nbsp;&nbsp;[TextGranularity](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Extensions/TextGranularity/README.md) | 2 | 2 | ✓ |
   | [Helpers](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Helpers/README.md) | 6 | 6 | ✓ |
   | [Nodes](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Nodes/README.md) | 34 | 34 | ✓ |
-  | [Properties](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Properties/README.md) | 66 | 66 | ✓ |
+  | [Properties](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Properties/README.md) | 65 | 65 | ✓ |
   | [Shared](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Shared/README.md) | 39 | 36 | ✓ |
   | [System.Text.Json interop](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/SystemTextJson/README.md) | 4 | 4 | ✓ |
   | [Validation](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Validation/README.md) | 5 | 6 | ✓ |

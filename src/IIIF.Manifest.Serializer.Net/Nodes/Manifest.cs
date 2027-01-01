@@ -18,7 +18,6 @@ namespace IIIF.Manifests.Serializer.Nodes;
 [System.Text.Json.Serialization.JsonConverter(typeof(ManifestSystemTextJsonConverter))]
 public sealed partial class Manifest : BaseNode<Manifest>, IViewingDirectionSupport<Manifest>
 {
-    public const string NavDateJName = "navDate";
     public const string SequencesJName = "sequences";
     public const string StructuresJName = "structures";
     public const string StartJName = "start";
@@ -61,14 +60,6 @@ public sealed partial class Manifest : BaseNode<Manifest>, IViewingDirectionSupp
     public IReadOnlyCollection<IBaseService> Services
     {
         get => GetElementValue(x => x.Services);
-        private set => SetElementValue(value);
-    }
-
-    [PresentationAPI("2.0")]
-    [JsonProperty(NavDateJName)]
-    public DateTime? NavDate
-    {
-        get => GetElementValue(a => a.NavDate);
         private set => SetElementValue(value);
     }
 
@@ -157,6 +148,18 @@ public sealed partial class Manifest : BaseNode<Manifest>, IViewingDirectionSupp
         private set => SetElementValue(value);
     }
 
+    /// <summary>
+    ///     A full Canvas to show while this Manifest's own content plays or is rendered, e.g. the score for a recording. It is
+    ///     3.0-only, so the generic serialization that 2.x uses ignores it.
+    /// </summary>
+    [PresentationAPI("3.0")]
+    [JsonIgnore]
+    public Canvas? AccompanyingCanvas
+    {
+        get => GetElementValue(x => x.AccompanyingCanvas);
+        private set => SetElementValue(value);
+    }
+
     [PresentationAPI("2.0")]
     [JsonProperty(Constants.ViewingDirectionJName)]
     public ViewingDirection? ViewingDirection
@@ -177,12 +180,6 @@ public sealed partial class Manifest : BaseNode<Manifest>, IViewingDirectionSupp
         return this;
     }
 
-    public Manifest SetNavDate(DateTime navDate)
-    {
-        NavDate = navDate;
-        return this;
-    }
-
     public Manifest SetStart(AnnotationTarget start)
     {
         Start = start;
@@ -192,6 +189,12 @@ public sealed partial class Manifest : BaseNode<Manifest>, IViewingDirectionSupp
     public Manifest SetPlaceholderCanvas(Canvas placeholderCanvas)
     {
         PlaceholderCanvas = placeholderCanvas;
+        return this;
+    }
+
+    public Manifest SetAccompanyingCanvas(Canvas accompanyingCanvas)
+    {
+        AccompanyingCanvas = accompanyingCanvas;
         return this;
     }
 

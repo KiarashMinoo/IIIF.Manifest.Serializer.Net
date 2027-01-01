@@ -28,6 +28,8 @@ public static partial class IiifSerializer
 
         if (manifest.PlaceholderCanvas is not null) obj["placeholderCanvas"] = WriteV3Canvas(manifest.PlaceholderCanvas);
 
+        if (manifest.AccompanyingCanvas is not null) obj["accompanyingCanvas"] = WriteV3Canvas(manifest.AccompanyingCanvas);
+
         var canvases = GetManifestCanvases(manifest).Select(WriteV3Canvas).ToList();
         if (canvases.Count > 0) obj["items"] = new JArray(canvases);
 
@@ -54,6 +56,8 @@ public static partial class IiifSerializer
         if (obj["start"] is { } startToken) manifest.SetStart(startToken.ToObject<AnnotationTarget>()!);
 
         if (obj["placeholderCanvas"] is JObject placeholderObj) manifest.SetPlaceholderCanvas(ReadV3Canvas(placeholderObj));
+
+        if (obj["accompanyingCanvas"] is JObject accompanyingObj) manifest.SetAccompanyingCanvas(ReadV3Canvas(accompanyingObj));
 
         foreach (var canvasObj in obj["items"]?.OfType<JObject>() ?? Enumerable.Empty<JObject>()) manifest.AddItem(ReadV3Canvas(canvasObj));
 

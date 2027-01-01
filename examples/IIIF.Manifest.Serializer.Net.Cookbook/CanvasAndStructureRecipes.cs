@@ -66,9 +66,9 @@ internal sealed class CanvasAndStructureRecipes : IRecipeSet
         accompanying.AddAnnotation(PaintingImage(accompanying, "0014-accompanyingcanvas", "accompanying/annotation/image",
             "https://iiif.io/api/image/3.0/example/reference/4b45bba3ea612ee46f5371ce84dbcd89-mahler-0/full/,998/0/default.jpg", "image/jpeg", 998, 772,
             "https://iiif.io/api/image/3.0/example/reference/4b45bba3ea612ee46f5371ce84dbcd89-mahler-0"));
-        canvas.SetAccompanyingCanvas(new AccompanyingCanvas(accompanying.Id));
+        canvas.SetAccompanyingCanvas(accompanying);
 
-        return manifest.AddItem(canvas).AddItem(accompanying);
+        return manifest.AddItem(canvas);
     }
 
     // ---- 0015-start -----------------------------------------------------------------------------

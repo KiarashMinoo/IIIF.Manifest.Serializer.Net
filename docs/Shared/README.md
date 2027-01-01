@@ -146,14 +146,14 @@ Console.WriteLine(resource.Type); // Resource
   - `Within : IReadOnlyCollection<Within>` *(2.0, deprecated → `partOf`)* — computed from `PartOf`; on set, defaults each entry's type to `"Manifest"` (2.x `within` carries no type).
   - `PartOf : IReadOnlyCollection<Properties.PartOf>` *(3.0)* — `[JsonIgnore]`, native storage, restructured to id+type objects.
   - `SeeAlso`, `Homepage`, `Provider` : `IReadOnlyCollection<...>` *(2.0)*.
-  - `AccompanyingCanvas : AccompanyingCanvas?` *(2.0)*.
+  - `NavDate : DateTime?` *(2.0)*. Written to 3.0 in UTC.
   - `Behavior : IReadOnlyCollection<Behavior>` *(3.0-only, no 2.x equivalent shape)* — `[JsonIgnore]`.
   - `Related : string?` *(2.0, deprecated → `homepage`)* — first `Homepage.Id`; on set, replaces the whole `Homepage` collection with one entry.
   - `Items : IReadOnlyCollection<IBaseItem>` — `[JsonIgnore]`; 3.0-native primary storage for child items (Canvas/Range refs, AnnotationPage/Annotation, etc.); every IIIF version shapes "child items" differently, so version-aware readers/writers handle it explicitly rather than generic reflection.
 - **Constructors**:
   - `[JsonConstructor] protected internal BaseNode(string id) : base(id)`.
   - `public BaseNode(string id, string type) : base(id, type)`.
-- **Key methods**: `SetLabel`/`AddLabel`/`RemoveLabel`, `AddDescription`/`RemoveDescription`, `SetSummary`/`AddSummary`/`RemoveSummary`, `AddMetadata`/`RemoveMetadata`, `SetRequiredStatement`, `AddSeeAlso`/`RemoveSeeAlso`, `AddRendering`/`RemoveRendering`, `AddHomepage`/`RemoveHomepage`, `AddProvider`/`RemoveProvider`, `AddBehavior`/`RemoveBehavior`, `AddPartOf`/`RemovePartOf`, `SetAccompanyingCanvas`, `SetLogo`, `SetThumbnail`, `SetRights`, `SetItems`/`SetItem`/`AddItem`/`InsertItem`/`MoveItem`/`RemoveItem`; plus obsolete/error-gated legacy equivalents (`AddAttribution`, `AddWithin`, `SetLicense`, `SetViewingHint`, `SetRelated`).
+- **Key methods**: `SetLabel`/`AddLabel`/`RemoveLabel`, `AddDescription`/`RemoveDescription`, `SetSummary`/`AddSummary`/`RemoveSummary`, `AddMetadata`/`RemoveMetadata`, `SetRequiredStatement`, `AddSeeAlso`/`RemoveSeeAlso`, `AddRendering`/`RemoveRendering`, `AddHomepage`/`RemoveHomepage`, `AddProvider`/`RemoveProvider`, `AddBehavior`/`RemoveBehavior`, `AddPartOf`/`RemovePartOf`, `SetNavDate`, `SetLogo`, `SetThumbnail`, `SetRights`, `SetItems`/`SetItem`/`AddItem`/`InsertItem`/`MoveItem`/`RemoveItem`; plus obsolete/error-gated legacy equivalents (`AddAttribution`, `AddWithin`, `SetLicense`, `SetViewingHint`, `SetRelated`).
 - **Thread-safety/immutability**: same as `BaseItem<T>` — mutable, backed by `TrackableObject<T>` storage.
 
 **Usage Recipe**
