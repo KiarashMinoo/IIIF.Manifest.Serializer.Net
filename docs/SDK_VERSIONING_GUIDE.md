@@ -2237,6 +2237,8 @@ exporting.
   images that are the same. The WPF viewer has no `Refresh` yet.
 - `LocalImages` shows files that aren't published. The manifest gets the later address right away, so that nothing has to be replaced.
 - Uploading is left to a delegate, as writing the file is. Without one, the editor asks for the address.
+- Photos picked on iOS are compressed again, which is the only way to get a JPEG file instead of HEIC from MAUI. Other systems hand over
+  the original file.
 - Pickers, questions, and sharing are behind one internal class, since they don't work without a platform and tests replace them.
 
 **Fixes**:

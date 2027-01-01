@@ -45,7 +45,7 @@ internal class EditorDialogs(Element owner)
     /// <summary>Returns null if the user cancels.</summary>
     public virtual async Task<ImageFile?> PickPhotoAsync()
     {
-        return await ReadAsync((await MediaPicker.Default.PickPhotosAsync(new MediaPickerOptions { SelectionLimit = 1 })).FirstOrDefault());
+        return await ReadAsync((await MediaPicker.Default.PickPhotosAsync(CreatePhotoOptions(OperatingSystem.IsIOS()))).FirstOrDefault());
     }
 
     /// <summary>Lets the user choose where to save or send a file.</summary>
@@ -54,6 +54,18 @@ internal class EditorDialogs(Element owner)
         var path = System.IO.Path.Combine(FileSystem.CacheDirectory, fileName);
         await File.WriteAllTextAsync(path, content, new UTF8Encoding(false));
         await Share.Default.RequestAsync(new ShareFileRequest(title, new ShareFile(path, "application/json")));
+    }
+
+    /// <summary>
+    ///     iPhones take HEIC photos, which viewers can't show. MAUI turns them into JPEG files only if it has to compress them
+    ///     (from 95 on, into PNG files). It has to turn them upright then, and would otherwise keep the old orientation in
+    ///     the metadata, so that they are turned twice.
+    /// </summary>
+    internal static MediaPickerOptions CreatePhotoOptions(bool isIos)
+    {
+        return isIos
+            ? new MediaPickerOptions { SelectionLimit = 1, CompressionQuality = 94, RotateImage = true, PreserveMetaData = false }
+            : new MediaPickerOptions { SelectionLimit = 1 };
     }
 
     private static async Task<ImageFile?> ReadAsync(FileResult? file)

@@ -140,7 +140,8 @@ file until the document is closed, through [`LocalImages`](../../Viewer/Maui/REA
 
 `ImageInfoProvider` fetches the `info.json` of image services. Set it if they need a sign-in.
 
-JPEG, PNG, GIF, WebP, and TIFF files are accepted. HEIC photos aren't, and most viewers on the web couldn't show them either.
+JPEG, PNG, GIF, WebP, and TIFF files are accepted. HEIC files aren't, and most viewers on the web couldn't show them either. On iOS,
+photos from the photo library are converted to JPEG (PNG files stay PNG) in full size, without their metadata.
 
 The pickers need the platform setup that MAUI describes for the
 [media picker](https://learn.microsoft.com/dotnet/maui/platform-integration/device-media/picker) and the

@@ -439,6 +439,15 @@ public class ManifestEditorTests
         });
     }
 
+    [Fact]
+    public void PhotoOptions_Should_OnlyConvertPhotosOnIos()
+    {
+        var ios = EditorDialogs.CreatePhotoOptions(true);
+        (ios.CompressionQuality, ios.RotateImage, ios.PreserveMetaData, ios.MaximumWidth).Should().Be((94, true, false, null));
+
+        EditorDialogs.CreatePhotoOptions(false).CompressionQuality.Should().Be(100);
+    }
+
     private static FakeDialogs UseDialogs(ManifestEditor editor, string? choice)
     {
         var dialogs = new FakeDialogs(editor) { Choice = choice };
