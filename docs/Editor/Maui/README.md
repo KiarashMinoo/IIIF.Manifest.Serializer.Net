@@ -67,7 +67,7 @@ bottom of the tree, the inspector, and the messages of the viewer, because the t
 - Tapping or clicking the canvas selects the topmost item there and shows it in the tree. Repeating it at the same place
   selects what lies below, ending with the canvas itself.
 - Tapping beside the canvas clears the selection. As in the viewer, it turns the page if it is near the edge.
-- Selecting a row of the tree goes to its canvas. In narrow windows this also opens the canvas tab.
+- Selecting or tapping a row of the tree goes to its canvas, and zooms to the part an annotation is on. In narrow windows this also opens the canvas tab.
 - The viewer outlines what is selected.
 
 Rows without a label show the last two parts of the id.
@@ -85,7 +85,8 @@ text is black or white depending on the contrast.
 ## What is missing
 
 - There are no commands for undo and redo (issue #39), or for adding images, checking, and saving (issue #40). Until then,
-  an application has to bring its own. Choosing a local image file depends on the add-image flow of #40.
+  an application has to bring its own.
+- The file and photo picker for local images is still open in issue #42. It needs the add-image flow of #40 to hand the file to.
 - There is no inspector, also part of #40.
 - The viewer doesn't notice changes inside a manifest that it shows, unlike the tree. A canvas that is added or moved
   shows up in the viewer only after `Manifest` is assigned again.

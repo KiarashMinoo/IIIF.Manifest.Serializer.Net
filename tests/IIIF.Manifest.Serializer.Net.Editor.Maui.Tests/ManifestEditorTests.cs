@@ -10,6 +10,7 @@ using IIIF.Manifests.Serializer.Viewer.Maui.Tests;
 using IIIF.Manifests.Serializer.Viewer.Tests;
 using Microsoft.Maui;
 using Microsoft.Maui.Controls;
+using Microsoft.Maui.Controls.Xaml;
 using Xunit;
 using Canvas = IIIF.Manifests.Serializer.Nodes.Canvas;
 using Label = IIIF.Manifests.Serializer.Properties.Label;
@@ -175,6 +176,70 @@ public class ManifestEditorTests
             editor.Selection.Items.Should().BeEmpty();
             editor.Viewer.Highlights.Should().BeEmpty();
             GetRows(editor).Should().Equal("Book", "0");
+            return Task.CompletedTask;
+        });
+    }
+
+    [Fact]
+    public Task Row_Should_GoToItsCanvas_WhenItIsAlreadySelected()
+    {
+        return UiThread.RunAsync(() =>
+        {
+            var editor = Create();
+            Resize(editor, 400);
+            editor.Selection.Select(_manifest.Items.Last());
+            editor.Show(ManifestEditor.Tab.Structure);
+
+            editor.Tree.OnRowTapped(editor.Tree.Rows[3]);
+
+            editor.Viewer.CurrentIndex.Should().Be(2);
+            editor.CurrentTab.Should().Be(ManifestEditor.Tab.Canvas);
+            return Task.CompletedTask;
+        });
+    }
+
+    [Fact]
+    public Task Row_Should_ShowTheWholeCanvas_AfterAnAnnotationWasZoomedInto()
+    {
+        return UiThread.RunAsync(async () =>
+        {
+            var canvas = (Canvas)_manifest.Items.First();
+            canvas.AddAnnotationPageReference(new AnnotationPage("comments")
+                .AddItem(new Annotation("comment", new TextualBody("text"), canvas.Id + "#xywh=400,400,100,100")));
+            var editor = Create();
+            using var screen = await Screen.ShowAsync(editor.Viewer);
+            var whole = editor.Viewer.Viewport;
+            var tree = editor.Tree.Tree!;
+
+            editor.Tree.Reveal(tree.Find(canvas.Annotations.First().Items.First())!);
+            editor.Tree.List.SelectedItem = editor.Tree.Rows.Single(x => x.Node.Item.Id == "comment");
+            editor.Viewer.Viewport.Scale.Should().BeGreaterThan(whole.Scale);
+
+            editor.Tree.List.SelectedItem = editor.Tree.Rows[1];
+            editor.Viewer.Viewport.Should().Be(whole);
+        });
+    }
+
+    [Fact]
+    public Task Xaml_Should_WorkLikeInTheDocumentation()
+    {
+        return UiThread.RunAsync(() =>
+        {
+            var undo = new Command(() => { });
+            var page = new ContentPage().LoadFromXaml("""
+                <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                             xmlns:editor="clr-namespace:IIIF.Manifests.Serializer.Editor.Maui;assembly=IIIF.Manifest.Serializer.Net.Editor.Maui">
+                    <editor:EditorToolbar UndoCommand="{Binding UndoCommand}" SaveCommand="{Binding SaveCommand}">
+                        <editor:ManifestEditor Manifest="{Binding Manifest}" />
+                    </editor:EditorToolbar>
+                </ContentPage>
+                """);
+            page.BindingContext = new { UndoCommand = undo, SaveCommand = undo, Manifest = _manifest };
+
+            var toolbar = page.Content.Should().BeOfType<EditorToolbar>().Subject;
+            toolbar.UndoCommand.Should().BeSameAs(undo);
+            toolbar.Body.Should().BeOfType<ManifestEditor>().Which.Manifest.Should().BeSameAs(_manifest);
             return Task.CompletedTask;
         });
     }

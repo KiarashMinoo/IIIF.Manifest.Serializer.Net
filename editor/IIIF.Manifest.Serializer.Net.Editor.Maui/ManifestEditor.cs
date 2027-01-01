@@ -179,7 +179,11 @@ public sealed class ManifestEditor : ContentView
     {
         _lastPoint = null;
         Selection.Select(node.Item);
-        if (node.Target is { } target && Viewer.GoTo(target)) Show(Tab.Canvas);
+        if (node.Target is not { } target || !Viewer.GoTo(target)) return;
+
+        // Otherwise the view stays zoomed in on what was opened before.
+        if (target.Region is null) Viewer.FitToView();
+        Show(Tab.Canvas);
     }
 
     private void UpdateHighlights()
@@ -195,6 +199,8 @@ public sealed class ManifestEditor : ContentView
 
         CurrentTab = tab;
         UpdateLayout();
+        // Right after it is shown, the list still ignores scrolling.
+        if (tab == Tab.Structure) Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(200), Tree.ScrollToSelection);
     }
 
     private Button CreateTab(Tab tab)

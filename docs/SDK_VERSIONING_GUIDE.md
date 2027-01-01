@@ -2142,7 +2142,8 @@ include a canvas that didn't change; it has no canvases for a new order alone. A
 ## Round 28: Editor.Maui, the adaptive editor shell (issue #42, first part)
 
 Scope: the toolbar, the layout for phones and wide windows, and one selection for canvas and tree. Issue #42 stays open: undo and
-redo need issue #39; the inspector, validation, saving, and the choice of a local image need issue #40.
+redo need issue #39; the inspector, validation, and saving need issue #40. The file and photo picker is still to be done in #42 itself,
+once #40 has an add-image flow to hand the file to.
 
 Decisions:
 

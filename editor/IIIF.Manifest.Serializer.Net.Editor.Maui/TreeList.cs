@@ -23,7 +23,7 @@ internal sealed class TreeList : ContentView
         Content = _list;
     }
 
-    /// <summary>Raised when the user selects a node.</summary>
+    /// <summary>Raised when the user selects a node, or taps the one that is already selected. Can be raised twice for one tap.</summary>
     public event EventHandler<ResourceNode>? NodeSelected;
 
     public ObservableCollection<TreeRow> Rows { get; } = [];
@@ -53,7 +53,7 @@ internal sealed class TreeList : ContentView
     {
         _tree!.Reveal(node.Item);
         Refresh();
-        _list.ScrollTo(_rowsByNode[node], position: ScrollToPosition.MakeVisible, animate: false);
+        if (IsVisible) _list.ScrollTo(_rowsByNode[node], position: ScrollToPosition.MakeVisible, animate: false);
     }
 
     /// <summary>Brings the rows in line with the tree. Rows that stay are kept, so the list doesn't lose its place.</summary>
@@ -129,7 +129,18 @@ internal sealed class TreeList : ContentView
         }
     }
 
-    private static Grid CreateCell()
+    /// <summary>Scrolls to the selected row. A list that isn't visible ignores scrolling, so this is needed when it is shown.</summary>
+    public void ScrollToSelection()
+    {
+        if (_list.SelectedItem is TreeRow row) _list.ScrollTo(row, position: ScrollToPosition.Start, animate: false);
+    }
+
+    internal void OnRowTapped(TreeRow row)
+    {
+        NodeSelected?.Invoke(this, row.Node);
+    }
+
+    private Grid CreateCell()
     {
         var arrow = new Button { BackgroundColor = Colors.Transparent, BorderWidth = 0, Padding = 0, WidthRequest = 44, HeightRequest = 44, FontSize = 16 };
         arrow.SetAppThemeColor(Button.TextColorProperty, Color.FromArgb("#1F1F1F"), Color.FromArgb("#E3E3E3"));
@@ -150,6 +161,14 @@ internal sealed class TreeList : ContentView
         row.Add(text, 1);
         var cell = new Grid { Children = { row } };
         row.SetBinding(MarginProperty, static (TreeRow x) => x.Margin);
+
+        // The list only reports a new selection, but a tap on the selected row also goes to its canvas.
+        var tap = new TapGestureRecognizer();
+        tap.Tapped += (_, _) =>
+        {
+            if (cell.BindingContext is TreeRow tapped) OnRowTapped(tapped);
+        };
+        cell.GestureRecognizers.Add(tap);
         return cell;
     }
 }
