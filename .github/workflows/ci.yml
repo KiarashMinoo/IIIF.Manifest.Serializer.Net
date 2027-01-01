@@ -112,5 +112,8 @@ jobs:
       - name: Build (Release)
         run: dotnet build viewer/IIIF.Manifest.Serializer.Net.Viewer.Maui/IIIF.Manifest.Serializer.Net.Viewer.Maui.csproj --configuration Release -p:BuildMobile=true -p:GeneratePackageOnBuild=false
 
-      - name: Build demo
+      - name: Build viewer demo
         run: dotnet build examples/IIIF.Manifest.Serializer.Net.Viewer.Maui.Demo/IIIF.Manifest.Serializer.Net.Viewer.Maui.Demo.csproj
+
+      - name: Build editor demo
+        run: dotnet build examples/IIIF.Manifest.Serializer.Net.Editor.Maui.Demo/IIIF.Manifest.Serializer.Net.Editor.Maui.Demo.csproj

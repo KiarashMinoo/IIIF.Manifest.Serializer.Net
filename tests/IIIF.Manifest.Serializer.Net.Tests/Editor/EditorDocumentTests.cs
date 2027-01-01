@@ -61,6 +61,46 @@ public class EditorDocumentTests
         document.HasChanges.Should().BeFalse();
     }
 
+    // What the sample applications do.
+    [Theory]
+    [InlineData(IiifPresentationVersion.V2_1)]
+    [InlineData(IiifPresentationVersion.V3_0)]
+    public async Task SaveAsync_Should_WriteAFile_ThatCanBeOpenedAndEditedAgain(IiifPresentationVersion version)
+    {
+        var path = Path.GetTempFileName();
+        try
+        {
+            await File.WriteAllTextAsync(path, IiifSerializer.Serialize(CreateManifest(), new IiifSerializerOptions(version)));
+
+            using (var document = await OpenAsync())
+            {
+                var manifest = (Manifest)document.Resource;
+                document.HasChanges.Should().BeFalse();
+                document.History.Execute(EditCommands.Move(manifest, manifest.Items.Last(), 0));
+                document.History.Execute(EditCommands.SetRights(manifest, Rights.CcBy));
+                document.History.Execute(EditCommands.Remove(manifest, manifest.Items.Last()));
+                document.History.Undo();
+                await document.SaveAsync();
+            }
+
+            using var reopened = await OpenAsync();
+            reopened.Version.Should().Be(version);
+            var saved = (Manifest)reopened.Resource;
+            saved.Items.Select(x => x.Id).Should().Equal("c3", "c1", "c2");
+            saved.Rights!.Value.Should().Be(Rights.CcBy.Value);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+
+        async Task<EditorDocument> OpenAsync()
+        {
+            var json = await File.ReadAllTextAsync(path);
+            return new EditorDocument(IiifSerializer.DeserializeManifest(json), IiifPresentationVersionDetector.Detect(json)) { Writer = (text, cancellationToken) => File.WriteAllTextAsync(path, text, cancellationToken) };
+        }
+    }
+
     [Fact]
     public async Task SaveAsync_Should_KeepTheChanges_When_WritingFails()
     {

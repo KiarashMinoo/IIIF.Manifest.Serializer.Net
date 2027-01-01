@@ -1,0 +1,33 @@
+<Window x:Class="IIIF.Manifests.Serializer.Editor.Wpf.Demo.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:editor="clr-namespace:IIIF.Manifests.Serializer.Editor.Wpf;assembly=IIIF.Manifest.Serializer.Net.Editor.Wpf"
+        xmlns:demo="clr-namespace:IIIF.Manifests.Serializer.Editor.Wpf.Demo"
+        Title="{Binding Title}" Width="1300" Height="800">
+    <Window.DataContext>
+        <demo:MainViewModel />
+    </Window.DataContext>
+    <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="8">
+            <TextBlock Text="Manifest" VerticalAlignment="Center" Margin="0,0,8,0" />
+            <Button DockPanel.Dock="Right" Content="Remove canvas" Padding="12,4" Margin="8,0,0,0" Click="OnRemoveCanvas" />
+            <Button DockPanel.Dock="Right" Content="Open file…" Padding="12,4" Margin="8,0,0,0" Command="{Binding OpenFileCommand}" />
+            <Button DockPanel.Dock="Right" Content="Open address" Padding="12,4" Margin="8,0,0,0" Command="{Binding OpenCommand}" />
+            <TextBox Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center">
+                <TextBox.InputBindings>
+                    <KeyBinding Key="Enter" Command="{Binding OpenCommand}" />
+                </TextBox.InputBindings>
+            </TextBox>
+        </DockPanel>
+        <TextBlock DockPanel.Dock="Bottom" Margin="8" Text="{Binding Message}" />
+        <!-- Save is a command of the application, because it asks for a file name if there is none yet. -->
+        <editor:EditorToolbar UndoCommand="{Binding Document.History.UndoCommand}"
+                              RedoCommand="{Binding Document.History.RedoCommand}"
+                              SaveCommand="{Binding SaveCommand}"
+                              AddImageCommand="{Binding AddImageCommand, ElementName=Editor}"
+                              ValidateCommand="{Binding ValidateCommand, ElementName=Editor}"
+                              ExportCommand="{Binding ExportCommand, ElementName=Editor}">
+            <editor:ManifestEditor x:Name="Editor" Document="{Binding Document}" />
+        </editor:EditorToolbar>
+    </DockPanel>
+</Window>
