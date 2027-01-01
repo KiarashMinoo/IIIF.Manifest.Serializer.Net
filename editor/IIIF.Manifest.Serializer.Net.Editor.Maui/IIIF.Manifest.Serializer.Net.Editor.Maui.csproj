@@ -19,6 +19,7 @@
     </ItemGroup>
     <ItemGroup>
         <Compile Include="..\..\viewer\Shared\LabelText.cs" Link="LabelText.cs"/>
+        <Compile Include="..\Shared\*.cs" LinkBase="Shared"/>
     </ItemGroup>
     <ItemGroup>
         <InternalsVisibleTo Include="IIIF.Manifest.Serializer.Net.Editor.Maui.Tests"/>

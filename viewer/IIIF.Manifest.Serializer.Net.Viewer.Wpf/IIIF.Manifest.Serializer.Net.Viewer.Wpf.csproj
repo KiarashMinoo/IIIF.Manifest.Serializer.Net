@@ -19,5 +19,6 @@
     <ItemGroup>
         <Compile Include="..\Shared\*.cs" LinkBase="Shared"/>
         <InternalsVisibleTo Include="IIIF.Manifest.Serializer.Net.Viewer.Wpf.Tests"/>
+        <InternalsVisibleTo Include="IIIF.Manifest.Serializer.Net.Editor.Wpf.Tests"/>
     </ItemGroup>
 </Project>

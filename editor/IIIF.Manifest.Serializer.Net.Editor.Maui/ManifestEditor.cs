@@ -394,7 +394,7 @@ public sealed class ManifestEditor : ContentView
 
     private string GetName(IBaseItem item)
     {
-        return Tree.Tree?.Find(item) is { } node ? TreeRow.GetText(node.Label, item) : item.Id;
+        return Tree.Tree?.Find(item) is { } node ? ResourceText.Get(node.Label, item) : item.Id;
     }
 
     // ---- Selection
