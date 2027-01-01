@@ -534,7 +534,7 @@ they are consumer/demo and test code rather than package API surface.
   cross-platform test projects, packs all 8 packages (core, 3 extensions, Viewer.Core, Viewer.Skia, Viewer.Wpf, and Viewer.Maui), and pushes every `.nupkg` to nuget.org
   with `--skip-duplicate`. All workflows pin the .NET SDK via `global-json-file: global.json` -
   never hardcode a different SDK version in a workflow. The release runs on Windows, because
-  Viewer.Maui contains iOS and macOS libraries, which can't be built on Linux.
+  Viewer.Maui contains Windows, iOS, and macOS libraries, which can't be built on Linux.
 - **Package smoke test** (`scripts/smoke-test-packages.ps1`, issue #13): packs all 8 packages,
   installs them into a throwaway clean console app, and Viewer.Wpf and Viewer.Maui into apps of their own, from the packed files (never a `ProjectReference`),
   and confirms a Manifest with a navPlace extension actually builds/serializes/round-trips through

@@ -89,7 +89,7 @@ jobs:
           path: coverage-report
           if-no-files-found: warn
 
-  # The solution leaves these platforms out, because iOS and macOS libraries can't be built on Linux. Without this job, an
+  # On Linux, the solution only builds the control for plain .NET. Without this job, an
   # error there would only show up when a release is packed.
   maui:
     name: Build Viewer.Maui for all platforms

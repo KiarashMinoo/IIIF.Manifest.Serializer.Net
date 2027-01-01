@@ -5,13 +5,14 @@
         <Description>.NET MAUI control that shows IIIF manifests on Android, iOS, macOS, and Windows: deep zoom, paging, touch input, data binding, and sign-in to restricted images.</Description>
         <PackageTags>iiif;maui;viewer;manifest;deep-zoom;pan-zoom;skiasharp;android;ios</PackageTags>
         <RootNamespace>IIIF.Manifests.Serializer.Viewer.Maui</RootNamespace>
-        <!-- Android, iOS, and macOS need workloads, and the last two can't be built on Linux, where CI runs. So the
-             solution leaves them out, and the release turns them on with BuildMobile (see publish-nuget.yml). -->
+        <!-- CI builds the solution on Linux, where the tools for Windows don't run and the workloads for iOS and macOS
+             can't be installed. Android needs a workload, too. So the release runs on Windows and sets BuildMobile (see
+             publish-nuget.yml). -->
         <MobileTargetFrameworks Condition="'$(MobileTargetFrameworks)' == ''">net10.0-android;net10.0-ios;net10.0-maccatalyst</MobileTargetFrameworks>
         <TargetFramework/>
-        <TargetFrameworks>net10.0;net10.0-windows10.0.19041.0</TargetFrameworks>
+        <TargetFrameworks>net10.0</TargetFrameworks>
+        <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">$(TargetFrameworks);net10.0-windows10.0.19041.0</TargetFrameworks>
         <TargetFrameworks Condition="'$(BuildMobile)' == 'true'">$(TargetFrameworks);$(MobileTargetFrameworks)</TargetFrameworks>
-        <EnableWindowsTargeting>true</EnableWindowsTargeting>
         <!-- With several target frameworks, pack doesn't build the project first when this is true. -->
         <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
         <!-- MAUI comes as a package. UseMaui would need the workload even for net10.0. -->

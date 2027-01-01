@@ -24,8 +24,8 @@
     writes packed output -- the two scripts don't share a default directory name.
 
 .PARAMETER RequireAllPlatforms
-    Fail if the Viewer.Maui package lacks the library for Android, iOS, or macOS. A release needs all of them, but
-    packing them takes workloads and -p:BuildMobile=true, so a local run only warns.
+    Fail if the Viewer.Maui package lacks the library for a platform. A release needs all of them, but packing them
+    takes Windows, workloads, and -p:BuildMobile=true, so a local run only warns.
 
 .EXAMPLE
     ./scripts/smoke-test-packages.ps1
@@ -116,7 +116,7 @@ finally { $archive.Dispose() }
 Write-Host "Viewer.Maui frameworks: $($frameworks -join ', ')" -ForegroundColor Cyan
 foreach ($framework in 'net10.0', 'net10.0-windows', 'net10.0-android', 'net10.0-ios', 'net10.0-maccatalyst') {
     if ($frameworks | Where-Object { $_ -match "^$([regex]::Escape($framework))[\d.]*$" }) { continue }
-    if ($RequireAllPlatforms -or $framework -in 'net10.0', 'net10.0-windows') { throw "The Viewer.Maui package has no library for $framework" }
+    if ($RequireAllPlatforms -or $framework -eq 'net10.0' -or ($framework -eq 'net10.0-windows' -and $IsWindows)) { throw "The Viewer.Maui package has no library for $framework" }
     Write-Warning "The Viewer.Maui package has no library for $framework. A release must not be packed like this."
 }
 

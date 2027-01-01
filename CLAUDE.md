@@ -76,7 +76,7 @@ was to reshape it into a **version-aware** SDK:
   only run on Windows, and the workflows (Linux) just build them, so run them locally. See
   [`docs/Viewer/Wpf/README.md`](docs/Viewer/Wpf/README.md).
 - `viewer/IIIF.Manifest.Serializer.Net.Viewer.Maui` - the .NET MAUI control, like the WPF one but with touch input. The solution builds it for
-  plain .NET and Windows only; `-p:BuildMobile=true` adds Android, iOS, and macOS, which need workloads and not Linux. Its tests run anywhere.
+  plain .NET, and on Windows also for Windows; `-p:BuildMobile=true` adds Android, iOS, and macOS, which need workloads and not Linux. Its tests run anywhere.
   `viewer/Shared` holds files that both controls compile. See [`docs/Viewer/Maui/README.md`](docs/Viewer/Maui/README.md).
 - `IIIF.Manifests.Serializer.Validation` - an opt-in, version-aware validation layer
   (`IiifValidator.ValidateManifest`/`ValidateCollection`/`ValidateJson`) separate from parsing,

@@ -2073,9 +2073,9 @@ Scope: the WPF control's counterpart for .NET MAUI, with touch input.
 Decisions:
 
 - The public surface follows the WPF control. Commands are properties of the control, since MAUI has no routed commands.
-- It targets plain .NET and Windows by default, and Android, iOS, and macOS only with `BuildMobile`. The latter need
-  workloads, and the iOS workload can't be installed on Linux, where CI, the security scan, and patch management build the
-  solution. MAUI is referenced as a package instead of through `UseMaui`, which would need the workload everywhere.
+- It targets plain .NET by default, Windows only when built there, and Android, iOS, and macOS only with `BuildMobile`. CI, the
+  security scan, and patch management build the solution on Linux, where the iOS workload can't be installed and the
+  Windows App SDK's `MakePri.exe` doesn't run. MAUI is referenced as a package instead of through `UseMaui`, which would need the workload everywhere.
 - The release moved to a Windows runner, which can build all five libraries. The smoke test fails if one is missing:
   NuGet would silently give an application the library for plain .NET instead, and signing in would fail there. A job in
   `ci.yml` builds all platforms on every push.

@@ -62,8 +62,8 @@ jobs:
         10.0.x
       solution-path: 'IIIF.Manifest.Serializer.Net.slnx'
       platforms: '["AnyCpu"]'
-      # Viewer.Maui has iOS and macOS libraries, which can't be built on Linux. BuildMobile adds these and Android to the
-      # project; the smoke test fails if one of them is missing from the package.
+      # The Windows, iOS, and macOS libraries of Viewer.Maui can't be built on Linux. BuildMobile adds iOS, macOS, and
+      # Android to the project; the smoke test fails if one of them is missing from the package.
       runner-os: '["windows-latest"]'
       pre-build-command: |
         dotnet workload install android ios maccatalyst

@@ -176,15 +176,17 @@ flowchart LR
 
 ## Building
 
-The solution builds the control for plain .NET and for Windows, which needs no workload. `BuildMobile` adds Android, iOS,
-and macOS:
+The solution builds the control for plain .NET, and on a Windows computer also for Windows. Neither needs a workload.
+`BuildMobile` adds Android, iOS, and macOS:
 
 ```powershell
 dotnet workload install maui
 dotnet build viewer/IIIF.Manifest.Serializer.Net.Viewer.Maui -p:BuildMobile=true
 ```
 
-This works on Windows and macOS, but not on Linux, which has no iOS workload. The release therefore runs on Windows.
+On Linux, this fails: there is no iOS workload, and the Windows App SDK has tools that only run on Windows. The release
+therefore runs on Windows, the only system that builds all five libraries.
+
 The library for plain .NET lets a class library or a test project use the control; it can't sign in.
 
 [↑ Back to top](#contents)
