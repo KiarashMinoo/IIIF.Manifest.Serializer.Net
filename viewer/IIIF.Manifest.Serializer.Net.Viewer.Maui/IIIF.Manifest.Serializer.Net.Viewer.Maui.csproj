@@ -39,5 +39,6 @@
     </ItemGroup>
     <ItemGroup>
         <InternalsVisibleTo Include="IIIF.Manifest.Serializer.Net.Viewer.Maui.Tests"/>
+        <InternalsVisibleTo Include="IIIF.Manifest.Serializer.Net.Editor.Maui.Tests"/>
     </ItemGroup>
 </Project>

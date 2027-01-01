@@ -14,10 +14,13 @@
             <PrivateAssets>all</PrivateAssets>
         </PackageReference>
         <PackageReference Include="AwesomeAssertions"/>
+        <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies"/>
     </ItemGroup>
 
     <ItemGroup>
         <Compile Include="..\IIIF.Manifest.Serializer.Net.Viewer.Maui.Tests\UiThread.cs" Link="UiThread.cs"/>
+        <Compile Include="..\IIIF.Manifest.Serializer.Net.Viewer.Maui.Tests\Screen.cs" Link="Screen.cs"/>
+        <Compile Include="..\Viewer.Shared\FakeImages.cs" Link="FakeImages.cs"/>
     </ItemGroup>
 
     <ItemGroup>

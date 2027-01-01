@@ -76,8 +76,17 @@ public partial class IiifManifestViewer
         if (!IsContinuous) TurnPage(-x, -y);
     }
 
-    private void OnTapped(double x, double y)
+    private void OnTapped(double x, double y, bool isMouse)
     {
+        if (_view is not null && !_panZoom.Viewport.IsEmpty)
+        {
+            var e = new ContentTappedEventArgs(_view, _panZoom.Viewport.ToContent(x, y), _panZoom.Viewport.Scale / _touch.Density);
+            ContentTapped?.Invoke(this, e);
+            if (e.Handled) return;
+        }
+
+        if (isMouse) return;
+
         // Who has zoomed in looks at details, and would lose the place.
         if (_panZoom.Viewport.IsEmpty || (!IsContinuous && _panZoom.Viewport.Scale > _panZoom.FitScale * 1.01)) return;
 

@@ -65,6 +65,9 @@ public partial class IiifManifestViewer : ContentView
         Unloaded += (_, _) => Detach();
     }
 
+    /// <summary>Raised when the user taps or clicks the content, e.g. to select what is there.</summary>
+    public event EventHandler<ContentTappedEventArgs>? ContentTapped;
+
     internal SKCanvasView Surface { get; }
 
     internal MessageBar MessageBar { get; }
@@ -398,11 +401,31 @@ public partial class IiifManifestViewer : ContentView
 
             canvas.Clear(SKColors.Transparent); // leaves the background to MAUI
             _renderer?.Render(canvas, _panZoom.Viewport);
+            PaintHighlights(canvas);
         }
         finally
         {
             _isPainting = false;
         }
+    }
+
+    private void PaintHighlights(SKCanvas canvas)
+    {
+        if (_view is null || _panZoom.Viewport.IsEmpty || Highlights.Count == 0) return;
+
+        var density = Surface.Width > 0 && Surface.CanvasSize.Width > 0 ? Surface.CanvasSize.Width / Surface.Width : 1;
+        using var paint = new SKPaint { Color = HighlightColor.ToSKColor(), IsStroke = true, StrokeWidth = (float)(3 * density), IsAntialias = true };
+        var viewport = _panZoom.Viewport;
+        foreach (var target in Highlights)
+            foreach (var placement in _view.Canvases.Where(x => x.Canvas.Id == target.CanvasId))
+            {
+                var region = target.Region is { } part ? placement.ToContent(part) : placement.Bounds;
+                var rect = SKRect.Create((float)((region.X - viewport.X) * viewport.Scale), (float)((region.Y - viewport.Y) * viewport.Scale),
+                    (float)(region.Width * viewport.Scale), (float)(region.Height * viewport.Scale));
+                // A point has no size, so a circle marks it.
+                if (region is { Width: 0, Height: 0 }) canvas.DrawCircle(rect.Left, rect.Top, (float)(8 * density), paint);
+                else canvas.DrawRect(rect, paint);
+            }
     }
 
     // ---- Messages

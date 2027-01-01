@@ -337,7 +337,7 @@ public partial class TrackableObject : IIiifChangeTrackable
         return childPath[0] == '[' ? $"{parentPath}{childPath}" : $"{parentPath}.{childPath}";
     }
 
-    private sealed class ReferenceEqualityComparer : IEqualityComparer<object>
+    private sealed class ReferenceEqualityComparer : IEqualityComparer<object?>
     {
         internal static readonly ReferenceEqualityComparer Instance = new();
 
