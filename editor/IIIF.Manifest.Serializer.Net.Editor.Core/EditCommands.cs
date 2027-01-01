@@ -1,0 +1,241 @@
+using IIIF.Manifests.Serializer.Nodes;
+using IIIF.Manifests.Serializer.Nodes.Contents.Annotation;
+using IIIF.Manifests.Serializer.Properties;
+using IIIF.Manifests.Serializer.Properties.MetadataProperty;
+using IIIF.Manifests.Serializer.Shared;
+using IIIF.Manifests.Serializer.Viewer;
+
+namespace IIIF.Manifests.Serializer.Editor;
+
+/// <summary>
+///     Creates the commands for an <see cref="EditHistory" />. For ranges, use a <see cref="RangeTree" /> with a history.
+/// </summary>
+/// <remarks>
+///     Positions are checked when a command is executed, not when it is created. Commands for an item that isn't there
+///     fail with an <see cref="InvalidOperationException" />, and for a position that isn't there with an
+///     <see cref="ArgumentOutOfRangeException" />.
+/// </remarks>
+public static class EditCommands
+{
+    /// <summary>
+    ///     Adds a canvas to a manifest, a manifest or collection to a collection, an annotation page to a canvas, or an
+    ///     annotation to an annotation page.
+    /// </summary>
+    /// <param name="parent">The resource to add it to.</param>
+    /// <param name="item">What to add.</param>
+    /// <param name="index">Its position in <c>Items</c>; by default, the end.</param>
+    public static IEditCommand Insert(IBaseItem parent, IBaseItem item, int? index = null)
+    {
+        if (item is null) throw new ArgumentNullException(nameof(item));
+
+        var items = GetItems(parent);
+        var fits = parent switch
+        {
+            Collection => item is Manifest or Collection,
+            Manifest => item is Canvas,
+            Canvas => item is AnnotationPage,
+            _ => item is Annotation
+        };
+        if (!fits) throw new ArgumentException($"A {parent.GetType().Name} can't contain a {item.GetType().Name}.", nameof(item));
+
+        return ListEdit<IBaseItem>.Insert(items, item, index);
+    }
+
+    /// <summary>
+    ///     Removes an item from the resource that contains it. With a canvas, the references to it are removed from the ranges
+    ///     of the manifest. Other references, such as <c>Start</c>, stay.
+    /// </summary>
+    /// <param name="parent">The resource that contains it: a collection, manifest, canvas, or annotation page.</param>
+    /// <param name="item">The item, also an annotation page in <see cref="Canvas.Annotations" />.</param>
+    public static IEditCommand Remove(IBaseItem parent, IBaseItem item)
+    {
+        if (item is null) throw new ArgumentNullException(nameof(item));
+
+        var items = GetItems(parent);
+        if (parent is Manifest manifest && item is Canvas removed) return new EditGroup(RemoveCanvas(manifest, removed));
+
+        return IsInAnnotations(parent, item, out var canvas, out var page)
+            ? ListEdit<AnnotationPage>.Remove(() => canvas.Annotations, page)
+            : ListEdit<IBaseItem>.Remove(items, item);
+    }
+
+    /// <summary>Moves an item among its siblings.</summary>
+    /// <param name="parent">The resource that contains it: a collection, manifest, canvas, or annotation page.</param>
+    /// <param name="item">The item, also an annotation page in <see cref="Canvas.Annotations" />.</param>
+    /// <param name="index">Its position in the same list after the move.</param>
+    public static IEditCommand Move(IBaseItem parent, IBaseItem item, int index)
+    {
+        if (item is null) throw new ArgumentNullException(nameof(item));
+
+        var items = GetItems(parent);
+        return IsInAnnotations(parent, item, out var canvas, out var page)
+            ? ListEdit<AnnotationPage>.Move(() => canvas.Annotations, page, index)
+            : ListEdit<IBaseItem>.Move(items, item, index);
+    }
+
+    /// <summary>
+    ///     Adds an annotation, such as an image, to the first annotation page of a canvas, which is created if there is none.
+    ///     Like <see cref="Canvas.AddAnnotation" />, it replaces an annotation with the same id.
+    /// </summary>
+    public static IEditCommand AddAnnotation(Canvas canvas, Annotation annotation)
+    {
+        if (canvas is null) throw new ArgumentNullException(nameof(canvas));
+        if (annotation is null) throw new ArgumentNullException(nameof(annotation));
+
+        return new EditGroup(AddAnnotationSteps(canvas, annotation));
+    }
+
+    /// <summary>Adds a metadata entry.</summary>
+    /// <param name="node">The resource to add it to.</param>
+    /// <param name="entry">The entry.</param>
+    /// <param name="index">Its position; by default, the end.</param>
+    public static IEditCommand InsertMetadata<TNode>(BaseNode<TNode> node, Metadata entry, int? index = null) where TNode : BaseNode<TNode>
+    {
+        CheckNode(node);
+        return ListEdit<Metadata>.Insert(() => node.Metadata, entry ?? throw new ArgumentNullException(nameof(entry)), index);
+    }
+
+    /// <summary>Removes a metadata entry.</summary>
+    public static IEditCommand RemoveMetadata<TNode>(BaseNode<TNode> node, Metadata entry) where TNode : BaseNode<TNode>
+    {
+        CheckNode(node);
+        return ListEdit<Metadata>.Remove(() => node.Metadata, entry ?? throw new ArgumentNullException(nameof(entry)));
+    }
+
+    /// <summary>Moves a metadata entry. <paramref name="index" /> is its position after the move.</summary>
+    public static IEditCommand MoveMetadata<TNode>(BaseNode<TNode> node, Metadata entry, int index) where TNode : BaseNode<TNode>
+    {
+        CheckNode(node);
+        return ListEdit<Metadata>.Move(() => node.Metadata, entry ?? throw new ArgumentNullException(nameof(entry)), index);
+    }
+
+    /// <summary>
+    ///     Puts a new metadata entry in the place of another one, for changing its label or value. Can be coalesced if each
+    ///     command replaces the entry of the one before.
+    /// </summary>
+    public static IEditCommand ReplaceMetadata<TNode>(BaseNode<TNode> node, Metadata entry, Metadata replacement) where TNode : BaseNode<TNode>
+    {
+        CheckNode(node);
+        if (entry is null) throw new ArgumentNullException(nameof(entry));
+        if (replacement is null) throw new ArgumentNullException(nameof(replacement));
+        if (ReferenceEquals(entry, replacement)) throw new ArgumentException("The replacement has to be a new entry.", nameof(replacement));
+
+        return ListEdit<Metadata>.Replace(() => node.Metadata, entry, replacement);
+    }
+
+    /// <summary>Replaces the label, in all its languages.</summary>
+    public static IEditCommand SetLabel<TNode>(BaseNode<TNode> node, IReadOnlyCollection<Label> label) where TNode : BaseNode<TNode>
+    {
+        CheckNode(node);
+        if (label is null) throw new ArgumentNullException(nameof(label));
+
+        return new ValueEdit<IReadOnlyCollection<Label>>(node, nameof(node.Label), () => node.Label, x => node.SetLabel(x), label.ToArray(),
+            (x, y) => x.Select(l => (l.Value, l.Language)).SequenceEqual(y.Select(l => (l.Value, l.Language))));
+    }
+
+    /// <summary>Replaces the summary, in all its languages.</summary>
+    public static IEditCommand SetSummary<TNode>(BaseNode<TNode> node, IReadOnlyCollection<Description> summary) where TNode : BaseNode<TNode>
+    {
+        CheckNode(node);
+        if (summary is null) throw new ArgumentNullException(nameof(summary));
+
+        return new ValueEdit<IReadOnlyCollection<Description>>(node, nameof(node.Summary), () => node.Summary, x => node.SetSummary(x), summary.ToArray(),
+            (x, y) => x.Select(d => (d.Value, d.Language)).SequenceEqual(y.Select(d => (d.Value, d.Language))));
+    }
+
+    /// <summary>Replaces the rights statement, or removes it if <paramref name="rights" /> is null.</summary>
+    public static IEditCommand SetRights<TNode>(BaseNode<TNode> node, Rights? rights) where TNode : BaseNode<TNode>
+    {
+        CheckNode(node);
+        return Set(node, nameof(node.Rights), () => node.Rights, x => node.SetRights(x), rights);
+    }
+
+    /// <summary>Replaces the required statement, or removes it if <paramref name="requiredStatement" /> is null.</summary>
+    public static IEditCommand SetRequiredStatement<TNode>(BaseNode<TNode> node, RequiredStatement? requiredStatement) where TNode : BaseNode<TNode>
+    {
+        CheckNode(node);
+        return Set(node, nameof(node.RequiredStatement), () => node.RequiredStatement, x => node.SetRequiredStatement(x), requiredStatement);
+    }
+
+    /// <summary>
+    ///     Replaces the value of any other property. Commands with the same target and property can be coalesced.
+    /// </summary>
+    /// <param name="target">The object with the property.</param>
+    /// <param name="property">The name of the property.</param>
+    /// <param name="get">Returns the value the document stores.</param>
+    /// <param name="set">Stores a value. Also called with what <paramref name="get" /> returned before, e.g. null.</param>
+    /// <param name="value">The new value.</param>
+    public static IEditCommand Set<T>(object target, string property, Func<T> get, Action<T> set, T value)
+    {
+        if (target is null) throw new ArgumentNullException(nameof(target));
+        if (property is null) throw new ArgumentNullException(nameof(property));
+        if (get is null) throw new ArgumentNullException(nameof(get));
+        if (set is null) throw new ArgumentNullException(nameof(set));
+
+        return new ValueEdit<T>(target, property, get, set, value, EqualityComparer<T>.Default.Equals);
+    }
+
+    /// <summary>
+    ///     Combines commands into one step. They are executed one after the other. If one fails, those before it are taken back.
+    /// </summary>
+    public static IEditCommand Group(params IEditCommand[] commands)
+    {
+        if (commands is null) throw new ArgumentNullException(nameof(commands));
+        if (commands.Contains(null!)) throw new ArgumentException("A command is null.", nameof(commands));
+
+        return new EditGroup(commands.ToArray());
+    }
+
+    private static Func<IReadOnlyCollection<IBaseItem>> GetItems(IBaseItem parent)
+    {
+        return parent switch
+        {
+            null => throw new ArgumentNullException(nameof(parent)),
+            Collection x => () => x.Items,
+            Manifest x => () => x.Items,
+            Canvas x => () => x.Items,
+            AnnotationPage x => () => x.Items,
+            Structure => throw new ArgumentException("Use a RangeTree to change ranges.", nameof(parent)),
+            _ => throw new ArgumentException($"A {parent.GetType().Name} has no items.", nameof(parent))
+        };
+    }
+
+    private static bool IsInAnnotations(IBaseItem parent, IBaseItem item, out Canvas canvas, out AnnotationPage page)
+    {
+        canvas = (parent as Canvas)!;
+        page = (item as AnnotationPage)!;
+        return canvas is not null && page is not null && canvas.Annotations.Contains(page);
+    }
+
+    private static IEnumerable<IEditCommand> RemoveCanvas(Manifest manifest, Canvas canvas)
+    {
+        yield return ListEdit<IBaseItem>.Remove(() => manifest.Items, canvas);
+
+        var scope = new ManifestScope(manifest);
+        if (scope.FindCanvas(canvas.Id) is not null) yield break; // another one with the same id
+
+        foreach (var range in scope.Ranges)
+            foreach (var reference in range.Items.Where(x => x is CanvasReference or Canvas && CanvasGeometry.SplitFragment(x.Id).Id == canvas.Id).ToList())
+                yield return ListEdit<IBaseItem>.Remove(() => range.Items, reference);
+    }
+
+    // Not with Canvas.AddAnnotation, which replaces the list of the page. Change tracking couldn't match the two lists after that.
+    private static IEnumerable<IEditCommand> AddAnnotationSteps(Canvas canvas, Annotation annotation)
+    {
+        if (canvas.Items.OfType<AnnotationPage>().FirstOrDefault() is not { } page)
+        {
+            yield return ListEdit<IBaseItem>.Insert(() => canvas.Items, new AnnotationPage($"{canvas.Id}/page").AddItem(annotation));
+            yield break;
+        }
+
+        foreach (var replaced in page.Items.OfType<Annotation>().Where(x => x.Id == annotation.Id).ToList())
+            yield return ListEdit<IBaseItem>.Remove(() => page.Items, replaced);
+
+        yield return ListEdit<IBaseItem>.Insert(() => page.Items, annotation);
+    }
+
+    private static void CheckNode(object node)
+    {
+        if (node is null) throw new ArgumentNullException(nameof(node));
+    }
+}

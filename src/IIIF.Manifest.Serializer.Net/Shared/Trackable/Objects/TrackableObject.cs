@@ -199,12 +199,12 @@ public partial class TrackableObject<TTrackableObject> : Core.TrackableObject, I
                 value = (TValue)trackableCollection;
             }
 
+            // Detached first: both can be the same object, e.g. when a removed value is put back.
+            subscription.Detach(elementDescriptor?.Value);
             subscription.Attach(value);
 
             if (elementDescriptor is not null)
             {
-                subscription.Detach(elementDescriptor.Value);
-
                 IElementDescriptor newElementDescriptor = new ElementDescriptor(elementDescriptor.OriginalValue, value, elementDescriptor.IsAdditional);
                 var modificationType = elementDescriptor.ModificationType == ModificationType.Added
                     ? ModificationType.Added

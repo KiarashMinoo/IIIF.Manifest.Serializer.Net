@@ -8,6 +8,7 @@
 - [Selection](#selection)
 - [Trees](#trees)
 - [Editing the ranges](#editing-the-ranges)
+- [Undo and redo](#undo-and-redo)
 - [Types & Members](#types--members)
 - [Diagrams](#diagrams)
 - [Package Dependencies](#package-dependencies)
@@ -16,11 +17,11 @@
 ## Overview
 
 `IIIF.Manifest.Serializer.Net.Editor.Core` holds the parts of a manifest editor that don't depend on a UI framework:
-finding the annotation under the pointer, a selection that several views share, and view models for a tree of the
-document and a tree of its ranges. Source: `editor/IIIF.Manifest.Serializer.Net.Editor.Core`, namespace
+finding the annotation under the pointer, a selection that several views share, view models for a tree of the
+document and a tree of its ranges, and commands with undo and redo. Source: `editor/IIIF.Manifest.Serializer.Net.Editor.Core`, namespace
 `IIIF.Manifests.Serializer.Editor`.
 
-It isn't on nuget.org yet. Undo, validation, and the WPF and MAUI editors follow in issues #39 to #43.
+It isn't on nuget.org yet. The property inspector, validation, saving, and the WPF editor follow in issues #40 to #43.
 
 [↑ Back to top](#contents)
 
@@ -33,7 +34,8 @@ using IIIF.Manifests.Serializer.Viewer;
 
 var selection = new SelectionModel();
 using var structure = new StructureTree(manifest, selection); // bind a tree view to structure.Nodes
-using var ranges = new RangeTree(manifest, selection);        // and another one to ranges.Nodes
+var history = new EditHistory();                              // and buttons to history.UndoCommand and RedoCommand
+using var ranges = new RangeTree(manifest, selection, history); // another tree view to ranges.Nodes
 
 // A click on the canvas, with the viewport of Viewer.Skia:
 var point = panZoom.Viewport.ToContent(mouse.X, mouse.Y);
@@ -50,6 +52,12 @@ else
 // A new chapter at the top, with the first canvas in it:
 var chapter = ranges.Insert(new Structure("https://example.org/range/1", new Label("Chapter 1")), index: 0);
 ranges.Insert(new CanvasReference(manifest.Items.First().Id), chapter);
+
+// A new page after the first one. Then it and both steps of the chapter are taken back:
+history.Execute(EditCommands.Insert(manifest, canvas, 1));
+history.Undo();
+history.Undo();
+history.Undo();
 ```
 
 [↑ Back to top](#contents)
@@ -117,6 +125,49 @@ position after the move.
   below the others.
 - All changes go through the model, so [change tracking](../../CHANGE_TRACKING.md) sees them. Moving a node and then
   moving it back among the same siblings leaves `HasChanges` false.
+- With an `EditHistory`, each call is one step to undo.
+
+[↑ Back to top](#contents)
+
+## Undo and redo
+
+`EditHistory` runs commands and remembers them. `EditCommands` creates the common ones:
+
+| For | Commands |
+| --- | --- |
+| Canvases, and the items of collections, canvases, and annotation pages | `Insert`, `Remove`, `Move` |
+| Images and other annotations of a canvas | `AddAnnotation` |
+| Metadata | `InsertMetadata`, `RemoveMetadata`, `MoveMetadata`, `ReplaceMetadata` |
+| Properties | `SetLabel`, `SetSummary`, `SetRights`, `SetRequiredStatement`, and `Set` for any other |
+| Ranges | The methods of a `RangeTree` that was created with the history |
+| Several commands as one step | `Group` |
+
+- Make every change through the history of the document. Changes made past it can't be undone, and the order of items may
+  differ after undoing the ones before them.
+- Removing a canvas also removes the references to it from the ranges, in the same step. `Start` and `StartCanvas` stay.
+- To change a metadata entry, replace it with a new one. Changes inside the old entry can't be undone.
+- A command without effect, such as setting the same rights again, isn't remembered. `Execute` returns false for it.
+- The history keeps 100 steps, or as many as `maxDepth` says.
+- Undoing a removal puts the same object back, but doesn't select it again. Its tree node is a new one, and collapsed.
+- Use the history on the UI thread, and not from an event of the document: `Execute`, `Undo`, and `Redo` throw an
+  `InvalidOperationException` there. An inspector must therefore not write a value back when it is told about a change.
+
+For changes that come in quick succession, pass `coalesce: true`. Changes of the same property, or of the same metadata
+entry, are then one step until `EndCoalescing`:
+
+```csharp
+void OnDrag(int width) =>
+    history.Execute(EditCommands.Set(canvas, nameof(canvas.Width), () => canvas.Width, x => canvas.SetWidth(x!.Value), width), coalesce: true);
+
+void OnPointerReleased() => history.EndCoalescing();
+```
+
+The history and [change tracking](../../CHANGE_TRACKING.md) don't know each other. `HasChanges` is false exactly when the
+document is as it was last accepted: after undoing everything, or, if `AcceptChanges()` was called on saving, after undoing or
+redoing back to that point. Call `EndCoalescing` when saving too, or the next change may join the step before it.
+
+Implement `IEditCommand` for other changes. `Do` is also called for redo, and has to put the same objects back then,
+because later commands refer to them.
 
 [↑ Back to top](#contents)
 
@@ -131,6 +182,9 @@ position after the move.
 | `StructureTree` | class | A manifest or collection with everything in it. | `Root` |
 | `RangeTree` | class | The ranges of a manifest, editable. | `Insert`, `Remove`, `CanMove`, `Move` |
 | `ResourceNode` | class | A node of a tree, for data binding. | `Item`, `Entry`, `Parent`, `Children`, `Label`, `Target`, `IsExpanded`, `IsSelected` |
+| `EditHistory` | class | Runs commands, and undoes and redoes them. | `Execute`, `Undo`, `Redo`, `UndoCommand`, `RedoCommand`, `CanUndo`, `CanRedo`, `EndCoalescing`, `Clear`, `MaxDepth` |
+| `EditCommands` | static class | Creates commands. | See [Undo and redo](#undo-and-redo) |
+| `IEditCommand` | interface | A change that can be taken back. | `Do`, `Undo`, `TryMerge` |
 
 [↑ Back to top](#contents)
 
@@ -142,7 +196,9 @@ flowchart LR
     CanvasHit -->|Item| SelectionModel
     StructureTree <-->|IsSelected| SelectionModel
     RangeTree <-->|IsSelected| SelectionModel
-    RangeTree -->|Insert, Remove, Move| Manifest
+    RangeTree -->|Insert, Remove, Move| EditHistory
+    EditCommands -->|Execute| EditHistory
+    EditHistory -->|Do, Undo| Manifest
     Manifest -.->|PropertyChanged| StructureTree
     Manifest -.->|PropertyChanged| RangeTree
 ```

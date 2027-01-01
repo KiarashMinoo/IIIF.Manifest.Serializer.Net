@@ -14,6 +14,7 @@ namespace IIIF.Manifests.Serializer.Editor;
 public sealed class RangeTree : ResourceTree
 {
     private readonly Manifest _manifest;
+    private readonly EditHistory _history;
 
     // Remembered, because the last reference may be gone for a while, e.g. after moving the only linked range to the top.
     private bool _usesReferences;
@@ -21,9 +22,11 @@ public sealed class RangeTree : ResourceTree
     /// <summary>Creates the tree of a manifest's ranges.</summary>
     /// <param name="manifest">The manifest.</param>
     /// <param name="selection">The selection to share with other views; by default, the tree has its own.</param>
-    public RangeTree(Manifest manifest, SelectionModel? selection = null) : base(manifest, selection)
+    /// <param name="history">Where to remember the changes made with this tree, for undoing them; by default, nowhere.</param>
+    public RangeTree(Manifest manifest, SelectionModel? selection = null, EditHistory? history = null) : base(manifest, selection)
     {
         _manifest = manifest;
+        _history = history ?? new EditHistory(0);
         Refresh();
     }
 
@@ -41,19 +44,11 @@ public sealed class RangeTree : ResourceTree
 
         var container = GetContainer(parent);
         var position = GetEntryIndex(parent, GetSiblings(parent), index);
-        if (container is null)
-        {
-            _manifest.InsertStructure(position, range);
-        }
-        else if (_usesReferences)
-        {
-            _manifest.AddStructure(range);
-            container.InsertItem(position, new RangeReference(range.Id));
-        }
-        else
-        {
-            container.InsertItem(position, range);
-        }
+        Execute(container is null
+            ? [InsertDefinition(range, position)]
+            : _usesReferences
+                ? [InsertDefinition(range), InsertEntry(container, new RangeReference(range.Id), position)]
+                : [InsertEntry(container, range, position)]);
 
         return Find(range)!;
     }
@@ -69,7 +64,7 @@ public sealed class RangeTree : ResourceTree
         if (parent is null) throw new ArgumentNullException(nameof(parent));
         if (Find(canvas) is not null) throw new ArgumentException("The reference is already in the tree.", nameof(canvas));
 
-        GetContainer(parent)!.InsertItem(GetEntryIndex(parent, GetSiblings(parent), index), canvas);
+        Execute([InsertEntry(GetContainer(parent)!, canvas, GetEntryIndex(parent, GetSiblings(parent), index))]);
         return Find(canvas)!;
     }
 
@@ -82,26 +77,26 @@ public sealed class RangeTree : ResourceTree
         CheckNode(node, nameof(node));
 
         var container = GetContainer(node.Parent);
-        if (node.Item is not Structure range)
-        {
-            container!.RemoveItem(node.Entry);
-            return;
-        }
+        Execute(node.Item is Structure range ? RemoveRange(range, node.Entry, container) : [RemoveEntry(container!, node.Entry)]);
+    }
 
+    // Each step sees what the ones before it left.
+    private IEnumerable<IEditCommand> RemoveRange(Structure range, IBaseItem entry, Structure? container)
+    {
         var scope = new ManifestScope(_manifest);
         var removed = scope.GetRangeAndDescendants(range).ToHashSet();
         HashSet<Structure> visited = [range];
         foreach (var other in _manifest.Structures.Where(x => !removed.Contains(x)))
             removed.ExceptWith(scope.GetRangeAndDescendants(other, visited));
 
-        container?.RemoveItem(node.Entry);
-        foreach (var definition in _manifest.Structures.Where(removed.Contains).ToList()) _manifest.RemoveStructure(definition);
+        if (container is not null) yield return RemoveEntry(container, entry);
+        foreach (var definition in _manifest.Structures.Where(removed.Contains).ToList()) yield return RemoveDefinition(definition);
 
         var remaining = new ManifestScope(_manifest);
         var removedIds = scope.Ranges.Select(x => x.Id).Where(x => remaining.FindRange(x) is null).ToHashSet();
         foreach (var other in remaining.Ranges)
             foreach (var reference in other.Items.OfType<RangeReference>().Where(x => removedIds.Contains(x.Id)).ToList())
-                other.RemoveItem(reference);
+                yield return RemoveEntry(other, reference);
     }
 
     /// <summary>
@@ -139,33 +134,17 @@ public sealed class RangeTree : ResourceTree
 
         // In both places for a moment, rather than in neither: trees would take the range for removed.
         if (node.Parent == parent)
-        {
-            MoveEntry(target, node.Entry, to);
-        }
+            Execute([MoveEntry(target, node.Entry, to)]);
         else if (target is null && node.Entry is RangeReference)
-        {
-            MoveEntry(null, node.Item, to);
-            source!.RemoveItem(node.Entry);
-        }
+            Execute([MoveEntry(null, node.Item, to), RemoveEntry(source!, node.Entry)]);
         else if (target is null)
-        {
-            _manifest.InsertStructure(to, (Structure)node.Entry);
-            source!.RemoveItem(node.Entry);
-        }
+            Execute([InsertDefinition((Structure)node.Entry, to), RemoveEntry(source!, node.Entry)]);
         else if (source is not null)
-        {
-            target.InsertItem(to, node.Entry);
-            source.RemoveItem(node.Entry);
-        }
+            Execute([InsertEntry(target, node.Entry, to), RemoveEntry(source, node.Entry)]);
         else if (_usesReferences)
-        {
-            target.InsertItem(to, new RangeReference(node.Item.Id));
-        }
+            Execute([InsertEntry(target, new RangeReference(node.Item.Id), to)]);
         else
-        {
-            target.InsertItem(to, node.Entry);
-            _manifest.RemoveStructure((Structure)node.Entry);
-        }
+            Execute([InsertEntry(target, node.Entry, to), RemoveDefinition((Structure)node.Entry)]);
     }
 
     private protected override void AddRoots(TreeUpdate update)
@@ -175,13 +154,39 @@ public sealed class RangeTree : ResourceTree
         update.AddRoots(update.GetRootRanges(scope), scope);
     }
 
-    private void MoveEntry(Structure? container, IBaseItem entry, int to)
+    private void Execute(IEnumerable<IEditCommand> steps)
+    {
+        _history.Execute(new EditGroup(steps));
+    }
+
+    private IEditCommand InsertDefinition(Structure range, int? index = null)
+    {
+        return ListEdit<Structure>.Insert(() => _manifest.Structures, range, index);
+    }
+
+    private IEditCommand RemoveDefinition(Structure range)
+    {
+        return ListEdit<Structure>.Remove(() => _manifest.Structures, range);
+    }
+
+    private static IEditCommand InsertEntry(Structure container, IBaseItem entry, int index)
+    {
+        return ListEdit<IBaseItem>.Insert(() => container.Items, entry, index);
+    }
+
+    private static IEditCommand RemoveEntry(Structure container, IBaseItem entry)
+    {
+        return ListEdit<IBaseItem>.Remove(() => container.Items, entry);
+    }
+
+    private IEditCommand MoveEntry(Structure? container, IBaseItem entry, int to)
     {
         var from = IndexOf(container is null ? _manifest.Structures : container.Items, entry);
         if (to > from) to--; // the position was found with the entry still in front of it
 
-        if (container is null) _manifest.MoveStructure(from, to);
-        else container.MoveItem(from, to);
+        return container is null
+            ? ListEdit<Structure>.Move(() => _manifest.Structures, (Structure)entry, to)
+            : ListEdit<IBaseItem>.Move(() => container.Items, entry, to);
     }
 
     private IReadOnlyList<ResourceNode> GetSiblings(ResourceNode? parent)

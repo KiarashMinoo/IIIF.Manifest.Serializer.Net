@@ -80,12 +80,13 @@ Rows without a label show the last two parts of the id.
 narrow windows, Check and Export are in the More menu. `Texts` translates the texts, and `AccentColor` colors Save, whose
 text is black or white depending on the contrast.
 
+For Undo and Redo, bind `UndoCommand` and `RedoCommand` of an [`EditHistory`](../Core/README.md#undo-and-redo).
+
 [↑ Back to top](#contents)
 
 ## What is missing
 
-- There are no commands for undo and redo (issue #39), or for adding images, checking, and saving (issue #40). Until then,
-  an application has to bring its own.
+- There are no commands for adding images, checking, and saving (issue #40). Until then, an application has to bring its own.
 - The file and photo picker for local images is still open in issue #42. It needs the add-image flow of #40 to hand the file to.
 - There is no inspector, also part of #40.
 - The viewer doesn't notice changes inside a manifest that it shows, unlike the tree. A canvas that is added or moved
