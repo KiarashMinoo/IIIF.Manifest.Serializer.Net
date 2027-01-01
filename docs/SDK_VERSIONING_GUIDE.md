@@ -2108,4 +2108,35 @@ packaging, so this round only fills the gaps.
   silently test a published or cached package of the same version, and it left the local build in the computer's
   NuGet cache, where other projects would pick it up.
 
-## Status: all 24 (rounds 1-2) + 10 (round 3) milestones complete, plus the round 4 structural refactor, round 5 System.Text.Json interop, round 6 version-detection hardening, round 7 legacy-import normalization audit, round 8 obsolete-member IIIFVersionAttribute decoration, round 9 legacy-mutator severity downgrade (error to warning), round 10 versioned-writer audit with the behavior-to-viewingHint downgrade fix, round 11 auxiliary API surface audit with the Image API info.json read gap fixed, round 12 extension package hardening with the extension-data-dropped-by-IiifSerializer bug fixed, round 13 cookbook coverage inventory confirming 100% official recipe parity with a new coverage matrix, round 14 demo scenarios with the embedded-service-dropped-by-IiifSerializer bug fixed, round 15 upstream standards/ecosystem coverage matrix confirming no missing API-family coverage, round 16 validation layer plus release-hardening (package smoke test, release checklist), round 17 EF Core-style object-graph change tracking plus changed-only manifest/delta output, round 18 a Trackable-infrastructure audit fixing a latent event-subscription leak, four hot-path reflection/scan optimizations, dead-code removal, and an `IAdditionalPropertiesSupport<T>` interface cleanup, round 19 extending `[Obsolete]` warnings to every deprecated legacy getter and legacy-only type, not just mutators, round 20 adding the Viewer.Core tile source package and support for reading Image API 2.x `profile` lists, round 21 adding the Viewer.Skia rendering engine, round 22 adding paging and the table of contents to Viewer.Core plus fixes for navigation data lost on read, round 23 adding the Auth 1.0 and 2.0 flows for restricted images to Viewer.Core, round 24 adding the Viewer.Wpf control, round 25 adding the Viewer.Maui control, and round 26 closing the viewer milestone with a getting-started page, XAML tests, and an isolated package smoke test.
+## Round 27: Editor.Core hit testing, selection, and trees (issue #38), and lost order changes
+
+Scope: the first part of the manifest editor, without any UI.
+
+**New package `IIIF.Manifest.Serializer.Net.Editor.Core`** (`editor/`, namespace `IIIF.Manifests.Serializer.Editor`).
+Decisions:
+
+- It references Viewer.Core, not Viewer.Skia, so that editing doesn't bring in native libraries. `ContentPoint` moved from Viewer.Skia to
+  Viewer.Core for that, and with it to another namespace. Neither package had been published.
+- `HitTest` returns all hits instead of the topmost one, so that an editor can offer what lies below. Annotations on a whole canvas come after
+  the images. On top, they would make every image unreachable.
+- The selection holds resources by instance. Ids don't work: a canvas can be in several ranges, and annotations often have none.
+- The trees compare the whole document on each change and reuse their nodes. Applying single change events would be faster, but the model
+  raises one event per property, not per item. Moving a canvas among 2000, each with an image, takes about 85 ms in a debug build.
+- `RangeTree` keeps to what the manifest uses, nested ranges or references by id, instead of converting to one of them.
+  A move inserts before it removes, because a tree would otherwise drop the node, its expanded state, and the selection.
+- It isn't in `publish-nuget.yml` or the smoke test yet. Packaging is part of issue #43, and a release before that would freeze an unfinished API.
+
+**Core changes**:
+
+- `TrackableCollection<T>.Insert` bypassed change tracking: no event, no subscription to the item, and no entry in `GetChanges()`.
+- A new order was never reported as a change, neither within a collection nor through `SetItems`, so `HasChanges` stayed false. It is now a
+  `Modified` entry for the collection. Reporting it as a removal plus an addition was the alternative, but then moving an item back would not
+  have been clean again.
+- New `InsertItem`, `MoveItem`, `InsertStructure`, and `MoveStructure`.
+- 2.x: references in a Range's `members` were written with the types `Range` and `Canvas` instead of `sc:Range` and `sc:Canvas`, and a range was
+  read back as a canvas. `RangeReference.Type` and `CanvasReference.Type` now have the prefix, like `Structure.Type`. The old form is still read.
+
+**Known gaps**: `Manifest.GetChangedManifest()` takes the index of a removed canvas for an index into the remaining ones, and can thus
+include a canvas that didn't change; it has no canvases for a new order alone. Annotations with an `SvgSelector` can't be found by clicking.
+
+## Status: all 24 (rounds 1-2) + 10 (round 3) milestones complete, plus the round 4 structural refactor, round 5 System.Text.Json interop, round 6 version-detection hardening, round 7 legacy-import normalization audit, round 8 obsolete-member IIIFVersionAttribute decoration, round 9 legacy-mutator severity downgrade (error to warning), round 10 versioned-writer audit with the behavior-to-viewingHint downgrade fix, round 11 auxiliary API surface audit with the Image API info.json read gap fixed, round 12 extension package hardening with the extension-data-dropped-by-IiifSerializer bug fixed, round 13 cookbook coverage inventory confirming 100% official recipe parity with a new coverage matrix, round 14 demo scenarios with the embedded-service-dropped-by-IiifSerializer bug fixed, round 15 upstream standards/ecosystem coverage matrix confirming no missing API-family coverage, round 16 validation layer plus release-hardening (package smoke test, release checklist), round 17 EF Core-style object-graph change tracking plus changed-only manifest/delta output, round 18 a Trackable-infrastructure audit fixing a latent event-subscription leak, four hot-path reflection/scan optimizations, dead-code removal, and an `IAdditionalPropertiesSupport<T>` interface cleanup, round 19 extending `[Obsolete]` warnings to every deprecated legacy getter and legacy-only type, not just mutators, round 20 adding the Viewer.Core tile source package and support for reading Image API 2.x `profile` lists, round 21 adding the Viewer.Skia rendering engine, round 22 adding paging and the table of contents to Viewer.Core plus fixes for navigation data lost on read, round 23 adding the Auth 1.0 and 2.0 flows for restricted images to Viewer.Core, round 24 adding the Viewer.Wpf control, round 25 adding the Viewer.Maui control, round 26 closing the viewer milestone with a getting-started page, XAML tests, and an isolated package smoke test, and round 27 adding hit testing, selection, and trees for editors in Editor.Core plus change tracking for inserted and moved items.

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Linq;
 using IIIF.Manifests.Serializer.ChangeTracking;
 using IIIF.Manifests.Serializer.Shared.Trackable.Collections;
 using IIIF.Manifests.Serializer.Shared.Trackable.Notifications;
@@ -137,5 +138,96 @@ public class TrackableCollectionTests
         collection.Should().Equal("second");
         trackable.HasChanges.Should().BeFalse();
         trackable.GetChanges().Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Insert_Should_BeTrackedLikeAdd()
+    {
+        var item = new NotifyingItem();
+        IList<NotifyingItem> collection = new TrackableCollection<NotifyingItem>([new NotifyingItem()]);
+        var raised = new List<(CollectionChangeType, int)>();
+        ((ITrackableCollection)collection).CollectionChanged += (_, e) => raised.Add((e.ChangeType, e.Index));
+
+        collection.Insert(0, item);
+        item.ChangeValue();
+
+        collection[0].Should().BeSameAs(item);
+        raised.Should().Equal((CollectionChangeType.Added, 0), (CollectionChangeType.Changed, 0));
+        ((IIiifChangeTrackable)collection).GetChanges().Should().ContainSingle(x => x.Path == "[0]" && x.Kind == IiifChangeKind.CollectionItemAdded);
+    }
+
+    [Fact]
+    public void Insert_Should_KeepTheOriginalIndicesOfRemovedItems()
+    {
+        IList<string> collection = new TrackableCollection<string>(["a", "b", "c"]);
+
+        collection.Insert(0, "new");
+        collection.Remove("c");
+        collection.Remove("a");
+
+        ((IIiifChangeTrackable)collection).GetChanges().Select(x => (x.Path, x.Kind)).Should().Equal(
+            ("[0]", IiifChangeKind.CollectionItemAdded), ("[0]", IiifChangeKind.CollectionItemRemoved), ("[2]", IiifChangeKind.CollectionItemRemoved));
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(3)]
+    public void Insert_Should_RejectAnIndexOutsideTheCollection(int index)
+    {
+        IList<string> collection = new TrackableCollection<string>(["a", "b"]);
+
+        collection.Invoking(x => x.Insert(index, "c")).Should().Throw<ArgumentOutOfRangeException>();
+        collection.Should().Equal("a", "b");
+    }
+
+    [Fact]
+    public void Move_Should_ReportBothOrdersInOneChange()
+    {
+        var collection = new TrackableCollection<string>(["a", "b", "c"]);
+
+        collection.Move(0, 2);
+
+        collection.Should().Equal("b", "c", "a");
+        collection.HasChanges.Should().BeTrue();
+        var change = collection.GetChanges().Should().ContainSingle().Subject;
+        change.Kind.Should().Be(IiifChangeKind.Modified);
+        change.OriginalValue.Should().BeEquivalentTo(new[] { "a", "b", "c" }, x => x.WithStrictOrdering());
+        change.CurrentValue.Should().BeEquivalentTo(new[] { "b", "c", "a" }, x => x.WithStrictOrdering());
+
+        collection.AcceptChanges();
+        collection.HasChanges.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Move_Should_LeaveNoChange_WhenTheOrderIsBackToTheAcceptedOne()
+    {
+        var collection = new TrackableCollection<string>(["a", "b", "c"]);
+
+        for (var i = 0; i < 3; i++) collection.Move(0, 2);
+
+        collection.HasChanges.Should().BeFalse();
+        collection.GetChanges().Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Move_Should_NotReportAnOrderChange_WhenOnlyANewItemMoves()
+    {
+        IList<string> collection = new TrackableCollection<string>(["a", "b"]);
+        collection.Add("new");
+
+        ((TrackableCollection<string>)collection).Move(2, 0);
+
+        ((IIiifChangeTrackable)collection).GetChanges().Should().ContainSingle(x => x.Path == "[0]" && x.Kind == IiifChangeKind.CollectionItemAdded);
+    }
+
+    [Fact]
+    public void Insert_Should_LeaveNoChange_WhenItUndoesARemoval()
+    {
+        IList<string> collection = new TrackableCollection<string>(["a", "b", "c"]);
+
+        collection.RemoveAt(1);
+        collection.Insert(1, "b");
+
+        ((IIiifChangeTrackable)collection).HasChanges.Should().BeFalse();
     }
 }

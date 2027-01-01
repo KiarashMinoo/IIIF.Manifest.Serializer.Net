@@ -276,6 +276,11 @@ public partial class TrackableObject : IIiifChangeTrackable
                     null,
                     changedAtUtc));
 
+        var keptOriginal = original.Where((_, index) => matchedOriginal[index]);
+        var keptCurrent = current.Where((_, index) => matchedCurrent[index]);
+        if (!HaveSameReferences(keptOriginal, keptCurrent))
+            entries.Add(new IiifChangeEntry(parentPath, IiifChangeKind.Modified, propertyName, original, current, changedAtUtc));
+
         for (var currentIndex = 0; currentIndex < current.Count; currentIndex++)
         {
             var item = current[currentIndex];
@@ -320,26 +325,9 @@ public partial class TrackableObject : IIiifChangeTrackable
             : [];
     }
 
-    private static bool HaveSameReferences(IReadOnlyList<object?> original, IReadOnlyList<object?> current)
+    private static bool HaveSameReferences(IEnumerable<object?> original, IEnumerable<object?> current)
     {
-        if (original.Count != current.Count) return false;
-
-        var matched = new bool[original.Count];
-        for (var currentIndex = 0; currentIndex < current.Count; currentIndex++)
-        {
-            var found = false;
-            for (var originalIndex = 0; originalIndex < original.Count; originalIndex++)
-            {
-                if (matched[originalIndex] || !ReferenceEquals(original[originalIndex], current[currentIndex])) continue;
-                matched[originalIndex] = true;
-                found = true;
-                break;
-            }
-
-            if (!found) return false;
-        }
-
-        return true;
+        return original.SequenceEqual(current, ReferenceEqualityComparer.Instance);
     }
 
     private static string CombinePath(string parentPath, string childPath)
@@ -353,7 +341,7 @@ public partial class TrackableObject : IIiifChangeTrackable
     {
         internal static readonly ReferenceEqualityComparer Instance = new();
 
-        bool IEqualityComparer<object>.Equals(object? x, object? y) => ReferenceEquals(x, y);
-        int IEqualityComparer<object>.GetHashCode(object obj) => RuntimeHelpers.GetHashCode(obj);
+        bool IEqualityComparer<object?>.Equals(object? x, object? y) => ReferenceEquals(x, y);
+        int IEqualityComparer<object?>.GetHashCode(object? obj) => RuntimeHelpers.GetHashCode(obj);
     }
 }

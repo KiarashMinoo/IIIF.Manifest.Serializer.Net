@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Reflection;
 using AwesomeAssertions;
+using IIIF.Manifests.Serializer.Editor;
 using IIIF.Manifests.Serializer.Extensions;
 using IIIF.Manifests.Serializer.Nodes;
 using IIIF.Manifests.Serializer.Viewer;
@@ -27,6 +28,7 @@ public class AssemblyDependencyTests
     private static readonly Assembly TextGranularityAssembly = typeof(TextGranularity).Assembly;
     private static readonly Assembly ViewerCoreAssembly = typeof(ImageTileSource).Assembly;
     private static readonly Assembly ViewerSkiaAssembly = typeof(ImageRenderer).Assembly;
+    private static readonly Assembly EditorCoreAssembly = typeof(ResourceTree).Assembly;
 
     [Fact]
     public void CoreAssembly_Should_NotReferenceAnyExtension()
@@ -83,6 +85,20 @@ public class AssemblyDependencyTests
     {
         ReferencedNames(ViewerSkiaAssembly).Should().BeSubsetOf(
             ["netstandard", "IIIF.Manifest.Serializer.Net", "IIIF.Manifest.Serializer.Net.Viewer.Core", "SkiaSharp"]);
+    }
+
+    [Fact]
+    public void OtherAssemblies_Should_NotReferenceTheEditor()
+    {
+        new[] { CoreAssembly, NavPlaceAssembly, GeoreferenceAssembly, TextGranularityAssembly, ViewerCoreAssembly, ViewerSkiaAssembly }
+            .SelectMany(ReferencedNames)
+            .Should().NotContain(n => n.StartsWith("IIIF.Manifest.Serializer.Net.Editor"));
+    }
+
+    [Fact]
+    public void EditorCoreAssembly_Should_OnlyReferenceCoreAndViewerCore()
+    {
+        ReferencedNames(EditorCoreAssembly).Should().BeSubsetOf(["netstandard", "IIIF.Manifest.Serializer.Net", "IIIF.Manifest.Serializer.Net.Viewer.Core"]);
     }
 
     private static string[] ReferencedNames(Assembly assembly)

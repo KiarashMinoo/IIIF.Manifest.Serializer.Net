@@ -78,6 +78,9 @@ was to reshape it into a **version-aware** SDK:
 - `viewer/IIIF.Manifest.Serializer.Net.Viewer.Maui` - the .NET MAUI control, like the WPF one but with touch input. The solution builds it for
   plain .NET, and on Windows also for Windows; `-p:BuildMobile=true` adds Android, iOS, and macOS, which need workloads and not Linux. Its tests run anywhere.
   `viewer/Shared` holds files that both controls compile. See [`docs/Viewer/Maui/README.md`](docs/Viewer/Maui/README.md).
+- `editor/IIIF.Manifest.Serializer.Net.Editor.Core` - hit testing, selection, and tree view models for an editor, on top of Viewer.Core
+  and without a UI dependency. `publish-nuget.yml` and the smoke test leave it out until issue #43. See
+  [`docs/Editor/Core/README.md`](docs/Editor/Core/README.md).
 - `IIIF.Manifests.Serializer.Validation` - an opt-in, version-aware validation layer
   (`IiifValidator.ValidateManifest`/`ValidateCollection`/`ValidateJson`) separate from parsing,
   which stays tolerant by design. See [`docs/README.md`](docs/README.md#validation).

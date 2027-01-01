@@ -190,6 +190,8 @@ viewer/                               Viewer packages
   IIIF.Manifest.Serializer.Net.Viewer.Wpf        WPF control: input, data binding, sign-in window
   IIIF.Manifest.Serializer.Net.Viewer.Maui       .NET MAUI control: touch input, data binding, sign-in page
   Shared                                         Source files that both controls compile
+editor/                               Editor packages, not published yet
+  IIIF.Manifest.Serializer.Net.Editor.Core       UI-independent hit testing, selection, and tree view models
 examples/
   IIIF.Manifest.Serializer.Net.Examples          Small hand-picked feature demos
   IIIF.Manifest.Serializer.Net.Cookbook          Every github.com/IIIF/cookbook-recipes recipe, runnable
@@ -468,12 +470,13 @@ subfolders, `Properties/Services` has 4).
 - [SystemTextJson](SystemTextJson/README.md) `Types:4` `Files:4` `Diagrams:✓`
 - [Validation](Validation/README.md) `Types:5` `Files:6` `Diagrams:✓`
 - [Viewer](Viewer/README.md) *(index, with a first example for WPF and .NET MAUI)*
-- [Viewer.Core](Viewer/Core/README.md) `Types:54` `Files:53` `Diagrams:✓`
-- [Viewer.Skia](Viewer/Skia/README.md) `Types:13` `Files:12` `Diagrams:✓`
+- [Viewer.Core](Viewer/Core/README.md) `Types:55` `Files:54` `Diagrams:✓`
+- [Viewer.Skia](Viewer/Skia/README.md) `Types:12` `Files:11` `Diagrams:✓`
 - [Viewer.Wpf](Viewer/Wpf/README.md) `Types:7` `Files:9` `Diagrams:✓`
 - [Viewer.Maui](Viewer/Maui/README.md) `Types:19` `Files:25` `Diagrams:✓`
+- [Editor.Core](Editor/Core/README.md) `Types:7` `Files:8` `Diagrams:✓`
 
-**Totals**: more than 200 public API types across 258 source files documented in 53 source folders (plus the `Extensions`
+**Totals**: more than 200 public API types across 266 source files documented in 54 source folders (plus the `Extensions`
 navigational index), spanning the core SDK (`src/IIIF.Manifest.Serializer.Net/`) and all 3
 extension packages.
 

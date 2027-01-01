@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using IIIF.Manifests.Serializer.ChangeTracking;
 using IIIF.Manifests.Serializer.Shared.Trackable.Core;
 
@@ -9,7 +10,7 @@ public partial class TrackableCollection
     {
         if (!visited.Add(this)) return false;
 
-        if (_removedItems.Count > 0) return true;
+        if (_baseline?.Any(x => x.ModificationType == ModificationType.Removed) == true || IsReordered()) return true;
 
         foreach (var descriptor in _items)
         {
@@ -53,24 +54,49 @@ public partial class TrackableCollection
             }
         }
 
-        foreach (var (descriptor, originalIndex) in _removedItems)
+        if (_baseline is null) return;
+
+        for (var index = 0; index < _baseline.Count; index++)
         {
+            var descriptor = _baseline[index];
+            if (descriptor.ModificationType != ModificationType.Removed) continue;
+
             entries.Add(new IiifChangeEntry(
-                $"[{originalIndex}]",
+                $"[{index}]",
                 IiifChangeKind.CollectionItemRemoved,
                 null,
                 descriptor.OriginalValue,
                 null,
                 changedAtUtc));
         }
+
+        // One entry with both orders: which of the items "moved" is ambiguous.
+        if (IsReordered())
+            entries.Add(new IiifChangeEntry(
+                string.Empty,
+                IiifChangeKind.Modified,
+                null,
+                _baseline.Select(x => x.OriginalValue).ToArray(),
+                _items.Select(x => x.Value).ToArray(),
+                changedAtUtc));
+    }
+
+    /// <summary>
+    ///     Whether the accepted items that are still here follow each other in a different order. Added and removed
+    ///     items don't count, as they have entries of their own.
+    /// </summary>
+    private bool IsReordered()
+    {
+        return _baseline is not null &&
+               !_baseline.Where(x => x.ModificationType != ModificationType.Removed)
+                   .SequenceEqual(_items.Where(x => x.ModificationType != ModificationType.Added), DescriptorComparer.Instance);
     }
 
     internal override void ClearChangesCore(HashSet<object> visited)
     {
         if (!visited.Add(this)) return;
 
-        _removedItems.Clear();
-        _removedOriginalIndices.Clear();
+        _baseline = null;
 
         for (var index = 0; index < _items.Count; index++)
         {
@@ -78,7 +104,14 @@ public partial class TrackableCollection
             ClearNestedChanges(descriptor.Value, visited);
             _items[index] = _descriptorFactory(descriptor.Value);
         }
+    }
 
-        _baselineCount = _items.Count;
+    // Descriptors are boxed structs, which compare by value otherwise.
+    private sealed class DescriptorComparer : IEqualityComparer<IElementDescriptor>
+    {
+        internal static readonly DescriptorComparer Instance = new();
+
+        public bool Equals(IElementDescriptor? x, IElementDescriptor? y) => ReferenceEquals(x, y);
+        public int GetHashCode(IElementDescriptor obj) => RuntimeHelpers.GetHashCode(obj);
     }
 }

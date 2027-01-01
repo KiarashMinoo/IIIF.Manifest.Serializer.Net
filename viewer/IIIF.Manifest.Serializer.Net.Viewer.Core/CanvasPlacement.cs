@@ -28,4 +28,15 @@ public sealed record CanvasPlacement(Canvas Canvas, int Index, ContentRegion Bou
             canvasRegion.Width * scaleX,
             canvasRegion.Height * scaleY);
     }
+
+    /// <summary>
+    ///     Converts a point in the view's content coordinates to a point on the canvas, e.g. to find what was clicked.
+    /// </summary>
+    public ContentPoint ToCanvas(ContentPoint contentPoint)
+    {
+        var size = CanvasGeometry.GetSize(Canvas);
+        return new ContentPoint(
+            (contentPoint.X - Bounds.X) * size.Width / Bounds.Width,
+            (contentPoint.Y - Bounds.Y) * size.Height / Bounds.Height);
+    }
 }

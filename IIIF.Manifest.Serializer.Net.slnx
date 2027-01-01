@@ -1,4 +1,7 @@
 <Solution>
+    <Folder Name="/editor/">
+        <Project Path="editor/IIIF.Manifest.Serializer.Net.Editor.Core/IIIF.Manifest.Serializer.Net.Editor.Core.csproj" />
+    </Folder>
     <Folder Name="/examples/">
         <Project Path="examples/IIIF.Manifest.Serializer.Net.Cookbook/IIIF.Manifest.Serializer.Net.Cookbook.csproj" />
         <Project Path="examples/IIIF.Manifest.Serializer.Net.Examples/IIIF.Manifest.Serializer.Net.Examples.csproj" />

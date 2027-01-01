@@ -542,4 +542,22 @@ public class BaseNode<TBaseNode> : BaseItem<TBaseNode> where TBaseNode : BaseNod
         Items = Items.Without(item);
         return (TBaseNode)this;
     }
+
+    /// <summary>
+    ///     Adds an item at a position in <see cref="Items" />, moving the following ones back.
+    /// </summary>
+    public TBaseNode InsertItem<TItem>(int index, TItem item) where TItem : IBaseItem
+    {
+        Items = Items.WithInserted(index, item);
+        return (TBaseNode)this;
+    }
+
+    /// <summary>
+    ///     Moves an item within <see cref="Items" />. <paramref name="toIndex" /> is its index after the move.
+    /// </summary>
+    public TBaseNode MoveItem(int fromIndex, int toIndex)
+    {
+        Items = Items.WithMoved(fromIndex, toIndex);
+        return (TBaseNode)this;
+    }
 }

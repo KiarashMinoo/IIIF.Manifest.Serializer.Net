@@ -19,7 +19,7 @@ public sealed class RangeReference : BaseItem<RangeReference>
     }
 
     [JsonConstructor]
-    public RangeReference(string id) : base(id, "Range")
+    public RangeReference(string id) : base(id, "sc:Range")
     {
     }
 }

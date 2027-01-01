@@ -240,6 +240,24 @@ public sealed partial class Manifest : BaseNode<Manifest>, IViewingDirectionSupp
         return this;
     }
 
+    /// <summary>
+    ///     Adds a range at a position in <see cref="Structures" />, moving the following ones back.
+    /// </summary>
+    public Manifest InsertStructure(int index, Structure structure)
+    {
+        Structures = Structures.WithInserted(index, structure);
+        return this;
+    }
+
+    /// <summary>
+    ///     Moves a range within <see cref="Structures" />. <paramref name="toIndex" /> is its index after the move.
+    /// </summary>
+    public Manifest MoveStructure(int fromIndex, int toIndex)
+    {
+        Structures = Structures.WithMoved(fromIndex, toIndex);
+        return this;
+    }
+
     private IReadOnlyCollection<Sequence> BuildLegacySequences()
     {
         var canvases = Items.OfType<Canvas>().ToList();

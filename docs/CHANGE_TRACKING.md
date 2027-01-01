@@ -62,6 +62,18 @@ Items[0].Items[0].Height         Modified
 
 Reference matching is occurrence-aware. If the same object reference appears twice and one occurrence is removed, exactly one removal is reported.
 
+Items can also be inserted and moved: `InsertItem`/`MoveItem` on every node, `InsertStructure`/`MoveStructure` on a manifest, and
+`Insert`/`Move` on `TrackableCollection<T>`. A new order of the accepted items is one entry for the collection itself, with both orders
+as its values:
+
+```text
+Items                            Modified
+```
+
+An insertion or removal alone isn't a new order, even though the items behind it get other indices. Only the result counts:
+if the accepted items are back in their accepted order, nothing is reported, whatever happened in between. Putting a removed
+item back where it was cancels the removal.
+
 Value-like collections such as `Label`, `Metadata`, `Homepage`, and `Rendering` remain property-level values when replaced. Mutations to trackable descendants still recurse normally.
 
 ## Paths

@@ -106,7 +106,6 @@ the images.
 | `PanZoomOptions` | record | Zoom limits and inertia. | `MinScaleRelativeToFit` (1), `MaxScale` (4), `Friction` (4), `MinCoastingSpeed` (20) |
 | `PanZoomPhase` | enum | What the controller is doing. | `Idle`, `Interacting`, `Coasting` |
 | `Viewport` | record struct | The visible part of the content. | `X`, `Y`, `Scale`, `Width`, `Height`, `IsEmpty`, `VisibleRegion`, `ToContent` |
-| `ContentPoint` | record struct | A position in content coordinates. | `X`, `Y` |
 | `ImageRenderer` | class | Draws images, and loads and caches their tiles. | `SetImages`, `Render`, `RetryFailed`, `ClearCache`, `IsLoading`, `CacheSizeInBytes`, `RepaintNeeded`, `LoadFailed`, `Dispose` |
 | `ImageRendererOptions` | record | Resource limits. | `CacheBudgetInBytes` (256 MiB), `MaxConcurrentLoads` (6) |
 | `ImageLoadFailedEventArgs` | class | Describes a failed load. | `Source`, `Url`, `Exception` |

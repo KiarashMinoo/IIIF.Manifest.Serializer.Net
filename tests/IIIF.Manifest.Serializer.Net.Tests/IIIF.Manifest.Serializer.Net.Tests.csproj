@@ -26,6 +26,7 @@
     <ItemGroup>
         <ProjectReference Include="..\..\examples\IIIF.Manifest.Serializer.Net.Cookbook\IIIF.Manifest.Serializer.Net.Cookbook.csproj"/>
         <ProjectReference Include="..\..\examples\IIIF.Manifest.Serializer.Net.Examples\IIIF.Manifest.Serializer.Net.Examples.csproj"/>
+        <ProjectReference Include="..\..\editor\IIIF.Manifest.Serializer.Net.Editor.Core\IIIF.Manifest.Serializer.Net.Editor.Core.csproj"/>
         <ProjectReference Include="..\..\extensions\IIIF.Manifest.Serializer.Net.Georeference\IIIF.Manifest.Serializer.Net.Georeference.csproj"/>
         <ProjectReference Include="..\..\extensions\IIIF.Manifest.Serializer.Net.NavPlace\IIIF.Manifest.Serializer.Net.NavPlace.csproj"/>
         <ProjectReference Include="..\..\extensions\IIIF.Manifest.Serializer.Net.TextGranularity\IIIF.Manifest.Serializer.Net.TextGranularity.csproj"/>

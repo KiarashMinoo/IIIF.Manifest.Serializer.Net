@@ -237,7 +237,7 @@ Things to know:
 | `CanvasNavigator` | class | Groups canvases into views and keeps track of the current one. | `LayoutMode`, `ViewingDirection`, `Canvases`, `Views`, `CurrentIndex`, `CurrentView`, `CurrentCanvas`, `GoToNext`, `GoToPrevious`, `GoTo`, `CanGoToNext`, `CanGoToPrevious`, `GetAdjacentCanvases`, `CurrentChanged` |
 | `CanvasLayoutMode` | enum | How canvases are presented. | `Individuals`, `Paged`, `Continuous` |
 | `CanvasView` | class | The canvases shown together. | `Canvases`, `Width`, `Height`, `IsInPageOrder`, `FindCanvases` |
-| `CanvasPlacement` | record | A canvas and its place in a view. | `Canvas`, `Index`, `Bounds`, `ToContent` |
+| `CanvasPlacement` | record | A canvas and its place in a view. | `Canvas`, `Index`, `Bounds`, `ToContent`, `ToCanvas` |
 | `CanvasImageLoader` | class | Resolves and places the images of canvases, and keeps them. | `LoadAsync`, `Preload` |
 | `LoadedImages` | record | What `LoadAsync` returns. | `Images`, `Restricted` |
 | `RestrictedImage` | record | An image without full access. | `Canvas`, `Bounds`, `Access` |
@@ -256,6 +256,7 @@ Things to know:
 | `TableOfContents` | static class | Builds the navigation tree from the ranges. | `GetTableOfContents` |
 | `TableOfContentsEntry` | record | A chapter or section. | `Range`, `Target`, `Canvases`, `Children` |
 | `CanvasTarget` | record | A canvas, or a part of one. | `CanvasId`, `Region` |
+| `ContentPoint` | record struct | A position in canvas or view coordinates. | `X`, `Y` |
 | `ContentRegion` | record struct | A rectangle in canvas or view coordinates. | `X`, `Y`, `Width`, `Height` |
 | `TileSourceOptions` | record | Client-side choices. | `Format` (JPEG), `Quality` (`default`), `FallbackTileSize` (512) |
 | `PyramidLevel` | record | One resolution. | `ScaleFactor`, `Size`, `TileSize`, `Columns`, `Rows` |

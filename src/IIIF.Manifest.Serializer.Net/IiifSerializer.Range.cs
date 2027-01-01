@@ -37,7 +37,7 @@ public static partial class IiifSerializer
         return item switch
         {
             Structure nested => WriteV3Range(nested),
-            _ => new JObject { ["id"] = item.Id, ["type"] = item.Type }
+            _ => new JObject { ["id"] = item.Id, ["type"] = item is RangeReference ? "Range" : "Canvas" }
         };
     }
 

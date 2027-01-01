@@ -1,4 +1,4 @@
-namespace IIIF.Manifests.Serializer.Viewer.Skia;
+namespace IIIF.Manifests.Serializer.Viewer;
 
 /// <summary>
 ///     A point in content coordinates, e.g. those of a IIIF canvas, origin at the top left.

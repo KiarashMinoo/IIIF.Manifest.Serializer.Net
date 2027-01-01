@@ -158,7 +158,7 @@ paint onto a `Canvas` live one level down, in [`Contents`](Contents/README.md).
 - **Key methods**:
   - `SetSequenceId(string)` - legacy-JSON-shaping affordance only, **not** obsolete (no deprecated concept of its own).
   - `AddTopLevelService<TService>(TService)`/`RemoveTopLevelService<TService>(TService)` - distinct from inherited `AddService`/`RemoveService` (inline vs. centralized).
-  - `AddStructure(Structure)`/`RemoveStructure(Structure)`.
+  - `AddStructure(Structure)`/`InsertStructure(int, Structure)`/`MoveStructure(int, int)`/`RemoveStructure(Structure)`.
   - `[Obsolete(error: true)]` **AddSequence**/**RemoveSequence** - superseded by `Items`/`AddItem`.
 - **Constructors**: `[JsonConstructor] internal Manifest(string id)`; `Manifest(string id, IReadOnlyCollection<Label> labels)`; `Manifest(string id, Label label)`.
 - **Usage Recipe**:
