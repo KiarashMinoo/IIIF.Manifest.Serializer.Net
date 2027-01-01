@@ -25,6 +25,8 @@ internal sealed class ListEdit<T> : IEditCommand where T : class
         _index = index;
     }
 
+    private bool IsMove => ReferenceEquals(_removed, _inserted);
+
     private TrackableCollection<T> List => (TrackableCollection<T>)_getList();
 
     /// <summary>Inserts an item, by default at the end.</summary>
@@ -65,16 +67,11 @@ internal sealed class ListEdit<T> : IEditCommand where T : class
 
     public bool TryMerge(IEditCommand next)
     {
-        // Only for a replacement that is replaced again, as it happens while typing.
-        if (next is not ListEdit<T> other || !IsReplacement(this) || !IsReplacement(other) || !ReferenceEquals(other._removed, _inserted)) return false;
+        // Only for something new that is replaced again, as it happens while typing.
+        if (next is not ListEdit<T> other || _inserted is null || IsMove || other._inserted is null || other.IsMove || !ReferenceEquals(other._removed, _inserted)) return false;
 
         _inserted = other._inserted;
         return true;
-
-        static bool IsReplacement(ListEdit<T> edit)
-        {
-            return edit._removed is not null && edit._inserted is not null && !ReferenceEquals(edit._removed, edit._inserted);
-        }
     }
 
     // Positions are only known now, since the command may be part of a group.
@@ -89,13 +86,12 @@ internal sealed class ListEdit<T> : IEditCommand where T : class
 
         if (_inserted is null) return true;
 
-        var isMove = ReferenceEquals(_removed, _inserted);
-        if (!isMove && IndexOf(list, _inserted) >= 0) throw new InvalidOperationException("The item is already in the list.");
+        if (!IsMove && IndexOf(list, _inserted) >= 0) throw new InvalidOperationException("The item is already in the list.");
 
         _to = _index ?? (_removed is null ? list.Count : _from);
-        if (_to < 0 || _to > (isMove ? list.Count - 1 : list.Count)) throw new ArgumentOutOfRangeException("index", _to, "The position isn't in the list.");
+        if (_to < 0 || _to > (IsMove ? list.Count - 1 : list.Count)) throw new ArgumentOutOfRangeException("index", _to, "The position isn't in the list.");
 
-        return !isMove || _from != _to;
+        return !IsMove || _from != _to;
     }
 
     // If something else has changed the list, this does what is still possible.

@@ -9,6 +9,9 @@
 - [Trees](#trees)
 - [Editing the ranges](#editing-the-ranges)
 - [Undo and redo](#undo-and-redo)
+- [Saving and validation](#saving-and-validation)
+- [Property inspector](#property-inspector)
+- [Adding images](#adding-images)
 - [Types & Members](#types--members)
 - [Diagrams](#diagrams)
 - [Package Dependencies](#package-dependencies)
@@ -18,10 +21,10 @@
 
 `IIIF.Manifest.Serializer.Net.Editor.Core` holds the parts of a manifest editor that don't depend on a UI framework:
 finding the annotation under the pointer, a selection that several views share, view models for a tree of the
-document and a tree of its ranges, and commands with undo and redo. Source: `editor/IIIF.Manifest.Serializer.Net.Editor.Core`, namespace
+document and a tree of its ranges, commands with undo and redo, a property inspector, and saving with validation. Source: `editor/IIIF.Manifest.Serializer.Net.Editor.Core`, namespace
 `IIIF.Manifests.Serializer.Editor`.
 
-It isn't on nuget.org yet. The property inspector, validation, saving, and the WPF editor follow in issues #40 to #43.
+It isn't on nuget.org yet. The WPF editor, the MAUI inspector, and samples follow in issues #41 to #43.
 
 [↑ Back to top](#contents)
 
@@ -34,7 +37,12 @@ using IIIF.Manifests.Serializer.Viewer;
 
 var selection = new SelectionModel();
 using var structure = new StructureTree(manifest, selection); // bind a tree view to structure.Nodes
-var history = new EditHistory();                              // and buttons to history.UndoCommand and RedoCommand
+using var document = new EditorDocument(manifest)             // and buttons to document.SaveCommand,
+{
+    Writer = (json, cancellationToken) => File.WriteAllTextAsync(path, json, cancellationToken)
+};
+var history = document.History;                               // history.UndoCommand, and history.RedoCommand
+using var inspector = new PropertyInspector(document, selection);
 using var ranges = new RangeTree(manifest, selection, history); // another tree view to ranges.Nodes
 
 // A click on the canvas, with the viewport of Viewer.Skia:
@@ -137,6 +145,7 @@ position after the move.
 | --- | --- |
 | Canvases, and the items of collections, canvases, and annotation pages | `Insert`, `Remove`, `Move` |
 | Images and other annotations of a canvas | `AddAnnotation` |
+| Behavior | `AddBehavior`, `RemoveBehavior` |
 | Metadata | `InsertMetadata`, `RemoveMetadata`, `MoveMetadata`, `ReplaceMetadata` |
 | Properties | `SetLabel`, `SetSummary`, `SetRights`, `SetRequiredStatement`, and `Set` for others whose setter can restore the old value |
 | Ranges | The methods of a `RangeTree` that was created with the history |
@@ -150,7 +159,7 @@ position after the move.
 - The history keeps 100 steps, or as many as `maxDepth` says.
 - Undoing a removal puts the same object back, but doesn't select it again. Its tree node is a new one, and collapsed.
 - Use the history on the UI thread, and not from an event of the document: `Execute`, `Undo`, and `Redo` throw an
-  `InvalidOperationException` there. An inspector must therefore not write a value back when it is told about a change.
+  `InvalidOperationException` there. `PropertyInspector` ignores values that controls write back when it updates them.
 
 For changes that come in quick succession, pass `coalesce: true`. Changes of the same property, or of the same metadata
 entry, are then one step until `EndCoalescing`:
@@ -164,7 +173,7 @@ void OnPointerReleased() => history.EndCoalescing();
 
 The canvas needs to have a width already. Undoing calls the setter with the old value, which is null if there was none, and
 setters for numbers and dates, such as `SetWidth`, `SetDuration`, and `SetNavDate`, can't store that. Don't use `Set` for
-such a property while it is empty. Lists without a setter, such as `Behavior`, have no command yet.
+such a property while it is empty.
 
 The history and [change tracking](../../CHANGE_TRACKING.md) don't know each other. `HasChanges` is false exactly when the
 document is as it was last accepted: after undoing everything, or, if `AcceptChanges()` was called on saving, after undoing or
@@ -172,6 +181,81 @@ redoing back to that point. Call `EndCoalescing` when saving too, or the next ch
 
 Implement `IEditCommand` for other changes. `Do` is also called for redo, and has to put the same objects back then,
 because later commands refer to them.
+
+[↑ Back to top](#contents)
+
+## Saving and validation
+
+`EditorDocument` holds the manifest or collection that is open, its `EditHistory`, and the IIIF version to save it as.
+
+- `SaveAsync` passes the JSON to `Writer`, and calls `AcceptChanges()` when that is done. If writing fails, the document stays
+  changed. `SaveCommand` does the same for a button, and raises `SaveFailed` instead of throwing.
+- Edits made while the file is written aren't in it, so `HasChanges` stays true until the next save.
+- `Issues` holds what [`IiifValidator`](../../Validation/README.md) finds, and the resource and property each one belongs to. It
+  is up to date after every step. Each step validates the whole document.
+- Errors don't keep the document from being saved. Check `IsValid` first if they should.
+- `Version` is 3.0 unless set. With 2.x, `Issues` also lists what that version can't express.
+- `Serialize` returns the JSON without saving. `SerializeChanges` returns only what changed since the last save, and
+  `GetChangeSet` lists the changes, including removals. Both are for manifests only. See
+  [change tracking](../../CHANGE_TRACKING.md#changed-manifests) for what a changed manifest contains.
+
+What the library doesn't read is missing after saving. In 3.0 documents, that includes `navDate`, `accompanyingCanvas`, and
+all languages but the first of a metadata label. A 2.x file doesn't say which language a label or description is in.
+
+[↑ Back to top](#contents)
+
+## Property inspector
+
+`PropertyInspector` shows the label, summary, metadata, rights, required statement, and behaviors of the selected manifest,
+collection, canvas, or range, for two-way binding. For an entry of a range, it shows the canvas or range the entry refers to.
+Every edit is a step of the document's history.
+
+```csharp
+inspector.Label.Rows[0].Text = "Book of hours";
+inspector.Label.Add("Stundenbuch", "de");
+inspector.Rights = "http://creativecommons.org/publicdomain/mark/1.0/";
+
+var row = inspector.Metadata.Add();
+row.Label = "Author";
+row.Values.Rows[0].Text = "Unknown";
+
+inspector.Behaviors.First(x => x.Value == "paged").IsSelected = true;
+inspector.EndEdit(); // e.g. when a text box loses the focus
+```
+
+- Texts have one row per language. Values typed into the same property are one step until `EndEdit`.
+- A row without text isn't stored, but stays in the list until another resource is selected. So a new row can be filled in
+  at leisure, and an emptied one typed into again.
+- `Behaviors` offers the values that are valid for the type of resource, and others only if the document has them. Which of them
+  exclude each other is left to `Issues`.
+- A `viewingHint` from a 2.x document is shown as a behavior, and becomes one when the behaviors are edited.
+- `Issues` are those of the selected resource. `Property` of an issue says where to show it, e.g. `label`.
+- `CanEdit` is false if nothing is selected, or something without these properties, such as an annotation. The manifests and
+  collections inside a collection are only references, which are saved with their label. `CanEditDetails` is false for them.
+
+[↑ Back to top](#contents)
+
+## Adding images
+
+`ImageProbe` reads the `info.json` of an image service, and `NewImage.FromFile` the header of a file. The result creates a
+canvas for the image, or an annotation for an existing one:
+
+```csharp
+var image = await new ImageProbe(infoProvider).ProbeAsync("https://example.org/iiif/page-1");
+history.Execute(EditCommands.Insert(manifest, image.CreateCanvas(manifest, new Label("Page 1"))));
+
+using var file = File.OpenRead(path);
+var overlay = NewImage.FromFile(file, "https://example.org/images/detail.jpg");
+history.Execute(EditCommands.AddAnnotation(canvas, overlay.CreateAnnotation(canvas)));
+```
+
+- `infoProvider` is the `IImageInfoProvider` the viewer uses too, so logins and caches are shared.
+- `ProbeAsync` takes the URL of the service or of its `info.json`. It throws an `ArgumentException` for other kinds of URLs, an
+  `InvalidDataException` if the answer doesn't describe an image, and a `NotSupportedException` for Image API 1.x.
+- `FromFile` knows JPEG, PNG, GIF, WebP, and TIFF, and doesn't decode or upload anything. Pass the URL under which the
+  manifest's readers will find the file. An `InvalidDataException` means that the size couldn't be read.
+- Photos that are stored sideways get the size browsers show them with. Viewer.Skia doesn't turn them yet.
+- `CreateAnnotation` puts an image of another shape in the middle of the canvas, as large as fits.
 
 [↑ Back to top](#contents)
 
@@ -189,6 +273,15 @@ because later commands refer to them.
 | `EditHistory` | class | Runs commands, and undoes and redoes them. | `Execute`, `Undo`, `Redo`, `UndoCommand`, `RedoCommand`, `CanUndo`, `CanRedo`, `EndCoalescing`, `Clear`, `MaxDepth` |
 | `EditCommands` | static class | Creates commands. | See [Undo and redo](#undo-and-redo) |
 | `IEditCommand` | interface | A change that can be taken back. | `Do`, `Undo`, `TryMerge` |
+| `EditorDocument` | class | The open document: history, validation, and saving. | `Resource`, `History`, `Version`, `Issues`, `IsValid`, `HasChanges`, `IsSaving`, `Writer`, `SaveAsync`, `SaveCommand`, `SaveFailed`, `Serialize`, `SerializeChanges`, `GetChangeSet`, `Dispose` |
+| `SaveFailedEventArgs` | class | Why `SaveCommand` couldn't save. | `Exception` |
+| `ValidationIssue` | record | Something the validator found. | `Resource`, `Property`, `Error`, `Severity`, `Message` |
+| `PropertyInspector` | class | The properties of the selected resource, editable. | `Resource`, `CanEdit`, `CanEditDetails`, `Label`, `Summary`, `Metadata`, `Rights`, `RequiredStatementLabel`, `RequiredStatementValue`, `Behaviors`, `Issues`, `EndEdit`, `Dispose` |
+| `TextList`, `TextRow` | classes | A text in several languages. | `Rows`, `Add`, `Remove`; `Text`, `Language` |
+| `MetadataList`, `MetadataRow` | classes | The metadata entries. | `Rows`, `Add`, `Remove`, `Move`; `Label`, `Values` |
+| `BehaviorOption` | class | A behavior to switch on or off. | `Value`, `IsSelected`, `IsValid` |
+| `ImageProbe` | class | Reads the `info.json` of an image service. | `ProbeAsync` |
+| `NewImage` | class | An image that can be added. | `FromFile`, `CreateCanvas`, `CreateAnnotation`, `Url`, `Format`, `Width`, `Height`, `ServiceId`, `ServiceVersion` |
 
 [↑ Back to top](#contents)
 
@@ -202,6 +295,13 @@ flowchart LR
     RangeTree <-->|IsSelected| SelectionModel
     RangeTree -->|Insert, Remove, Move| EditHistory
     EditCommands -->|Execute| EditHistory
+    SelectionModel -->|Current| PropertyInspector
+    PropertyInspector -->|edits| EditHistory
+    ImageProbe --> NewImage
+    NewImage -->|canvas, annotation| EditCommands
+    Manifest -.->|PropertyChanged| EditorDocument
+    EditorDocument -->|Issues| PropertyInspector
+    EditorDocument -->|JSON| Writer
     EditHistory -->|Do, Undo| Manifest
     Manifest -.->|PropertyChanged| StructureTree
     Manifest -.->|PropertyChanged| RangeTree

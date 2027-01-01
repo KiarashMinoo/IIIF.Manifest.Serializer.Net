@@ -191,7 +191,7 @@ viewer/                               Viewer packages
   IIIF.Manifest.Serializer.Net.Viewer.Maui       .NET MAUI control: touch input, data binding, sign-in page
   Shared                                         Source files that both controls compile
 editor/                               Editor packages, not published yet
-  IIIF.Manifest.Serializer.Net.Editor.Core       UI-independent hit testing, selection, tree view models, and undo/redo
+  IIIF.Manifest.Serializer.Net.Editor.Core       UI-independent hit testing, selection, trees, undo/redo, property inspector, and saving
   IIIF.Manifest.Serializer.Net.Editor.Maui       .NET MAUI controls: canvas and tree with one selection, toolbar
 examples/
   IIIF.Manifest.Serializer.Net.Examples          Small hand-picked feature demos
@@ -278,6 +278,7 @@ if (!result.IsValid)
 - **`IiifValidator.ValidateManifest`/`ValidateCollection`** validate an already-constructed model
   object; **`ValidateJson`** parses first (via `IiifSerializer.DeserializeManifest`) and reports a
   parse failure as a single `Error`-severity finding rather than throwing.
+- **`IiifValidator.GetValidBehaviors`** returns the `behavior` values that are valid for a type of resource.
 - **`IiifValidationResult.IsValid`** is `true` whenever no `Error`-severity finding exists -
   `Warning`/`Info` findings never make a document "invalid" on their own.
 - **Version-aware**: `IiifValidationOptions.Version` makes some rules target-version-specific - e.g.
@@ -289,7 +290,7 @@ if (!result.IsValid)
   imported real-world data.
 - Current rule coverage: required `label` (Manifest/Collection), `Canvas` requiring height+width
   and/or duration, `behavior` values checked against the Presentation API 3.0 §5.4.3 table of which
-  values are valid on which resource type, `requiredStatement` completeness, and the version-aware
+  values are valid on which resource type, `requiredStatement` completeness (both also for ranges), and the version-aware
   downgrade-lossiness warnings above. This is a foundational rule set, not an exhaustive spec
   validator - extend `IiifValidator` with additional rules as real gaps are found.
 
@@ -476,7 +477,7 @@ subfolders, `Properties/Services` has 4).
 - [Viewer.Skia](Viewer/Skia/README.md) `Types:12` `Files:11` `Diagrams:✓`
 - [Viewer.Wpf](Viewer/Wpf/README.md) `Types:7` `Files:9` `Diagrams:✓`
 - [Viewer.Maui](Viewer/Maui/README.md) `Types:20` `Files:26` `Diagrams:✓`
-- [Editor.Core](Editor/Core/README.md) `Types:10` `Files:14` `Diagrams:✓`
+- [Editor.Core](Editor/Core/README.md) `Types:21` `Files:27` `Diagrams:✓`
 - [Editor.Maui](Editor/Maui/README.md) `Types:7` `Files:8` `Diagrams:✓`
 
 **Totals**: more than 200 public API types across 275 source files documented in 55 source folders (plus the `Extensions`
