@@ -37,6 +37,12 @@ public sealed class EditHistory : INotifyPropertyChanged
     /// <inheritdoc />
     public event PropertyChangedEventHandler? PropertyChanged;
 
+    /// <summary>Raised when a step is done, or has failed. Only then is the document in a state that is meant to be seen.</summary>
+    internal event EventHandler? Completed;
+
+    /// <summary>Whether a step is being made, which can consist of several changes of the document.</summary>
+    internal bool IsRunning => _isRunning;
+
     /// <summary>How many steps can be undone.</summary>
     public int MaxDepth { get; }
 
@@ -63,7 +69,11 @@ public sealed class EditHistory : INotifyPropertyChanged
     public bool Execute(IEditCommand command, bool coalesce = false)
     {
         if (command is null) throw new ArgumentNullException(nameof(command));
-        if (!Run(command.Do)) return false;
+        if (!Run(command.Do))
+        {
+            Completed?.Invoke(this, EventArgs.Empty);
+            return false;
+        }
 
         _redo.Clear();
         if (!coalesce || !_canMerge || _undo.Count == 0 || !_undo[^1].TryMerge(command))
@@ -74,6 +84,7 @@ public sealed class EditHistory : INotifyPropertyChanged
 
         _canMerge = coalesce;
         Notify();
+        Completed?.Invoke(this, EventArgs.Empty);
         return true;
     }
 
@@ -126,6 +137,7 @@ public sealed class EditHistory : INotifyPropertyChanged
         to.Add(command);
         _canMerge = false;
         Notify();
+        Completed?.Invoke(this, EventArgs.Empty);
         return true;
     }
 
@@ -137,11 +149,15 @@ public sealed class EditHistory : INotifyPropertyChanged
         _isRunning = true;
         try
         {
-            return action();
+            var result = action();
+            _isRunning = false;
+            return result;
         }
-        finally
+        catch
         {
             _isRunning = false;
+            Completed?.Invoke(this, EventArgs.Empty);
+            throw;
         }
     }
 

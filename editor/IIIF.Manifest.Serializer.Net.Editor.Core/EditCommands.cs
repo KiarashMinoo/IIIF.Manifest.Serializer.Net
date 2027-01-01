@@ -158,6 +158,29 @@ public static class EditCommands
     }
 
     /// <summary>
+    ///     Adds a behavior, unless the resource has it already. A <c>viewingHint</c> that was read from a 2.x document becomes
+    ///     a behavior in the same step: it would otherwise still be written to 2.x, but no longer to 3.0.
+    /// </summary>
+    public static IEditCommand AddBehavior<TNode>(BaseNode<TNode> node, Behavior behavior) where TNode : BaseNode<TNode>
+    {
+        CheckNode(node);
+        if (behavior is null) throw new ArgumentNullException(nameof(behavior));
+
+        return new EditGroup(AddBehaviorSteps(node, behavior));
+    }
+
+    /// <summary>
+    ///     Removes a behavior, if the resource has it. This includes one that a 2.x document states as its <c>viewingHint</c>.
+    /// </summary>
+    public static IEditCommand RemoveBehavior<TNode>(BaseNode<TNode> node, Behavior behavior) where TNode : BaseNode<TNode>
+    {
+        CheckNode(node);
+        if (behavior is null) throw new ArgumentNullException(nameof(behavior));
+
+        return new EditGroup(RemoveBehaviorSteps(node, behavior));
+    }
+
+    /// <summary>
     ///     Replaces the value of another property whose setter can also restore the old value. Commands with the same target
     ///     and property can be coalesced.
     /// </summary>
@@ -235,6 +258,43 @@ public static class EditCommands
 
         yield return ListEdit<IBaseItem>.Insert(() => page.Items, annotation);
     }
+
+    private static IEnumerable<IEditCommand> AddBehaviorSteps<TNode>(BaseNode<TNode> node, Behavior behavior) where TNode : BaseNode<TNode>
+    {
+        if (GetViewingHintBehavior(node) is { } existing)
+        {
+            if (existing.Value == behavior.Value) yield break;
+
+            yield return ClearViewingHint(node);
+            yield return ListEdit<Behavior>.Insert(() => node.Behavior, existing);
+        }
+
+        if (node.Behavior.All(x => x.Value != behavior.Value)) yield return ListEdit<Behavior>.Insert(() => node.Behavior, behavior);
+    }
+
+    private static IEnumerable<IEditCommand> RemoveBehaviorSteps<TNode>(BaseNode<TNode> node, Behavior behavior) where TNode : BaseNode<TNode>
+    {
+        if (GetViewingHintBehavior(node)?.Value == behavior.Value) yield return ClearViewingHint(node);
+
+        foreach (var removed in node.Behavior.Where(x => x.Value == behavior.Value).ToList())
+            yield return ListEdit<Behavior>.Remove(() => node.Behavior, removed);
+    }
+
+#pragma warning disable CS0618 // The only place where the model keeps what a 2.x document said.
+    /// <summary>
+    ///     Returns the behavior that a 2.x document states as its <c>viewingHint</c>. If there are behaviors too, the hint may
+    ///     be computed from them. And <c>top</c>, which marks the topmost range, has never been a behavior.
+    /// </summary>
+    internal static Behavior? GetViewingHintBehavior<TNode>(BaseNode<TNode> node) where TNode : BaseNode<TNode>
+    {
+        return node.Behavior.Count == 0 && node.ViewingHint is { } hint && hint.Value != "top" ? new Behavior(hint.Value) : null;
+    }
+
+    private static IEditCommand ClearViewingHint<TNode>(BaseNode<TNode> node) where TNode : BaseNode<TNode>
+    {
+        return Set(node, nameof(node.ViewingHint), () => node.ViewingHint, x => node.SetViewingHint(x), null);
+    }
+#pragma warning restore CS0618
 
     private static void CheckNode(object node)
     {

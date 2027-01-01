@@ -120,4 +120,4 @@ canvas.SetHeight(2000);
 
 ## Changed manifests
 
-`Manifest.GetChangedManifest()` creates a best-effort partial manifest containing changed top-level values and changed/added canvases. Removals cannot always be represented in a valid IIIF Manifest; use `GetChangeSet().Changes` for the complete record.
+`Manifest.GetChangedManifest()` creates a best-effort partial manifest. It contains the label, summary, rights, required statement, metadata, behavior, and structures if they changed, and the canvases that were changed or added. Changed lists are written as a whole. Removals cannot always be represented in a valid IIIF Manifest; use `GetChangeSet().Changes` for the complete record.

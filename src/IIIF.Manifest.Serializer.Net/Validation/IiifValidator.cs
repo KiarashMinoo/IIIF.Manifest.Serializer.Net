@@ -54,6 +54,9 @@ public static class IiifValidator
 
         for (var i = 0; i < canvases.Count; i++) ValidateCanvas(canvases[i], $"$.items[{i}]", options, errors);
 
+        var structures = manifest.Structures.ToList();
+        for (var i = 0; i < structures.Count; i++) ValidateRange(structures[i], $"$.structures[{i}]", options, errors);
+
         if (options.Version is IiifPresentationVersion.V2_0 or IiifPresentationVersion.V2_1) ValidateManifestDowngradeLimitations(manifest, errors);
 
         return new IiifValidationResult(errors);
@@ -75,6 +78,23 @@ public static class IiifValidator
             errors.Add(new IiifValidationError("collection-items-empty", IiifValidationSeverity.Warning, "Collection has no items.", "$.items"));
 
         return new IiifValidationResult(errors);
+    }
+
+    /// <summary>
+    ///     Returns the behavior values that the Presentation API 3.0 lists for a type of resource; empty for types other than
+    ///     Manifest, Collection, Canvas, and Range.
+    /// </summary>
+    public static IReadOnlyCollection<string> GetValidBehaviors(IBaseItem resource)
+    {
+        return resource switch
+        {
+            null => throw new ArgumentNullException(nameof(resource)),
+            Manifest => [.. ManifestBehaviors],
+            Collection => [.. CollectionBehaviors],
+            Canvas => [.. CanvasBehaviors],
+            Structure => [.. RangeBehaviors],
+            _ => []
+        };
     }
 
     /// <summary>
@@ -109,6 +129,19 @@ public static class IiifValidator
         if (!hasDimensions && !hasDuration)
             errors.Add(new IiifValidationError("canvas-dimensions-required", IiifValidationSeverity.Error,
                 "Canvas must have height and width (for visual content), duration (for time-based content), or both.", path));
+    }
+
+    private static void ValidateRange(Structure range, string path, IiifValidationOptions options, List<IiifValidationError> errors)
+    {
+        ValidateBaseNode(range, path, RangeBehaviors, options, errors);
+
+        // Indices count all items, also the references between nested ranges.
+        var index = 0;
+        foreach (var item in range.Items)
+        {
+            if (item is Structure nested) ValidateRange(nested, $"{path}.items[{index}]", options, errors);
+            index++;
+        }
     }
 
     private static void ValidateBaseNode<TBaseNode>(BaseNode<TBaseNode> node, string path, HashSet<string> validBehaviors, IiifValidationOptions options, List<IiifValidationError> errors)

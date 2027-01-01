@@ -22,8 +22,8 @@ public static partial class IiifSerializer
         if (node.RequiredStatement is not null)
             obj["requiredStatement"] = new JObject
             {
-                ["label"] = BuildLanguageMapToken(node.RequiredStatement.Label.Select(x => x.Value)),
-                ["value"] = BuildLanguageMapToken(node.RequiredStatement.Value.Select(x => x.Value))
+                ["label"] = BuildLabelLanguageMapToken(node.RequiredStatement.Label),
+                ["value"] = BuildDescriptionLanguageMapToken(node.RequiredStatement.Value)
             };
 
         var partOf = node.PartOf.Select(x => new JObject { ["id"] = x.Id, ["type"] = x.Type }).ToList();
@@ -63,7 +63,7 @@ public static partial class IiifSerializer
         if (obj["requiredStatement"] is JObject requiredStatementObj)
         {
             var label = ReadLabels(requiredStatementObj["label"]);
-            var value = ReadLabels(requiredStatementObj["value"]).Select(x => new Description(x.Value)).ToList();
+            var value = ReadDescriptions(requiredStatementObj["value"]);
             node.SetRequiredStatement(new RequiredStatement(label, value));
         }
 

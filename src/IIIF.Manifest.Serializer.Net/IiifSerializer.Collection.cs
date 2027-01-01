@@ -58,7 +58,7 @@ public static partial class IiifSerializer
 
     private static Collection ReadV3Collection(JObject obj)
     {
-        var collection = new Collection(ReadRequiredString(obj, "id"), ReadLabels(obj["label"]).FirstOrDefault() ?? new Label("Untitled"));
+        var collection = new Collection(ReadRequiredString(obj, "id"), ReadLabelsOrUntitled(obj["label"]));
 
         ReadV3Behavior(obj, collection);
 
@@ -68,7 +68,7 @@ public static partial class IiifSerializer
             switch ((string?)itemObj["type"])
             {
                 case "Collection":
-                    collection.AddItem(new Collection(ReadRequiredString(itemObj, "id"), ReadLabels(itemObj["label"]).FirstOrDefault() ?? new Label("Untitled")));
+                    collection.AddItem(new Collection(ReadRequiredString(itemObj, "id"), ReadLabelsOrUntitled(itemObj["label"])));
                     break;
                 case "Manifest":
                     var manifestStub = new Manifest(ReadRequiredString(itemObj, "id"));

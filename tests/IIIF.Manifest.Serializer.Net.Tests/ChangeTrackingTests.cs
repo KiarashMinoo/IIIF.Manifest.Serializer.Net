@@ -5,6 +5,7 @@ using IIIF.Manifests.Serializer.Nodes;
 using IIIF.Manifests.Serializer.Nodes.Contents.Annotation;
 using IIIF.Manifests.Serializer.Nodes.Contents.Image.Resource;
 using IIIF.Manifests.Serializer.Properties;
+using IIIF.Manifests.Serializer.Properties.MetadataProperty;
 using IIIF.Manifests.Serializer.Properties.Services;
 using IIIF.Manifests.Serializer.Shared.Trackable.Collections;
 using IIIF.Manifests.Serializer.Shared.Trackable.Notifications;
@@ -448,5 +449,56 @@ public class ChangeTrackingTests
         return new Manifest("https://example.org/manifest", new Label("Title"))
             .AddItem(canvas)
             .SetNavPlace(new NavPlace("https://example.org/navplace").AddFeature(new Feature("https://example.org/feature/1")));
+    }
+
+    [Fact]
+    public void GetChangedManifest_Should_ContainChangedListsAsAWhole()
+    {
+        var manifest = CreateManifestWithCanvases();
+        manifest.GetChangedManifest().Metadata.Should().BeEmpty();
+
+        manifest.AddMetadata(new Metadata("Place", "Rome"));
+        manifest.Structures.First().AddItem(new CanvasReference("c2"));
+
+        var changed = manifest.GetChangedManifest();
+        changed.Metadata.Select(x => x.Label).Should().Equal("Year", "Place");
+        changed.Structures.Should().ContainSingle();
+        changed.Behavior.Should().BeEmpty();
+        changed.Items.Should().BeEmpty();
+
+        manifest.ClearChanges();
+        manifest.AddBehavior(Behavior.Paged);
+        changed = manifest.GetChangedManifest();
+        changed.Behavior.Should().ContainSingle();
+        changed.Metadata.Should().BeEmpty();
+        changed.Structures.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void GetChangedManifest_Should_NotMistakeAnUnchangedCanvasForARemovedOne()
+    {
+        var manifest = CreateManifestWithCanvases();
+        manifest.RemoveItem(manifest.Items.First());
+
+        manifest.GetChangedManifest().Items.Should().BeEmpty();
+        manifest.GetChangeSet().Changes.Should().Contain(x => x.Kind == IiifChangeKind.CollectionItemRemoved);
+    }
+
+    [Fact]
+    public void GetChangedManifest_Should_ContainACanvasFromWhichSomethingWasRemoved()
+    {
+        var manifest = CreateManifestWithCanvases();
+        var page = (AnnotationPage)((Canvas)manifest.Items.Last()).Items.Single();
+        page.RemoveItem(page.Items.Single());
+
+        manifest.GetChangedManifest().Items.Select(x => x.Id).Should().Equal("c3");
+    }
+
+    private static Manifest CreateManifestWithCanvases()
+    {
+        var manifest = new Manifest("m", new Label("Book")).AddMetadata(new Metadata("Year", "1900")).AddStructure(new Structure("r").AddItem(new CanvasReference("c1")));
+        for (var i = 1; i <= 3; i++) manifest.AddItem(new Canvas($"c{i}", new Label("Page"), 2, 1).AddAnnotation(new Annotation($"a{i}", new ImageResource("i.jpg", "image/jpeg"), $"c{i}")));
+        manifest.ClearChanges();
+        return manifest;
     }
 }
