@@ -193,6 +193,8 @@ viewer/                               Viewer packages
 editor/                               Editor packages, not published yet
   IIIF.Manifest.Serializer.Net.Editor.Core       UI-independent hit testing, selection, trees, undo/redo, property inspector, and saving
   IIIF.Manifest.Serializer.Net.Editor.Maui       .NET MAUI controls: canvas, tree, and properties with one selection, toolbar
+  IIIF.Manifest.Serializer.Net.Editor.Wpf        WPF controls: tree, canvas, and properties side by side, toolbar, shortcuts
+  Shared                                         Source files that both editors compile
 examples/
   IIIF.Manifest.Serializer.Net.Examples          Small hand-picked feature demos
   IIIF.Manifest.Serializer.Net.Cookbook          Every github.com/IIIF/cookbook-recipes recipe, runnable
@@ -204,6 +206,7 @@ tests/
   IIIF.Manifest.Serializer.Net.Viewer.Wpf.Tests  Tests of the WPF control (Windows only)
   IIIF.Manifest.Serializer.Net.Viewer.Maui.Tests Tests of the MAUI control, without a device
   IIIF.Manifest.Serializer.Net.Editor.Maui.Tests Tests of the MAUI editor controls, without a device
+  IIIF.Manifest.Serializer.Net.Editor.Wpf.Tests  Tests of the WPF editor controls (Windows only)
   Viewer.Shared                                  Test server and images for both controls
 docs/                                            This documentation set
 ```
@@ -475,12 +478,13 @@ subfolders, `Properties/Services` has 4).
 - [Viewer](Viewer/README.md) *(index, with a first example for WPF and .NET MAUI)*
 - [Viewer.Core](Viewer/Core/README.md) `Types:55` `Files:54` `Diagrams:✓`
 - [Viewer.Skia](Viewer/Skia/README.md) `Types:12` `Files:11` `Diagrams:✓`
-- [Viewer.Wpf](Viewer/Wpf/README.md) `Types:7` `Files:9` `Diagrams:✓`
+- [Viewer.Wpf](Viewer/Wpf/README.md) `Types:8` `Files:10` `Diagrams:✓`
 - [Viewer.Maui](Viewer/Maui/README.md) `Types:21` `Files:27` `Diagrams:✓`
 - [Editor.Core](Editor/Core/README.md) `Types:21` `Files:27` `Diagrams:✓`
 - [Editor.Maui](Editor/Maui/README.md) `Types:13` `Files:14` `Diagrams:✓`
+- [Editor.Wpf](Editor/Wpf/README.md) `Types:15` `Files:15` `Diagrams:✓`
 
-**Totals**: more than 200 public API types across 275 source files documented in 55 source folders (plus the `Extensions`
+**Totals**: more than 200 public API types across 293 source files documented in 56 source folders (plus the `Extensions`
 navigational index), spanning the core SDK (`src/IIIF.Manifest.Serializer.Net/`) and all 3
 extension packages.
 

@@ -24,7 +24,8 @@ finding the annotation under the pointer, a selection that several views share, 
 document and a tree of its ranges, commands with undo and redo, a property inspector, and saving with validation. Source: `editor/IIIF.Manifest.Serializer.Net.Editor.Core`, namespace
 `IIIF.Manifests.Serializer.Editor`.
 
-It isn't on nuget.org yet. The WPF editor, the MAUI inspector, and samples follow in issues #41 to #43.
+It isn't on nuget.org yet. [Editor.Wpf](../Wpf/README.md) and [Editor.Maui](../Maui/README.md) have the controls for it. Samples and
+the release follow in issue #43.
 
 [↑ Back to top](#contents)
 

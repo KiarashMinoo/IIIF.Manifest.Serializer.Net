@@ -155,7 +155,7 @@ from its `CreateHandler`, and pass the parts to the constructor of `ViewerConnec
 Internal: `TouchInput` (fingers to panning, zooming, swipes, and taps), `MessageBar`, `SignInPage`, `IPlatformBrowser` with a
 `PlatformBrowser` in each folder of `Platforms`, `TopLevelScripts`, `JavaScript`, `CookieHandler` (sends the browser's cookies with each
 request), `ICookieJar`, and `ContainerCookieJar`. `viewer/Shared` holds the files that the WPF control compiles as well:
-`BrowserCookies`, `LabelText`, and `PromptItem`.
+`BrowserCookies`, `LabelText`, `LocalImageProvider`, `PromptItem`, and `ViewContent`.
 
 [↑ Back to top](#contents)
 

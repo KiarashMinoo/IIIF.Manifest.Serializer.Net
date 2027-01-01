@@ -56,6 +56,7 @@ dotnet run --project examples/IIIF.Manifest.Serializer.Net.Viewer.Wpf.Demo -- ht
 | --- | --- |
 | Mouse wheel | Zooms at the mouse position |
 | Drag with the left button | Moves the content, which keeps gliding for a moment |
+| Click | Raises `ContentClicked` with the canvases on screen and the position on them, unless it only stops gliding content |
 | Arrow keys | Move the view |
 | Page Down, Page Up | Next and previous page, pair of facing pages, or canvas of a scroll |
 | +, − | Zoom at the center |
@@ -81,7 +82,11 @@ There are no pinch gestures. [Viewer.Maui](../Maui/README.md) has them.
 - Values that don't exist in the manifest are ignored.
 - A position that is set before the manifest is where the manifest opens. Replacing one manifest with another
   always starts where the new one wants to.
-- Changes inside a manifest that is already shown aren't picked up. Assign another `Manifest` instance.
+- The control doesn't notice changes inside a manifest that is already shown. Call `Refresh()` afterwards. It keeps the current canvas,
+  the zoom, and the images that are still the same.
+- `Highlights` outlines canvases or parts of them, in `HighlightColor`.
+- `LocalImages` maps the addresses of images to files in memory, which are shown instead of downloading anything. Editors need this
+  for images that aren't published yet.
 - To open an entry of the table of contents, call `GoTo(entry.Target)`. This also zooms to the part of the canvas that
   the entry refers to.
 - In a continuous scroll, the control only loads canvases that are visible.
@@ -126,14 +131,15 @@ handler, and pass the parts to the constructor of `ViewerConnection`.
 
 | Type | Kind | Summary | Key Members |
 | --- | --- | --- | --- |
-| `IiifManifestViewer` | control | Shows a manifest. | `Manifest`, `CurrentIndex`, `CurrentCanvas`, `CanvasCount`, `LayoutMode`, `Connection`, `ShowMessages`, `Texts`, `RestrictedImages`, `LoadError`, `GoToNext`, `GoToPrevious`, `GoTo`, `ZoomBy`, `FitToView`, `Retry` |
+| `IiifManifestViewer` | control | Shows a manifest. | `Manifest`, `CurrentIndex`, `CurrentCanvas`, `CanvasCount`, `LayoutMode`, `Connection`, `ShowMessages`, `Texts`, `RestrictedImages`, `LoadError`, `Highlights`, `HighlightColor`, `LocalImages`, `ContentClicked`, `GoToNext`, `GoToPrevious`, `GoTo`, `ZoomBy`, `FitToView`, `Refresh`, `Retry` |
+| `ContentClickedEventArgs` | class | Where the user clicked. | `View`, `Point`, `Scale` |
 | `ViewerConnection` | class | How images are loaded, and whether users can sign in. | `CreateWithSignIn`, `FromHttpClient`, `ImageLoader`, `DataProvider`, `Authenticator`, `AuthenticationHost`, `Dispose` |
 | `ViewerTexts` | record | The control's own texts. | `SignIn`, `SignInFailed`, `Restricted`, `LoadFailed`, `Retry` |
 | `WebViewAuthenticationHost` | class | `IAuthenticationHost` with a WebView2 browser. | `Origin`, `Cookies`, `OpenWindowAsync`, `GetTokenMessageAsync`, `ClearCookiesAsync`, `Dispose` |
 | `WebViewAuthenticationOptions` | record | Settings of the browser. | `Origin`, `UserDataFolder`, `GetOwner` |
 
 Internal: `TokenPage` (the hidden page that receives tokens) and `SignInWindow`. `BrowserCookies` (copies the browser's
-cookies for `HttpClient`), `LabelText`, and `PromptItem` are in `viewer/Shared`, and their tests are with those of
+cookies for `HttpClient`), `LabelText`, `LocalImageProvider`, `PromptItem`, and `ViewContent` are in `viewer/Shared`, and their tests are with those of
 [Viewer.Maui](../Maui/README.md), which run anywhere.
 
 [↑ Back to top](#contents)
@@ -182,4 +188,5 @@ dotnet test tests/IIIF.Manifest.Serializer.Net.Viewer.Wpf.Tests
 - [Viewer.Core](../Core/README.md) for paging, the table of contents, and the sign-in flow
 - [Viewer.Skia](../Skia/README.md) for zooming and tile loading
 - [Viewer.Maui](../Maui/README.md) for the .NET MAUI control
-- [SDK_VERSIONING_GUIDE.md, Round 24](../../SDK_VERSIONING_GUIDE.md) for the design decisions
+- [Editor.Wpf](../../Editor/Wpf/README.md) for an editor around this control
+- [SDK_VERSIONING_GUIDE.md, Rounds 24 and 33](../../SDK_VERSIONING_GUIDE.md) for the design decisions
