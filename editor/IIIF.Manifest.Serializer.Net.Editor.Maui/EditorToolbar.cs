@@ -54,6 +54,11 @@ public sealed class EditorToolbar : ContentView
         Bar = new Border { Padding = 4, StrokeThickness = 0, Content = buttons };
         Bar.SetAppThemeColor(BackgroundColorProperty, Color.FromArgb("#F0F4F9"), Color.FromArgb("#282A2C"));
         Save = new Button { CornerRadius = 20, HeightRequest = 40, Padding = new Thickness(20, 0), HorizontalOptions = LayoutOptions.End };
+        // A button with its own colors looks the same when it is disabled.
+        Save.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(IsEnabled)) Save.Opacity = Save.IsEnabled ? 1 : 0.5;
+        };
         More.Button.Command = new Command(async () => await ShowMenuAsync());
 
         _layout.Add(Bar);

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
@@ -88,6 +89,7 @@ public class ManifestEditorTests
             var editor = Create();
             using var window = await ShowAsync(editor);
             GetRows(editor).Should().Equal("Book", "0", "1", "2");
+            AutomationProperties.GetName(GetRow(editor, _manifest)).Should().Be("Book", "screen readers read it");
 
             GetRow(editor, First).IsExpanded = true;
             _manifest.MoveItem(2, 1);
