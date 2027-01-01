@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <PackageId>IIIF.Manifest.Serializer.Net.Editor.Maui</PackageId>
+        <Title>IIIF Manifest Serializer .NET Editor MAUI</Title>
+        <Description>.NET MAUI controls for editing IIIF manifests on Android, iOS, macOS, and Windows.</Description>
+        <PackageTags>iiif;maui;editor;manifest;toolbar;android;ios</PackageTags>
+        <RootNamespace>IIIF.Manifests.Serializer.Editor.Maui</RootNamespace>
+        <!-- There is no platform code here, so one library fits all platforms and needs no workload. -->
+        <TargetFramework>net10.0</TargetFramework>
+        <SkipValidateMauiImplicitPackageReferences>true</SkipValidateMauiImplicitPackageReferences>
+        <!-- Not published before issue #43, which finishes the editor and adds it to the release. -->
+        <IsPackable>false</IsPackable>
+        <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="Microsoft.Maui.Controls"/>
+    </ItemGroup>
+    <ItemGroup>
+        <InternalsVisibleTo Include="IIIF.Manifest.Serializer.Net.Editor.Maui.Tests"/>
+    </ItemGroup>
+</Project>
