@@ -108,12 +108,13 @@ For a table of contents to read rather than edit, use
 `RangeTree` can `Insert`, `Remove`, and `Move` nodes. Indices are positions among the nodes of the tree; for `Move`, the
 position after the move.
 
-- It keeps to the style of the manifest. If ranges refer to each other by id, a new one is added to
+- It keeps to the style the manifest had when the tree was created. If ranges refer to each other by id, a new one is added to
   `Manifest.Structures` and its parent gets a reference. Otherwise it is nested in its parent.
 - `Remove` also removes the ranges below, unless another range refers to them, and references to what was removed.
   Canvases stay in the manifest.
 - `CanMove` says whether a node can be dropped somewhere. A range can't be moved into itself or a range below it, and
-  only ranges can be at the top.
+  only ranges can be at the top. A range that several others refer to can't be moved there, since it would still be shown
+  below the others.
 - All changes go through the model, so [change tracking](../../CHANGE_TRACKING.md) sees them. Moving a node and then
   moving it back among the same siblings leaves `HasChanges` false.
 

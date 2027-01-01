@@ -294,7 +294,41 @@ public class ResourceTreeTests
     }
 
     [Fact]
-    public void Edits_Should_SurviveSerialization()
+    public void Edits_Should_KeepUsingReferences_AfterTheLastOneIsGone()
+    {
+        var manifest = CreateBook(true);
+        var tree = new RangeTree(manifest);
+
+        tree.Move(Node(tree, "b"), null);
+        tree.Move(Node(tree, "b"), Node(tree, "a"), 0);
+
+        Describe(tree.Nodes).Should().Be("a(b(c1) c2) d");
+        Node(tree, "b").Entry.Should().BeOfType<RangeReference>();
+        manifest.Structures.Select(x => x.Id).Should().BeEquivalentTo("a", "b", "d");
+
+        tree.Remove(Node(tree, "b"));
+        tree.Insert(Range("x"), Node(tree, "a")).Entry.Should().BeOfType<RangeReference>();
+        manifest.Structures.Select(x => x.Id).Should().Contain("x");
+    }
+
+    [Fact]
+    public void Move_Should_HandleSharedRanges()
+    {
+        var tree = new RangeTree(CreateManifest(
+            Range("a").AddRangeReference("shared"), Range("z").AddRangeReference("shared"), Range("y"), Range("shared").AddCanvasReference("c1")));
+
+        tree.CanMove(Node(tree, "shared"), null).Should().BeFalse();
+        tree.Move(Node(tree, "shared"), Node(tree, "y"));
+        Describe(tree.Nodes).Should().Be("a z(shared(c1)) y(shared*)");
+
+        tree.Remove(Node(tree, "y"));
+        tree.CanMove(Node(tree, "shared"), null).Should().BeTrue();
+        tree.Move(Node(tree, "shared"), null, 0);
+        Describe(tree.Nodes).Should().Be("shared(c1) a z");
+    }
+
+    [Fact]
+    public void Edits_Should_Survive_SurviveSerialization()
     {
         foreach (var linked in new[] { false, true })
             foreach (var version in new[] { IiifPresentationVersion.V2_1, IiifPresentationVersion.V3_0 })

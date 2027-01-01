@@ -15,6 +15,9 @@ public sealed class RangeTree : ResourceTree
 {
     private readonly Manifest _manifest;
 
+    // Remembered, because the last reference may be gone for a while, e.g. after moving the only linked range to the top.
+    private bool _usesReferences;
+
     /// <summary>Creates the tree of a manifest's ranges.</summary>
     /// <param name="manifest">The manifest.</param>
     /// <param name="selection">The selection to share with other views; by default, the tree has its own.</param>
@@ -42,7 +45,7 @@ public sealed class RangeTree : ResourceTree
         {
             _manifest.InsertStructure(position, range);
         }
-        else if (scope.HasLinkedRanges)
+        else if (_usesReferences)
         {
             _manifest.AddStructure(range);
             container.InsertItem(position, new RangeReference(range.Id));
@@ -103,17 +106,20 @@ public sealed class RangeTree : ResourceTree
 
     /// <summary>
     ///     Whether a node can be moved to a range, or to the top if <paramref name="parent" /> is null, e.g. while it is
-    ///     dragged. Only ranges can be at the top, and a range can't be moved into itself or a range below it.
+    ///     dragged. A range can't be moved into itself or a range below it. Only ranges can be at the top, and only
+    ///     those no other range refers to, since they would still be shown there.
     /// </summary>
     public bool CanMove(ResourceNode node, ResourceNode? parent)
     {
         CheckNode(node, nameof(node));
-        if (parent is null) return node.Item is Structure;
+        var scope = new ManifestScope(_manifest);
+        if (parent is null)
+            return node.Item is Structure && (node.Parent is null || !scope.Ranges.SelectMany(x => x.Items).OfType<RangeReference>()
+                .Any(x => x != node.Entry && x.Id == node.Item.Id));
 
         CheckNode(parent, nameof(parent));
         if (parent.Item is not Structure target) return false;
 
-        var scope = new ManifestScope(_manifest);
         var range = node.Item as Structure ?? (node.Item is RangeReference ? scope.FindRange(node.Item.Id) : null);
         return range is null || !scope.GetRangeAndDescendants(range).Contains(target);
     }
@@ -151,7 +157,7 @@ public sealed class RangeTree : ResourceTree
             target.InsertItem(to, node.Entry);
             source.RemoveItem(node.Entry);
         }
-        else if (new ManifestScope(_manifest).HasLinkedRanges)
+        else if (_usesReferences)
         {
             target.InsertItem(to, new RangeReference(node.Item.Id));
         }
@@ -165,6 +171,7 @@ public sealed class RangeTree : ResourceTree
     private protected override void AddRoots(TreeUpdate update)
     {
         var scope = new ManifestScope(_manifest);
+        _usesReferences |= scope.HasLinkedRanges;
         update.AddRoots(update.GetRootRanges(scope), scope);
     }
 
