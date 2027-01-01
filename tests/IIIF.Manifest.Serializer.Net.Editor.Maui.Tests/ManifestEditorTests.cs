@@ -40,9 +40,14 @@ public class ManifestEditorTests
         return editor.Tree.Rows.Select(x => x.Text).ToArray();
     }
 
+    private static View GetHost(ManifestEditor editor)
+    {
+        return (View)editor.Inspector!.Parent;
+    }
+
     private static bool[] GetVisible(ManifestEditor editor)
     {
-        return [editor.Viewer.IsVisible, editor.Tree.IsVisible, editor.Inspector!.IsVisible];
+        return [editor.Viewer.IsVisible, editor.Tree.IsVisible, GetHost(editor).IsVisible];
     }
 
     [Fact]
@@ -55,16 +60,18 @@ public class ManifestEditorTests
 
             Resize(editor, 400);
             GetVisible(editor).Should().Equal(true, false, false);
+            editor.Viewer.MessageMargin.Bottom.Should().BeGreaterThan(0, "the toolbar floats above the messages");
             editor.Show(ManifestEditor.Tab.Inspector);
             GetVisible(editor).Should().Equal(false, false, true);
 
             Resize(editor, 800);
             GetVisible(editor).Should().Equal(true, true, true);
-            editor.TabButtons[0].Parent.Should().BeOfType<HorizontalStackLayout>().Which.IsVisible.Should().BeFalse();
-            (Grid.GetColumn(editor.Tree), Grid.GetRow(editor.Inspector)).Should().Be((0, 1));
+            ((View)editor.TabButtons[0].Parent.Parent).IsVisible.Should().BeFalse();
+            editor.Viewer.MessageMargin.Bottom.Should().Be(0);
+            (Grid.GetColumn(editor.Tree), Grid.GetRow(GetHost(editor))).Should().Be((0, 1));
 
             Resize(editor, 1200);
-            (Grid.GetColumn(editor.Tree), Grid.GetColumn(editor.Viewer), Grid.GetColumn(editor.Inspector)).Should().Be((0, 1, 2));
+            (Grid.GetColumn(editor.Tree), Grid.GetColumn(editor.Viewer), Grid.GetColumn(GetHost(editor))).Should().Be((0, 1, 2));
 
             Resize(editor, 400);
             editor.Inspector = null;
@@ -88,7 +95,7 @@ public class ManifestEditorTests
             _manifest.InsertItem(0, new Canvas("new", new Label("new"), 10, 10));
             await UiThread.WaitUntilAsync(() => editor.Tree.Rows.Count == 6, "the rows are updated");
 
-            GetRows(editor).Where(x => !x.Contains('/')).Should().Equal("Book", "new", "0", "2", "1");
+            GetRows(editor).Should().Equal("Book", "new", "0", "0/page", "2", "1");
             editor.Tree.Rows[4].Should().BeSameAs(last, "the list keeps its place");
             editor.Tree.Rows[3].Margin.Left.Should().BeGreaterThan(editor.Tree.Rows[2].Margin.Left);
 

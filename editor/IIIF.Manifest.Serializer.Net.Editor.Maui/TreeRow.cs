@@ -32,7 +32,7 @@ internal sealed class TreeRow : INotifyPropertyChanged, IDisposable
 
     public string Arrow => Node.IsExpanded ? "▾" : "▸";
 
-    public string Text => LabelText.Get(Node.Label) is { Length: > 0 } label ? label : Node.Item.Id;
+    public string Text => LabelText.Get(Node.Label) is { Length: > 0 } label ? label : Shorten(Node.Item.Id);
 
     public void SetDepth(int depth)
     {
@@ -62,6 +62,13 @@ internal sealed class TreeRow : INotifyPropertyChanged, IDisposable
     {
         Notify(nameof(HasChildren));
         if (Node.IsExpanded) _structureChanged();
+    }
+
+    // The ids of a document begin alike, and Windows can only cut off the end of a text.
+    private static string Shorten(string id)
+    {
+        var parts = id.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length <= 2 ? id : string.Join('/', parts[^2..]);
     }
 
     private void Notify(string propertyName)

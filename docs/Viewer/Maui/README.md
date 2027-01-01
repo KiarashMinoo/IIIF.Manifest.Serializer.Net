@@ -67,11 +67,13 @@ dotnet run --project examples/IIIF.Manifest.Serializer.Net.Viewer.Maui.Demo -f n
 | Drag with one finger, a pen, or the left mouse button | Moves the content, which keeps gliding for a moment |
 | Swipe with a finger or a pen | Turns the page |
 | Tap near the edge | Turns the page |
+| Tap or click | Raises `ContentTapped` |
 | Mouse wheel | Zooms at the mouse position |
 
 - A swipe only turns the page if there is nothing more to see in that direction. Otherwise it moves the content.
 - Swipes and taps follow the viewing direction of the manifest. In a right-to-left book, the next page is on the left.
 - Taps don't turn pages while the user is zoomed in.
+- `ContentTapped` tells where the canvases were tapped. Set `Handled` to keep the tap from turning the page.
 - In a continuous scroll, swipes only scroll, and taps near the edge go to the next or previous canvas.
 
 There are no keyboard shortcuts. For buttons, the control has `NextCommand`, `PreviousCommand`, `ZoomInCommand`, and
@@ -95,6 +97,7 @@ The control takes all touches, so it can't be scrolled as part of a `ScrollView`
 - Changes inside a manifest that is already shown aren't picked up. Assign another `Manifest` instance.
 - To open an entry of the table of contents, call `GoTo(entry.Target)`. This also zooms to the part of the canvas that
   the entry refers to.
+- `Highlights` outlines canvases or parts of them, e.g. a selection, in the `HighlightColor`.
 - In a continuous scroll, the control only loads canvases that are visible.
 - The control frees its images when it is unloaded, e.g. because another page is shown, and loads them again afterwards.
 
@@ -140,7 +143,8 @@ from its `CreateHandler`, and pass the parts to the constructor of `ViewerConnec
 | Type | Kind | Summary | Key Members |
 | --- | --- | --- | --- |
 | `AppBuilderExtensions` | static class | Registers the control. | `UseIiifViewer` |
-| `IiifManifestViewer` | control | Shows a manifest. | `Manifest`, `CurrentIndex`, `CurrentCanvas`, `CanvasCount`, `LayoutMode`, `Connection`, `ShowMessages`, `Texts`, `RestrictedImages`, `LoadError`, `NextCommand`, `PreviousCommand`, `ZoomInCommand`, `ZoomOutCommand`, `GoToNext`, `GoToPrevious`, `GoTo`, `ZoomBy`, `FitToView`, `Retry` |
+| `IiifManifestViewer` | control | Shows a manifest. | `Manifest`, `CurrentIndex`, `CurrentCanvas`, `CanvasCount`, `LayoutMode`, `Connection`, `ShowMessages`, `Texts`, `RestrictedImages`, `LoadError`, `NextCommand`, `PreviousCommand`, `ZoomInCommand`, `ZoomOutCommand`, `GoToNext`, `GoToPrevious`, `GoTo`, `ZoomBy`, `FitToView`, `Retry`, `Highlights`, `HighlightColor`, `MessageMargin`, `ContentTapped` |
+| `ContentTappedEventArgs` | class | A tap or click on the canvases. | `View`, `Point`, `Scale`, `Handled` |
 | `ViewerConnection` | class | How images are loaded, and whether users can sign in. | `CreateWithSignIn`, `FromHttpClient`, `ImageLoader`, `DataProvider`, `Authenticator`, `AuthenticationHost`, `Dispose` |
 | `ViewerTexts` | record | The control's own texts. | `SignIn`, `SignInFailed`, `Restricted`, `LoadFailed`, `Retry` |
 | `WebViewAuthenticationHost` | class | `IAuthenticationHost` with the browser of the platform. | `Origin`, `CreateHandler`, `OpenWindowAsync`, `GetTokenMessageAsync`, `ClearCookiesAsync`, `Dispose` |

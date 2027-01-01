@@ -55,6 +55,11 @@ public partial class IiifManifestViewer
         nameof(HighlightColor), typeof(Color), typeof(IiifManifestViewer), Color.FromArgb("#0B57D0"),
         validateValue: (_, value) => value is not null, propertyChanged: (b, _, _) => ((IiifManifestViewer)b).Surface.InvalidateSurface());
 
+    /// <summary>Identifies <see cref="MessageMargin" />.</summary>
+    public static readonly BindableProperty MessageMarginProperty = BindableProperty.Create(
+        nameof(MessageMargin), typeof(Thickness), typeof(IiifManifestViewer), default(Thickness),
+        propertyChanged: (b, _, value) => ((IiifManifestViewer)b).MessageBar.Margin = (Thickness)value);
+
     /// <summary>Identifies <see cref="CanvasCount" />.</summary>
     public static readonly BindableProperty CanvasCountProperty = CanvasCountPropertyKey.BindableProperty;
 
@@ -69,6 +74,13 @@ public partial class IiifManifestViewer
     {
         get => (IReadOnlyList<CanvasTarget>)GetValue(HighlightsProperty);
         set => SetValue(HighlightsProperty, value);
+    }
+
+    /// <summary>Space around the messages and sign-in buttons, e.g. to keep them clear of something that floats above the viewer.</summary>
+    public Thickness MessageMargin
+    {
+        get => (Thickness)GetValue(MessageMarginProperty);
+        set => SetValue(MessageMarginProperty, value);
     }
 
     /// <summary>The color of the outline around <see cref="Highlights" />.</summary>

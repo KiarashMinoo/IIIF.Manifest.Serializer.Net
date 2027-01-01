@@ -30,6 +30,12 @@ internal sealed class TreeList : ContentView
 
     public CollectionView List => _list;
 
+    /// <summary>Empty space after the last row, so that it can be scrolled clear of the floating toolbar.</summary>
+    public double EndSpace
+    {
+        set => _list.Footer = value > 0 ? new BoxView { Color = Colors.Transparent, HeightRequest = value } : null;
+    }
+
     public ResourceTree? Tree
     {
         get => _tree;
@@ -135,8 +141,7 @@ internal sealed class TreeList : ContentView
             if (arrow.BindingContext is TreeRow row) row.Node.IsExpanded = !row.Node.IsExpanded;
         };
 
-        // Without a label there is only the id, and its end tells more than its beginning.
-        var text = new Label { VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.HeadTruncation, MaxLines = 1 };
+        var text = new Label { VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.TailTruncation, MaxLines = 1 };
         text.SetAppThemeColor(Label.TextColorProperty, Color.FromArgb("#1F1F1F"), Color.FromArgb("#E3E3E3"));
         text.SetBinding(Label.TextProperty, static (TreeRow x) => x.Text);
 

@@ -23,13 +23,17 @@ public sealed class ManifestEditor : ContentView
     private const double Tolerance = 16;
     private const double PaneWidth = 300;
 
+    // What the floating parts of an EditorToolbar cover in narrow windows: the capsule at the bottom, Save at the top end.
+    private const double ToolbarHeight = 88;
+    private const double SaveWidth = 104;
+
     /// <summary>Identifies <see cref="Manifest" />.</summary>
     public static readonly BindableProperty ManifestProperty = BindableProperty.Create(
         nameof(Manifest), typeof(Manifest), typeof(ManifestEditor), propertyChanged: (b, _, _) => ((ManifestEditor)b).OnManifestChanged());
 
     /// <summary>Identifies <see cref="Inspector" />.</summary>
     public static readonly BindableProperty InspectorProperty = BindableProperty.Create(
-        nameof(Inspector), typeof(View), typeof(ManifestEditor), propertyChanged: (b, old, value) => ((ManifestEditor)b).OnInspectorChanged((View?)old, (View?)value));
+        nameof(Inspector), typeof(View), typeof(ManifestEditor), propertyChanged: (b, _, value) => ((ManifestEditor)b).OnInspectorChanged((View?)value));
 
     /// <summary>Identifies <see cref="Texts" />.</summary>
     public static readonly BindableProperty TextsProperty = BindableProperty.Create(
@@ -37,7 +41,8 @@ public sealed class ManifestEditor : ContentView
         propertyChanged: (b, _, _) => ((ManifestEditor)b).UpdateLayout());
 
     private readonly Grid _layout = new();
-    private readonly HorizontalStackLayout _tabs;
+    private readonly ScrollView _tabs;
+    private readonly ContentView _inspectorHost = new();
     private readonly Button[] _tabButtons;
     private double _width;
     private ContentPoint? _lastPoint;
@@ -52,11 +57,17 @@ public sealed class ManifestEditor : ContentView
         Selection.Changed += (_, _) => UpdateHighlights();
 
         _tabButtons = [CreateTab(Tab.Canvas), CreateTab(Tab.Structure), CreateTab(Tab.Inspector)];
-        _tabs = new HorizontalStackLayout { Spacing = 4, Margin = 16, HeightRequest = 40, HorizontalOptions = LayoutOptions.Start };
-        foreach (var button in _tabButtons) _tabs.Add(button);
+        var row = new HorizontalStackLayout { HeightRequest = 40 };
+        foreach (var button in _tabButtons) row.Add(button);
+        _tabs = new ScrollView
+        {
+            Orientation = ScrollOrientation.Horizontal, HorizontalScrollBarVisibility = ScrollBarVisibility.Never, HeightRequest = 40,
+            Margin = new Thickness(16, 16, SaveWidth, 16), Content = row
+        };
 
         _layout.Add(Viewer);
         _layout.Add(Tree);
+        _layout.Add(_inspectorHost);
         _layout.Add(_tabs);
         Content = _layout;
         UpdateLayout();
@@ -102,8 +113,6 @@ public sealed class ManifestEditor : ContentView
 
     internal IReadOnlyList<Button> TabButtons => _tabButtons;
 
-    private bool IsNarrow => _width < EditorToolbar.WideFrom;
-
     protected override void OnSizeAllocated(double width, double height)
     {
         base.OnSizeAllocated(width, height);
@@ -127,10 +136,9 @@ public sealed class ManifestEditor : ContentView
         Viewer.Manifest = Manifest;
     }
 
-    private void OnInspectorChanged(View? old, View? value)
+    private void OnInspectorChanged(View? value)
     {
-        if (old is not null) _layout.Remove(old);
-        if (value is not null) _layout.Add(value);
+        _inspectorHost.Content = value;
         if (value is null && CurrentTab == Tab.Inspector) CurrentTab = Tab.Canvas;
         UpdateLayout();
     }
@@ -191,7 +199,7 @@ public sealed class ManifestEditor : ContentView
 
     private Button CreateTab(Tab tab)
     {
-        var button = new Button { CornerRadius = 20, HeightRequest = 40, Padding = new Thickness(14, 0), BorderWidth = 0 };
+        var button = new Button { CornerRadius = 20, HeightRequest = 40, Padding = new Thickness(10, 0), BorderWidth = 0 };
         button.Clicked += (_, _) => Show(tab);
         return button;
     }
@@ -202,32 +210,36 @@ public sealed class ManifestEditor : ContentView
         if (_tabButtons is null) return;
 
         var columns = GetColumns(_width);
-        var inspector = Inspector;
-        _layout.RowDefinitions = [new RowDefinition(columns == 1 ? GridLength.Auto : GridLength.Star), new RowDefinition(columns == 2 && inspector is null ? new GridLength(0) : GridLength.Star)];
+        var hasInspector = Inspector is not null;
+        _layout.RowDefinitions = [new RowDefinition(columns == 1 ? GridLength.Auto : GridLength.Star), new RowDefinition(columns == 2 && !hasInspector ? new GridLength(0) : GridLength.Star)];
         _layout.ColumnDefinitions = columns switch
         {
             1 => [new ColumnDefinition(GridLength.Star)],
             2 => [new ColumnDefinition(PaneWidth), new ColumnDefinition(GridLength.Star)],
-            _ => [new ColumnDefinition(PaneWidth), new ColumnDefinition(GridLength.Star), new ColumnDefinition(inspector is null ? 0 : PaneWidth)]
+            _ => [new ColumnDefinition(PaneWidth), new ColumnDefinition(GridLength.Star), new ColumnDefinition(hasInspector ? PaneWidth : 0)]
         };
 
-        _tabs.IsVisible = IsNarrow;
+        var endSpace = columns == 1 ? ToolbarHeight : 0;
+        Tree.EndSpace = endSpace;
+        _inspectorHost.Padding = Viewer.MessageMargin = new Thickness(0, 0, 0, endSpace);
+
+        _tabs.IsVisible = columns == 1;
         switch (columns)
         {
             case 1:
                 Place(Viewer, 1, 0, 1, CurrentTab == Tab.Canvas);
                 Place(Tree, 1, 0, 1, CurrentTab == Tab.Structure);
-                Place(inspector, 1, 0, 1, CurrentTab == Tab.Inspector);
+                Place(_inspectorHost, 1, 0, 1, CurrentTab == Tab.Inspector);
                 break;
             case 2:
                 Place(Viewer, 0, 1, 2, true);
-                Place(Tree, 0, 0, inspector is null ? 2 : 1, true);
-                Place(inspector, 1, 0, 1, true);
+                Place(Tree, 0, 0, hasInspector ? 1 : 2, true);
+                Place(_inspectorHost, 1, 0, 1, hasInspector);
                 break;
             default:
                 Place(Viewer, 0, 1, 2, true);
                 Place(Tree, 0, 0, 2, true);
-                Place(inspector, 0, 2, 2, true);
+                Place(_inspectorHost, 0, 2, 2, hasInspector);
                 break;
         }
 
@@ -237,16 +249,14 @@ public sealed class ManifestEditor : ContentView
             var isCurrent = i == (int)CurrentTab;
             var button = _tabButtons[i];
             button.Text = texts[i];
-            button.IsVisible = i != (int)Tab.Inspector || inspector is not null;
+            button.IsVisible = i != (int)Tab.Inspector || hasInspector;
             button.FontAttributes = isCurrent ? FontAttributes.Bold : FontAttributes.None;
             button.SetAppThemeColor(BackgroundColorProperty, isCurrent ? Color.FromArgb("#D3E3FD") : Colors.Transparent, isCurrent ? Color.FromArgb("#0842A0") : Colors.Transparent);
             button.SetAppThemeColor(Button.TextColorProperty, Color.FromArgb("#1F1F1F"), Color.FromArgb("#E3E3E3"));
         }
 
-        static void Place(View? view, int row, int column, int rowSpan, bool isVisible)
+        static void Place(View view, int row, int column, int rowSpan, bool isVisible)
         {
-            if (view is null) return;
-
             Grid.SetRow(view, row);
             Grid.SetColumn(view, column);
             Grid.SetRowSpan(view, rowSpan);
