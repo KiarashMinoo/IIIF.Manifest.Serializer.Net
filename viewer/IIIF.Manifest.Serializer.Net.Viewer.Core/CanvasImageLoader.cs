@@ -5,7 +5,8 @@ namespace IIIF.Manifests.Serializer.Viewer;
 
 /// <summary>
 ///     Prepares the images of canvases for drawing. The result for each canvas is kept as long as the canvas
-///     itself, so going back needs no requests, and a renderer recognizes the images it has cached. Canvases are
+///     itself, so going back needs no requests, and a renderer recognizes the images it has cached. If images were added
+///     to a canvas, removed, or moved on it in the meantime, the other ones are still kept. Canvases are
 ///     only read on the calling thread, so call this from the thread that uses the manifest.
 /// </summary>
 public sealed class CanvasImageLoader
@@ -98,19 +99,30 @@ public sealed class CanvasImageLoader
         lock (_lock)
         {
             var version = _authenticator?.Version ?? 0;
-            if (_loads.TryGetValue(canvas, out var existing) && existing.IsValid(version)) return existing.Items;
+            IReadOnlyList<CanvasImage> images;
+            try
+            {
+                images = canvas.GetPaintedImages();
+            }
+            catch (Exception exception)
+            {
+                return Task.FromException<CanvasItem[]>(exception);
+            }
+
+            var known = _loads.TryGetValue(canvas, out var existing) && existing.IsValid(version) ? existing : null;
+            if (known is not null && known.Images.SequenceEqual(images)) return known.Items;
 
             _loads.Remove(canvas);
-            var loading = ResolveImagesAsync(canvas);
-            _loads.Add(canvas, new CanvasLoad(loading, version));
+            var loading = ResolveImagesAsync(canvas, images, known);
+            _loads.Add(canvas, new CanvasLoad(images, loading, version));
             return loading;
         }
     }
 
-    private async Task<CanvasItem[]> ResolveImagesAsync(Canvas canvas)
+    private async Task<CanvasItem[]> ResolveImagesAsync(Canvas canvas, IReadOnlyList<CanvasImage> images, CanvasLoad? known)
     {
-        return await Task.WhenAll(canvas.GetPaintedImages().Select(async image =>
-            new CanvasItem(await _resolve(canvas, image).ConfigureAwait(false), image.Bounds))).ConfigureAwait(false);
+        return await Task.WhenAll(images.Select(async image =>
+            new CanvasItem(known?.Find(image) ?? await _resolve(canvas, image).ConfigureAwait(false), image.Bounds))).ConfigureAwait(false);
     }
 
     private static PixelSize GetFileSize(Canvas canvas, CanvasImage image)
@@ -129,9 +141,20 @@ public sealed class CanvasImageLoader
     /// <summary>An image and its place in canvas coordinates.</summary>
     private sealed record CanvasItem(ResolvedImage Image, ContentRegion Bounds);
 
-    /// <summary>What was loaded for a canvas, and the state of the authenticator when that began.</summary>
-    private sealed record CanvasLoad(Task<CanvasItem[]> Items, int Version)
+    /// <summary>What was loaded for a canvas, what was on it, and the state of the authenticator when that began.</summary>
+    private sealed record CanvasLoad(IReadOnlyList<CanvasImage> Images, Task<CanvasItem[]> Items, int Version)
     {
+        /// <summary>Returns what is known about an image that may have been moved since.</summary>
+        public ResolvedImage? Find(CanvasImage image)
+        {
+            if (!Items.IsCompleted) return null;
+
+            for (var i = 0; i < Images.Count; i++)
+                if (ReferenceEquals(Images[i].Resource, image.Resource) && ReferenceEquals(Images[i].Service, image.Service)) return Items.Result[i].Image;
+
+            return null;
+        }
+
         public bool IsValid(int version)
         {
             if (Items.IsFaulted || Items.IsCanceled) return false;

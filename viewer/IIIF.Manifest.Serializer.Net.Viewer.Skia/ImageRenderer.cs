@@ -258,9 +258,45 @@ public sealed class ImageRenderer : IDisposable
     private static SKImage Decode(byte[] data, string url)
     {
         // SKImage.FromEncodedData would postpone decoding until the image is drawn, on the UI thread.
-        using var bitmap = SKBitmap.Decode(data) ?? throw new InvalidDataException($"The response from '{url}' isn't an image that can be decoded.");
+        using var encoded = SKData.CreateCopy(data);
+        using var codec = SKCodec.Create(encoded);
+        using var bitmap = codec is null ? null : SKBitmap.Decode(codec);
+        if (bitmap is null) throw new InvalidDataException($"The response from '{url}' isn't an image that can be decoded.");
+        if (codec!.EncodedOrigin != SKEncodedOrigin.TopLeft) return Orient(bitmap, codec.EncodedOrigin);
+
         bitmap.SetImmutable(); // lets the image share the pixels instead of copying them
         return SKImage.FromBitmap(bitmap);
+    }
+
+    /// <summary>
+    ///     Turns or mirrors an image as its Exif data says, like browsers do. Phones store portrait photos lying on their side.
+    /// </summary>
+    private static SKImage Orient(SKBitmap bitmap, SKEncodedOrigin origin)
+    {
+        var isSideways = origin is SKEncodedOrigin.LeftTop or SKEncodedOrigin.RightTop or SKEncodedOrigin.RightBottom or SKEncodedOrigin.LeftBottom;
+        var width = isSideways ? bitmap.Height : bitmap.Width;
+        var height = isSideways ? bitmap.Width : bitmap.Height;
+        var matrix = origin switch
+        {
+            SKEncodedOrigin.TopRight => new SKMatrix(-1, 0, width, 0, 1, 0, 0, 0, 1),
+            SKEncodedOrigin.BottomRight => new SKMatrix(-1, 0, width, 0, -1, height, 0, 0, 1),
+            SKEncodedOrigin.BottomLeft => new SKMatrix(1, 0, 0, 0, -1, height, 0, 0, 1),
+            SKEncodedOrigin.LeftTop => new SKMatrix(0, 1, 0, 1, 0, 0, 0, 0, 1),
+            SKEncodedOrigin.RightTop => new SKMatrix(0, -1, width, 1, 0, 0, 0, 0, 1),
+            SKEncodedOrigin.RightBottom => new SKMatrix(0, -1, width, -1, 0, height, 0, 0, 1),
+            _ => new SKMatrix(0, 1, 0, -1, 0, height, 0, 0, 1)
+        };
+
+        using var oriented = new SKBitmap(bitmap.Info.WithSize(width, height));
+        using (var canvas = new SKCanvas(oriented))
+        {
+            canvas.Clear(SKColors.Transparent);
+            canvas.SetMatrix(matrix);
+            canvas.DrawBitmap(bitmap, 0, 0);
+        }
+
+        oriented.SetImmutable();
+        return SKImage.FromBitmap(oriented);
     }
 
     private void Draw(SKCanvas canvas, Viewport viewport, PlacedImage image, List<ImagePiece> pieces, SKPaint paint)

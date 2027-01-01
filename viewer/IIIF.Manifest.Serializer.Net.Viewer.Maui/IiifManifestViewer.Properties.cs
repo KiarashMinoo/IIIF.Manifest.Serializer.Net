@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Windows.Input;
 using IIIF.Manifests.Serializer.Nodes;
 
@@ -93,7 +94,8 @@ public partial class IiifManifestViewer
     /// <summary>
     ///     The manifest to show. It opens at <see cref="CurrentCanvas" /> or <see cref="CurrentIndex" /> if one of them
     ///     was set while there was no manifest, and otherwise where the manifest wants to start. Replacing one manifest
-    ///     with another always starts there. Later changes inside the manifest aren't picked up.
+    ///     with another always starts there. After changes inside the manifest, call
+    ///     <see cref="Refresh" />.
     /// </summary>
     public Manifest? Manifest
     {
@@ -155,6 +157,12 @@ public partial class IiifManifestViewer
         get => (ViewerTexts)GetValue(TextsProperty);
         set => SetValue(TextsProperty, value);
     }
+
+    /// <summary>
+    ///     Image files that the viewer shows instead of downloading them, by URL, e.g. because they aren't published yet.
+    ///     Only for plain files, not for image services. Add a file before the canvas with it is shown.
+    /// </summary>
+    public IDictionary<string, byte[]> LocalImages { get; } = new ConcurrentDictionary<string, byte[]>();
 
     /// <summary>Number of canvases in <see cref="Manifest" />.</summary>
     public int CanvasCount => (int)GetValue(CanvasCountProperty);

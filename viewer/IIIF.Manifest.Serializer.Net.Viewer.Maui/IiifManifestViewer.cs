@@ -27,6 +27,7 @@ public partial class IiifManifestViewer : ContentView
 
     private CanvasNavigator? _navigator;
     private CanvasView? _view;
+    private IReadOnlyList<CanvasImage> _paintedImages = []; // of the view, to notice changes
 
     // Both are null while the control isn't loaded.
     private ImageRenderer? _renderer;
@@ -135,6 +136,50 @@ public partial class IiifManifestViewer : ContentView
         else Reload();
     }
 
+    /// <summary>
+    ///     Shows what has changed inside the <see cref="Manifest" />, which the viewer doesn't notice by itself: canvases that
+    ///     were added, removed, moved, or resized, and the images on them. The current canvas stays, and if its size did too,
+    ///     also the zoom. Does nothing if there is no such change, so it can be called after every one.
+    /// </summary>
+    public void Refresh()
+    {
+        if (_navigator is not { } old) return;
+
+        var navigator = new CanvasNavigator(Manifest!, layoutMode: LayoutMode);
+        if (old.CurrentCanvas is { } current && navigator.Canvases.Count > 0)
+        {
+            var index = navigator.Canvases.ToList().FindIndex(x => ReferenceEquals(x, current.Canvas));
+            navigator.GoTo(index >= 0 ? index : Math.Min(current.Index, navigator.Canvases.Count - 1));
+        }
+
+        var oldPlacements = _view?.Canvases ?? [];
+        var placements = navigator.CurrentView?.Canvases ?? [];
+        var hasSameLayout = old.LayoutMode == navigator.LayoutMode && oldPlacements.Count == placements.Count
+                            && oldPlacements.Zip(placements).All(x => ReferenceEquals(x.First.Canvas, x.Second.Canvas) && x.First.Bounds == x.Second.Bounds);
+
+        _navigator = navigator;
+        _navigator.CurrentChanged += OnCurrentChanged;
+        SetValue(CanvasCountPropertyKey, navigator.Canvases.Count);
+        if (!hasSameLayout)
+        {
+            SynchronizeCurrent();
+            ShowView();
+            return;
+        }
+
+        _view = navigator.CurrentView;
+        SynchronizeCurrent();
+        var paintedImages = GetPaintedImages(_view);
+        var hasSameIndices = oldPlacements.Zip(placements).All(x => x.First.Index == x.Second.Index);
+        if (hasSameIndices && paintedImages.SequenceEqual(_paintedImages)) return;
+
+        _paintedImages = paintedImages;
+        var images = oldPlacements.Zip(placements).Where(x => _images.ContainsKey(x.First.Index)).Select(x => (x.Second.Index, Images: _images[x.First.Index])).ToList();
+        _images.Clear();
+        foreach (var (index, loaded) in images) _images.Add(index, loaded);
+        Reload();
+    }
+
     // ---- What to show
 
     private void OnManifestChanged(Manifest? oldManifest)
@@ -211,6 +256,7 @@ public partial class IiifManifestViewer : ContentView
     private void ShowView()
     {
         _view = _navigator?.CurrentView;
+        _paintedImages = GetPaintedImages(_view);
         _pendingRegion = null;
         _images.Clear();
         MessageBar.SignInError = string.Empty;
@@ -222,6 +268,21 @@ public partial class IiifManifestViewer : ContentView
 
         UpdateImages();
         Reload();
+    }
+
+    private static IReadOnlyList<CanvasImage> GetPaintedImages(CanvasView? view)
+    {
+        return view?.Canvases.SelectMany(x =>
+        {
+            try
+            {
+                return x.Canvas.GetPaintedImages();
+            }
+            catch (NotSupportedException)
+            {
+                return []; // loading reports it
+            }
+        }).ToList() ?? [];
     }
 
     private void ShowRegion(ContentRegion region)
@@ -272,7 +333,7 @@ public partial class IiifManifestViewer : ContentView
 
         _activeConnection = Connection ?? ViewerConnection.Default;
         if (_activeConnection.Authenticator is { } authenticator) authenticator.AccessChanged += OnAccessChanged;
-        _renderer = new ImageRenderer(_activeConnection.DataProvider);
+        _renderer = new ImageRenderer(new LocalImageProvider(LocalImages, _activeConnection.DataProvider));
         _renderer.RepaintNeeded += OnRepaintNeeded;
         _renderer.LoadFailed += OnTileLoadFailed;
         UpdateImages();
