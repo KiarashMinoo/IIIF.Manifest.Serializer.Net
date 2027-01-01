@@ -107,9 +107,19 @@ public class EditHistoryTests
     [InlineData(true, 19)]
     [InlineData(false, 24)]
     [InlineData(true, 24)]
-    public void UndoAndRedo_Should_RestoreEveryState_AndOnlyBeCleanWhereItWasSaved(bool linked, int savedAt)
+    [InlineData(false, 0, IiifPresentationVersion.V2_1)]
+    [InlineData(true, 0, IiifPresentationVersion.V2_1)]
+    [InlineData(false, 12, IiifPresentationVersion.V2_1)]
+    [InlineData(true, 12, IiifPresentationVersion.V2_1)]
+    [InlineData(false, 0, IiifPresentationVersion.V3_0)]
+    [InlineData(true, 0, IiifPresentationVersion.V3_0)]
+    [InlineData(false, 12, IiifPresentationVersion.V3_0)]
+    [InlineData(true, 12, IiifPresentationVersion.V3_0)]
+    public void UndoAndRedo_Should_RestoreEveryState_AndOnlyBeCleanWhereItWasSaved(bool linked, int savedAt, IiifPresentationVersion? openedFrom = null)
     {
         var manifest = CreateBook(linked);
+        if (openedFrom is { } version) manifest = IiifSerializer.DeserializeManifest(IiifSerializer.Serialize(manifest, new IiifSerializerOptions(version)));
+        manifest.HasChanges.Should().BeFalse();
         var history = new EditHistory();
         using var tree = new RangeTree(manifest, null, history);
         var states = new List<string> { Serialize(manifest) };
@@ -229,6 +239,22 @@ public class EditHistoryTests
         manifest.HasChanges.Should().BeFalse();
         history.Redo();
         canvas.Width.Should().Be(103);
+    }
+
+    [Fact]
+    public void Set_Should_PutBackThatThereWasNoValue()
+    {
+        var canvas = CreateCanvas("c");
+        canvas.ClearChanges();
+        var history = new EditHistory();
+        var thumbnail = new Thumbnail("t.jpg");
+
+        history.Execute(EditCommands.Set(canvas, "Thumbnail", () => canvas.Thumbnail, x => canvas.SetThumbnail(x!), thumbnail));
+        canvas.Thumbnail.Should().BeSameAs(thumbnail);
+        history.Undo();
+
+        canvas.Thumbnail.Should().BeNull();
+        canvas.HasChanges.Should().BeFalse();
     }
 
     [Fact]

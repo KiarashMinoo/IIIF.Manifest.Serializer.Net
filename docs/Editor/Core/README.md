@@ -138,7 +138,7 @@ position after the move.
 | Canvases, and the items of collections, canvases, and annotation pages | `Insert`, `Remove`, `Move` |
 | Images and other annotations of a canvas | `AddAnnotation` |
 | Metadata | `InsertMetadata`, `RemoveMetadata`, `MoveMetadata`, `ReplaceMetadata` |
-| Properties | `SetLabel`, `SetSummary`, `SetRights`, `SetRequiredStatement`, and `Set` for any other |
+| Properties | `SetLabel`, `SetSummary`, `SetRights`, `SetRequiredStatement`, and `Set` for others whose setter can restore the old value |
 | Ranges | The methods of a `RangeTree` that was created with the history |
 | Several commands as one step | `Group` |
 
@@ -161,6 +161,10 @@ void OnDrag(int width) =>
 
 void OnPointerReleased() => history.EndCoalescing();
 ```
+
+The canvas needs to have a width already. Undoing calls the setter with the old value, which is null if there was none, and
+setters for numbers and dates, such as `SetWidth`, `SetDuration`, and `SetNavDate`, can't store that. Don't use `Set` for
+such a property while it is empty. Lists without a setter, such as `Behavior`, have no command yet.
 
 The history and [change tracking](../../CHANGE_TRACKING.md) don't know each other. `HasChanges` is false exactly when the
 document is as it was last accepted: after undoing everything, or, if `AcceptChanges()` was called on saving, after undoing or

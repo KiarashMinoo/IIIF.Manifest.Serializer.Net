@@ -158,12 +158,14 @@ public static class EditCommands
     }
 
     /// <summary>
-    ///     Replaces the value of any other property. Commands with the same target and property can be coalesced.
+    ///     Replaces the value of another property whose setter can also restore the old value. Commands with the same target
+    ///     and property can be coalesced.
     /// </summary>
     /// <param name="target">The object with the property.</param>
     /// <param name="property">The name of the property.</param>
     /// <param name="get">Returns the value the document stores.</param>
-    /// <param name="set">Stores a value. Also called with what <paramref name="get" /> returned before, e.g. null.</param>
+    /// <param name="set">Stores a value. Undoing calls it with what <paramref name="get" /> returned before, which is null if there was no
+    ///     value. Setters for numbers and dates, such as <see cref="Canvas.SetDuration" />, can't store that.</param>
     /// <param name="value">The new value.</param>
     public static IEditCommand Set<T>(object target, string property, Func<T> get, Action<T> set, T value)
     {
