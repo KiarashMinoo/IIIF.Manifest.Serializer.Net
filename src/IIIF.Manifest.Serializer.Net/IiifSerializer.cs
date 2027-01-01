@@ -56,7 +56,7 @@ public static partial class IiifSerializer
         var version = IiifPresentationVersionDetector.Detect(json);
         var manifest = version switch
         {
-            IiifPresentationVersion.V3_0 => ReadV3Manifest(JObject.Parse(json)),
+            IiifPresentationVersion.V3_0 => ReadV3Manifest(ParseV3(json)),
             IiifPresentationVersion.V2_0 or IiifPresentationVersion.V2_1 => JsonConvert.DeserializeObject<Manifest>(json, TrackableObject.JsonSerializerSettings)
                                                                             ?? throw new JsonSerializationException("Could not deserialize IIIF manifest."),
             IiifPresentationVersion.Unknown => throw new JsonSerializationException("Could not detect IIIF Presentation API version."),
@@ -96,7 +96,7 @@ public static partial class IiifSerializer
         var version = IiifPresentationVersionDetector.Detect(json);
         var collection = version switch
         {
-            IiifPresentationVersion.V3_0 => ReadV3Collection(JObject.Parse(json)),
+            IiifPresentationVersion.V3_0 => ReadV3Collection(ParseV3(json)),
             IiifPresentationVersion.V2_0 or IiifPresentationVersion.V2_1 => JsonConvert.DeserializeObject<Collection>(json, TrackableObject.JsonSerializerSettings)
                                                                             ?? throw new JsonSerializationException("Could not deserialize IIIF collection."),
             IiifPresentationVersion.Unknown => throw new JsonSerializationException("Could not detect IIIF Presentation API version."),
@@ -129,8 +129,21 @@ public static partial class IiifSerializer
     {
         if (string.IsNullOrWhiteSpace(json)) throw new ArgumentException("JSON string cannot be null or whitespace.", nameof(json));
 
-        var annotationCollection = ReadV3AnnotationCollection(JObject.Parse(json));
+        var annotationCollection = ReadV3AnnotationCollection(ParseV3(json));
         annotationCollection.ClearChanges(); // see DeserializeManifest's comment - same "clean by default" decision.
         return annotationCollection;
+    }
+
+    // By default, Newtonsoft turns every text that looks like a date into one, and writes it back in another format.
+    private static JObject ParseV3(string json)
+    {
+        using var reader = new JsonTextReader(new StringReader(json)) { DateParseHandling = DateParseHandling.None };
+        var obj = JObject.Load(reader);
+        while (reader.Read())
+        {
+            // Throws if there is more than one document, as JObject.Parse does.
+        }
+
+        return obj;
     }
 }

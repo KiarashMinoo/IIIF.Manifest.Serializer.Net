@@ -200,8 +200,8 @@ because later commands refer to them.
   `GetChangeSet` lists the changes, including removals. Both are for manifests only. See
   [change tracking](../../CHANGE_TRACKING.md#changed-manifests) for what a changed manifest contains.
 
-What the library doesn't read is missing after saving. In 3.0 documents, that includes `navDate`, `accompanyingCanvas`, and
-all languages but the first of a metadata label. Several annotation pages in the `items` of a canvas become one. A missing label
+What the library doesn't read is missing after saving. In 3.0 documents, that includes all languages but the first of
+a metadata label. Several annotation pages in the `items` of a canvas become one. A missing label
 is read as "Untitled", so `Issues` doesn't report it, and the next save writes it.
 
 [↑ Back to top](#contents)

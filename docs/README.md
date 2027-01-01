@@ -282,7 +282,7 @@ if (!result.IsValid)
 - **`IiifValidationResult.IsValid`** is `true` whenever no `Error`-severity finding exists -
   `Warning`/`Info` findings never make a document "invalid" on their own.
 - **Version-aware**: `IiifValidationOptions.Version` makes some rules target-version-specific - e.g.
-  flagging 3.0-only properties (`placeholderCanvas`, `start`, top-level `services`) that would be
+  flagging 3.0-only properties (`placeholderCanvas`, `accompanyingCanvas`, `start`, top-level `services`) that would be
   silently omitted if the same manifest were written as `V2_0`/`V2_1` (the same set documented in
   this README's "Downgrade limitations" table above).
 - **`Strict`**: enables additional pedantic checks (e.g. a well-formed-URI check on `rights`) that
@@ -454,7 +454,7 @@ subfolders, `Properties/Services` has 4).
 - [Helpers](Helpers/README.md) `Types:6` `Files:6` `Diagrams:✓`
 - [Nodes](Nodes/README.md) `Types:34` `Files:34` `Diagrams:✓`
   - [Contents](Nodes/Contents/README.md) `Types:0` `Files:0` `Diagrams:✓` *(pure grouping folder - 10 further content-type subfolders)*
-- [Properties](Properties/README.md) `Types:66` `Files:66` `Diagrams:✓`
+- [Properties](Properties/README.md) `Types:65` `Files:65` `Diagrams:✓`
   - [Interfaces](Properties/Interfaces/README.md) `Types:4` `Files:4` `Diagrams:✓`
   - [MetadataProperty](Properties/MetadataProperty/README.md) `Types:1` `Files:1` `Diagrams:✗` *(single self-contained type)*
   - [Services](Properties/Services/README.md) `Types:9` `Files:9` `Diagrams:✓` *(3 further subfolders: Auth2, Discovery, Search)*

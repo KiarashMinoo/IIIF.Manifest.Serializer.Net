@@ -136,6 +136,18 @@ public sealed class Canvas : BaseNode<Canvas>, IDimensionSupport<Canvas>
         private set => SetElementValue(value);
     }
 
+    /// <summary>
+    ///     A full Canvas to show while this Canvas's own content plays or is rendered, e.g. the score for a recording. It is
+    ///     3.0-only, so the generic serialization that 2.x uses ignores it.
+    /// </summary>
+    [PresentationAPI("3.0")]
+    [JsonIgnore]
+    public Canvas? AccompanyingCanvas
+    {
+        get => GetElementValue(x => x.AccompanyingCanvas);
+        private set => SetElementValue(value);
+    }
+
     private AnnotationPage? PrimaryAnnotationPage => Items.OfType<AnnotationPage>().FirstOrDefault();
 
     [PresentationAPI("2.0")]
@@ -157,6 +169,12 @@ public sealed class Canvas : BaseNode<Canvas>, IDimensionSupport<Canvas>
     public Canvas SetPlaceholderCanvas(Canvas placeholderCanvas)
     {
         PlaceholderCanvas = placeholderCanvas;
+        return this;
+    }
+
+    public Canvas SetAccompanyingCanvas(Canvas accompanyingCanvas)
+    {
+        AccompanyingCanvas = accompanyingCanvas;
         return this;
     }
 

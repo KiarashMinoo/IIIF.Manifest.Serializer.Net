@@ -24,6 +24,8 @@ public static partial class IiifSerializer
 
         if (structure.StartCanvas is not null) obj["start"] = new JObject { ["id"] = structure.StartCanvas, ["type"] = "Canvas" };
 
+        if (structure.AccompanyingCanvas is not null) obj["accompanyingCanvas"] = WriteV3Canvas(structure.AccompanyingCanvas);
+
         var items = structure.Items.Select(WriteV3RangeItem).ToList();
         if (items.Count > 0) obj["items"] = new JArray(items);
 
@@ -50,6 +52,8 @@ public static partial class IiifSerializer
         if ((string?)obj["viewingDirection"] is { } viewingDirection) structure.SetViewingDirection(new ViewingDirection(viewingDirection));
 
         if (obj["start"] is JObject startObj && ReadV3CanvasReferenceId(startObj) is { } startCanvasId) structure.SetStartCanvas(startCanvasId);
+
+        if (obj["accompanyingCanvas"] is JObject accompanyingObj) structure.SetAccompanyingCanvas(ReadV3Canvas(accompanyingObj));
 
         foreach (var itemObj in obj["items"]?.OfType<JObject>() ?? Enumerable.Empty<JObject>())
             switch ((string?)itemObj["type"])

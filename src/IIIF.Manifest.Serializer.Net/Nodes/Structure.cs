@@ -101,9 +101,27 @@ public sealed class Structure(string id) : BaseNode<Structure>(id, "sc:Range"), 
         private set => SetElementValue(value);
     }
 
+    /// <summary>
+    ///     A full Canvas to show while this Range's own content plays or is rendered, e.g. the score for a recording. It is
+    ///     3.0-only, so the generic serialization that 2.x uses ignores it.
+    /// </summary>
+    [PresentationAPI("3.0")]
+    [JsonIgnore]
+    public Canvas? AccompanyingCanvas
+    {
+        get => GetElementValue(x => x.AccompanyingCanvas);
+        private set => SetElementValue(value);
+    }
+
     public Structure SetViewingDirection(ViewingDirection viewingDirection)
     {
         ViewingDirection = viewingDirection;
+        return this;
+    }
+
+    public Structure SetAccompanyingCanvas(Canvas accompanyingCanvas)
+    {
+        AccompanyingCanvas = accompanyingCanvas;
         return this;
     }
 

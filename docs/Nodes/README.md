@@ -41,11 +41,11 @@ paint onto a `Canvas` live one level down, in [`Contents`](Contents/README.md).
 | Type | Kind | Summary | Inherits/Implements | Key Members |
 | --- | --- | --- | --- | --- |
 | `AnnotationList` | class | 2.x annotation list resource | `BaseNode<AnnotationList>` | `Resources`, `WithinLayer`, `AddResource`, `RemoveResource`, `SetWithinLayer` |
-| `Canvas` | class | Painting surface | `BaseNode<Canvas>`, `IDimensionSupport<Canvas>` | `Height`, `Width`, `Duration`, `Images`/`Audios`/`Videos` (views), `Annotations`, `OtherContents` (view), `PlaceholderCanvas`, `AddAnnotation`, `AddAnnotationPageReference` |
+| `Canvas` | class | Painting surface | `BaseNode<Canvas>`, `IDimensionSupport<Canvas>` | `Height`, `Width`, `Duration`, `Images`/`Audios`/`Videos` (views), `Annotations`, `OtherContents` (view), `PlaceholderCanvas`, `AccompanyingCanvas`, `AddAnnotation`, `AddAnnotationPageReference` |
 | `CanvasReference` | class | Bare canvas-id stub | `BaseItem<CanvasReference>` | ctor `(string id)` |
 | `Collection` | class | Manifest/Collection grouping resource | `BaseNode<Collection>`, `IViewingDirectionSupport<Collection>` | `ViewingDirection`, `Collections`/`Manifests`/`Members` (views), `Total`/`First`/`Last`/`Next`/`Prev`/`StartIndex`, `AddManifestReference` |
 | `Layer` | class | 2.x annotation-list grouping resource | `BaseNode<Layer>` | `OtherContent`, `AddOtherContent`, `RemoveOtherContent` |
-| `Manifest` | class | Top-level single-object resource | `BaseNode<Manifest>`, `IViewingDirectionSupport<Manifest>` | `Services`, `NavDate`, `ViewingDirection`, `Sequences` (view), `AdditionalSequences`, `Structures`, `Start`, `PlaceholderCanvas`, `AddTopLevelService`, `AddStructure` |
+| `Manifest` | class | Top-level single-object resource | `BaseNode<Manifest>`, `IViewingDirectionSupport<Manifest>` | `Services`, `ViewingDirection`, `Sequences` (view), `AdditionalSequences`, `Structures`, `Start`, `PlaceholderCanvas`, `AccompanyingCanvas`, `AddTopLevelService`, `AddStructure` |
 | `RangeReference` | class | Bare range-id stub | `BaseItem<RangeReference>` | ctor `(string id)` |
 | `Sequence` | class | 2.x canvas-ordering resource | `BaseNode<Sequence>`, `IViewingDirectionSupport<Sequence>` | `Canvases`, `StartCanvas`, `ViewingDirection`, `AddCanvas`, `SetStartCanvas` |
 | `Structure` | class | Range / table-of-contents entry | `BaseNode<Structure>`, `IViewingDirectionSupport<Structure>` | `Canvases`/`Ranges`/`Members` (views), `StartCanvas`, `ViewingDirection`, `AddCanvasReference`, `AddRangeReference` |
@@ -80,10 +80,12 @@ paint onto a `Canvas` live one level down, in [`Contents`](Contents/README.md).
   - `Annotations : IReadOnlyCollection<AnnotationPage>` (`annotations`) - 3.0-native replacement for `otherContent`.
   - `OtherContents : IReadOnlyCollection<OtherContent>` (`otherContent`) - **legacy view** over `Annotations`, `[PresentationAPI(IsDeprecated = true, ReplacedBy = "annotations")]`.
   - `PlaceholderCanvas : Canvas?` (`placeholderCanvas`) - 3.0-only; a canvas shown before this one's content is ready (cookbook recipe 0013-placeholderCanvas).
+  - `AccompanyingCanvas : Canvas?` (`accompanyingCanvas`) - 3.0-only; a canvas to show along with this one, e.g. the score for a recording
+    (cookbook recipe 0014-accompanyingcanvas). `Manifest`, `Collection`, and `Structure` have it too.
 - **Key methods**:
   - `AddAnnotation(Annotation)` - **the 3.0-preferred way** to paint content onto a Canvas; superseded predecessor of `AddImage`/`AddAudio`/`AddVideo`.
   - `AddAnnotationPageReference(AnnotationPage)` - 3.0 replacement for `AddOtherContent`.
-  - `SetDuration(double)`, `SetPlaceholderCanvas(Canvas)`.
+  - `SetDuration(double)`, `SetPlaceholderCanvas(Canvas)`, `SetAccompanyingCanvas(Canvas)`.
   - `[Obsolete(error: true)]` **AddImage**, **AddAudio**, **AddVideo**, **AddOtherContent** - all superseded by `AddAnnotation`/`AddAnnotationPageReference`.
 - **Constructors**: `Canvas(string id, Label label, int height, int width)`.
 - **Usage Recipe**:
@@ -148,13 +150,12 @@ paint onto a `Canvas` live one level down, in [`Contents`](Contents/README.md).
 - **Attributes**: `[PresentationAPI("2.0", ...)]`; `[System.Text.Json.Serialization.JsonConverter(typeof(SystemTextJson.ManifestSystemTextJsonConverter))]`.
 - **Key properties**:
   - `Services : IReadOnlyCollection<IBaseService>` (`services`, `[JsonConverter(typeof(ObjectArrayJsonConverter))]`) - 3.0-only top-level centralized service array; distinct from the inherited inline `Service`. Read-support only for centralized documents; this SDK always writes inline (see `SDK_VERSIONING_GUIDE.md` §5).
-  - `NavDate : DateTime?` (`navDate`).
   - `ViewingDirection : ViewingDirection?` (`viewingDirection`).
   - `Sequences : IReadOnlyCollection<Sequence>` (`sequences`) - **legacy view**, `[PresentationAPI(IsDeprecated = true, ReplacedBy = "items")]`; synthesizes a single `Sequence` from `Items.OfType<Canvas>()` + `ViewingDirection`/`Start`.
   - `AdditionalSequences : IReadOnlyCollection<Sequence>` (`[JsonIgnore]`) - legacy-only overflow for a multi-sequence 2.x document; no 3.0 equivalent, preserved verbatim rather than dropped.
   - `Structures : IReadOnlyCollection<Structure>` (`structures`) - unchanged property name across 2.x/3.0 per the confirmed spec mapping.
   - `Start : AnnotationTarget?` (`start`) - 3.0-only; reuses `AnnotationTarget` since "start" allows the same shapes as an Annotation target.
-  - `PlaceholderCanvas : Canvas?` (`placeholderCanvas`) - 3.0-only.
+  - `PlaceholderCanvas : Canvas?` (`placeholderCanvas`) and `AccompanyingCanvas : Canvas?` (`accompanyingCanvas`) - 3.0-only.
 - **Key methods**:
   - `SetSequenceId(string)` - legacy-JSON-shaping affordance only, **not** obsolete (no deprecated concept of its own).
   - `AddTopLevelService<TService>(TService)`/`RemoveTopLevelService<TService>(TService)` - distinct from inherited `AddService`/`RemoveService` (inline vs. centralized).

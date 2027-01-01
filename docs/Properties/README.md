@@ -30,7 +30,6 @@ metadata pairs, and embedded service descriptors, respectively.
 
 | File | Primary type(s) | LOC (approx) | Responsibility |
 | --- | --- | --- | --- |
-| `AccompanyingCanvas.cs` | `AccompanyingCanvas` | 9 | 2.x reference to a canvas that accompanies the manifest (e.g. a title card). |
 | `Attribution.cs` | `Attribution` | 9 | Legacy 2.x attribution string; superseded by `RequiredStatement` in 3.0. |
 | `Behavior.cs` | `Behavior` | 47 | 3.0 behavior/presentation-hint vocabulary (paged, continuous, facing-pages, ...); replaces `ViewingHint`. |
 | `Context.cs` | `Context` | 38 | `@context` URL value object with static constants for every IIIF API's context document. |
@@ -66,7 +65,6 @@ metadata pairs, and embedded service descriptors, respectively.
 
 | Type | Kind | Summary | Inherits/Implements | Key Members |
 | --- | --- | --- | --- | --- |
-| `AccompanyingCanvas` | class | 2.x accompanying-canvas reference | `BaseItem<AccompanyingCanvas>` | ctor(id) |
 | `Attribution` | class | Legacy attribution string | `ValuableItem<Attribution>` | (value only, via base) |
 | `Behavior` | class | 3.0 behavior vocabulary | `ValuableItem<Behavior>` | `Paged`, `Continuous`, `Individuals`, `Unordered`, `FacingPages`, `NonPaged`, `Sequence`, `ThumbnailNav`, `NoNav`, `AutoAdvance`, `NoAutoAdvance`, `Repeat`, `NoRepeat`, `MultiPart`, `Together`, `Hidden` |
 | `Context` | class | `@context` URL value object | `ValuableItem<Context>` | `Presentation2/3`, `Image2/3`, `Auth1/2`, `Search1/2`, `Discovery1`, `ContentState1`, `WebAnnotation` |
@@ -97,18 +95,6 @@ metadata pairs, and embedded service descriptors, respectively.
 | `ViewingDirection` | class | Canvas reading direction | `ValuableItem<ViewingDirection>` | `Ltr`, `Rtl`, `Ttb`, `Btt` |
 | `ViewingHint` | class | Legacy 2.x/2.1 presentation hint | `ValuableItem<ViewingHint>` | `Paged`, `Continuous`, `Individuals`, `FacingPages`, `NonPaged`, `Top`, `MultiPart` |
 | `Within` | class | Legacy 2.x within reference | `BaseItem<Within>` | `Label : string?`, `SetLabel` |
-
-### AccompanyingCanvas
-
-- **Kind / Namespace**: class, `IIIF.Manifests.Serializer.Properties`.
-- **Inherits**: `BaseItem<AccompanyingCanvas>` (which supplies `Id`, `Type`, `Context`, `Service`).
-- **Attributes**: `[PresentationAPI("2.0")]`.
-- **Constructors**: `AccompanyingCanvas(string id)` - fixes `Type` to `"sc:Canvas"`.
-- **Usage Recipe**:
-  ```csharp
-  var accompanying = new AccompanyingCanvas("https://example.org/iiif/canvas/title-card");
-  manifest.SetAccompanyingCanvas(accompanying); // via BaseNode's fluent setter
-  ```
 
 ### Attribution
 
@@ -467,7 +453,6 @@ classDiagram
     TrackableObject~T~ <|-- BaseItem~T~
     BaseItem~T~ <|-- FormattableItem~T~
 
-    BaseItem~T~ <|-- AccompanyingCanvas
     BaseItem~T~ <|-- PartOf
     BaseItem~T~ <|-- StartCanvas
     BaseItem~T~ <|-- Within
