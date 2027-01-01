@@ -70,7 +70,7 @@ It also handles the WPF commands `NavigationCommands.NextPage`, `PreviousPage`, 
 <Button Content="Next" Command="NavigationCommands.NextPage" CommandTarget="{Binding ElementName=Viewer}" />
 ```
 
-There are no pinch gestures yet.
+There are no pinch gestures. [Viewer.Maui](../Maui/README.md) has them.
 
 [↑ Back to top](#contents)
 
@@ -132,8 +132,9 @@ handler, and pass the parts to the constructor of `ViewerConnection`.
 | `WebViewAuthenticationHost` | class | `IAuthenticationHost` with a WebView2 browser. | `Origin`, `Cookies`, `OpenWindowAsync`, `GetTokenMessageAsync`, `ClearCookiesAsync`, `Dispose` |
 | `WebViewAuthenticationOptions` | record | Settings of the browser. | `Origin`, `UserDataFolder`, `GetOwner` |
 
-Internal: `TokenPage` (the hidden page that receives tokens), `SignInWindow`, `BrowserCookies` (copies the browser's
-cookies for `HttpClient`), `LabelText`, and `PromptItem`.
+Internal: `TokenPage` (the hidden page that receives tokens) and `SignInWindow`. `BrowserCookies` (copies the browser's
+cookies for `HttpClient`), `LabelText`, and `PromptItem` are in `viewer/Shared`, and their tests are with those of
+[Viewer.Maui](../Maui/README.md), which run anywhere.
 
 [↑ Back to top](#contents)
 
@@ -180,4 +181,5 @@ dotnet test tests/IIIF.Manifest.Serializer.Net.Viewer.Wpf.Tests
 
 - [Viewer.Core](../Core/README.md) for paging, the table of contents, and the sign-in flow
 - [Viewer.Skia](../Skia/README.md) for zooming and tile loading
+- [Viewer.Maui](../Maui/README.md) for the .NET MAUI control
 - [SDK_VERSIONING_GUIDE.md, Round 24](../../SDK_VERSIONING_GUIDE.md) for the design decisions

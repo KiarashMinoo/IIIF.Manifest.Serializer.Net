@@ -2065,4 +2065,35 @@ Decisions:
 - The package smoke test builds a second, WPF app, and reads its sources from a `nuget.config` of its own, so that it
   also runs on a developer's computer with package source mapping.
 
-## Status: all 24 (rounds 1-2) + 10 (round 3) milestones complete, plus the round 4 structural refactor, round 5 System.Text.Json interop, round 6 version-detection hardening, round 7 legacy-import normalization audit, round 8 obsolete-member IIIFVersionAttribute decoration, round 9 legacy-mutator severity downgrade (error to warning), round 10 versioned-writer audit with the behavior-to-viewingHint downgrade fix, round 11 auxiliary API surface audit with the Image API info.json read gap fixed, round 12 extension package hardening with the extension-data-dropped-by-IiifSerializer bug fixed, round 13 cookbook coverage inventory confirming 100% official recipe parity with a new coverage matrix, round 14 demo scenarios with the embedded-service-dropped-by-IiifSerializer bug fixed, round 15 upstream standards/ecosystem coverage matrix confirming no missing API-family coverage, round 16 validation layer plus release-hardening (package smoke test, release checklist), round 17 EF Core-style object-graph change tracking plus changed-only manifest/delta output, round 18 a Trackable-infrastructure audit fixing a latent event-subscription leak, four hot-path reflection/scan optimizations, dead-code removal, and an `IAdditionalPropertiesSupport<T>` interface cleanup, round 19 extending `[Obsolete]` warnings to every deprecated legacy getter and legacy-only type, not just mutators, round 20 adding the Viewer.Core tile source package and support for reading Image API 2.x `profile` lists, round 21 adding the Viewer.Skia rendering engine, round 22 adding paging and the table of contents to Viewer.Core plus fixes for navigation data lost on read, round 23 adding the Auth 1.0 and 2.0 flows for restricted images to Viewer.Core, and round 24 adding the Viewer.Wpf control.
+## Round 25: Viewer.Maui control (issue #36)
+
+Scope: the WPF control's counterpart for .NET MAUI, with touch input.
+
+**New package `IIIF.Manifest.Serializer.Net.Viewer.Maui`** (`viewer/`, namespace `IIIF.Manifests.Serializer.Viewer.Maui`).
+Decisions:
+
+- The public surface follows the WPF control. Commands are properties of the control, since MAUI has no routed commands.
+- It targets plain .NET by default, Windows only when built there, and Android, iOS, and macOS only with `BuildMobile`. CI, the
+  security scan, and patch management build the solution on Linux, where the iOS workload can't be installed and the
+  Windows App SDK's `MakePri.exe` doesn't run. MAUI is referenced as a package instead of through `UseMaui`, which would need the workload everywhere.
+- The release moved to a Windows runner, which can build all five libraries. The smoke test fails if one is missing:
+  NuGet would silently give an application the library for plain .NET instead, and signing in would fail there. A job in
+  `ci.yml` builds all platforms on every push.
+- Gestures are recognized from raw pointers in `TouchInput`, not with MAUI's gesture recognizers, which don't report where
+  a finger is while it pans, and can't pan and pinch at once. The class has no dependency on MAUI, so tests can drive it.
+- A swipe turns the page only where the content can't be moved any further, judged at the start of the gesture.
+- `WebAuthenticator`, which the issue mentions, doesn't fit: it waits for a redirect to an address of the application, and IIIF login
+  pages close their window instead. It also keeps its cookies to itself, and Auth 2.0 images are protected by cookies.
+- `WebView.Cookies` of MAUI isn't used. Its handlers delete the browser's cookies that aren't in that container.
+- Each platform has a `PlatformBrowser`. On Windows, iOS, and macOS the token service is opened as a hidden page of its own, with
+  a script that passes on what it posts. In a frame, WebKit would keep the cookies of another site from it. Android can't
+  run a script before those of a page without a further package, so it uses a frame, like a viewer on the web.
+- `HttpClient` uses `SocketsHttpHandler` on all platforms. `CookieHandler` adds the cookies and follows redirects, because
+  Android returns cookies per address and doesn't tell their scope.
+- What both controls need moved from Viewer.Wpf to `viewer/Shared` and is compiled into each. A package of its own would
+  have made internals public. The controls themselves stay separate: their property systems and input differ.
+- On Windows, MAUI depends on the Windows App SDK and Win2D, which aren't under an open source license. They can't be avoided in a
+  MAUI application for Windows, and this repository doesn't redistribute them. The maintainer accepted them as an exception
+  to the license rule in `CLAUDE.md`, for this package only.
+
+## Status: all 24 (rounds 1-2) + 10 (round 3) milestones complete, plus the round 4 structural refactor, round 5 System.Text.Json interop, round 6 version-detection hardening, round 7 legacy-import normalization audit, round 8 obsolete-member IIIFVersionAttribute decoration, round 9 legacy-mutator severity downgrade (error to warning), round 10 versioned-writer audit with the behavior-to-viewingHint downgrade fix, round 11 auxiliary API surface audit with the Image API info.json read gap fixed, round 12 extension package hardening with the extension-data-dropped-by-IiifSerializer bug fixed, round 13 cookbook coverage inventory confirming 100% official recipe parity with a new coverage matrix, round 14 demo scenarios with the embedded-service-dropped-by-IiifSerializer bug fixed, round 15 upstream standards/ecosystem coverage matrix confirming no missing API-family coverage, round 16 validation layer plus release-hardening (package smoke test, release checklist), round 17 EF Core-style object-graph change tracking plus changed-only manifest/delta output, round 18 a Trackable-infrastructure audit fixing a latent event-subscription leak, four hot-path reflection/scan optimizations, dead-code removal, and an `IAdditionalPropertiesSupport<T>` interface cleanup, round 19 extending `[Obsolete]` warnings to every deprecated legacy getter and legacy-only type, not just mutators, round 20 adding the Viewer.Core tile source package and support for reading Image API 2.x `profile` lists, round 21 adding the Viewer.Skia rendering engine, round 22 adding paging and the table of contents to Viewer.Core plus fixes for navigation data lost on read, round 23 adding the Auth 1.0 and 2.0 flows for restricted images to Viewer.Core, round 24 adding the Viewer.Wpf control, and round 25 adding the Viewer.Maui control.

@@ -19,6 +19,10 @@
     </ItemGroup>
 
     <ItemGroup>
+        <Compile Include="..\Viewer.Shared\*.cs" LinkBase="Shared"/>
+    </ItemGroup>
+
+    <ItemGroup>
         <ProjectReference Include="..\..\viewer\IIIF.Manifest.Serializer.Net.Viewer.Wpf\IIIF.Manifest.Serializer.Net.Viewer.Wpf.csproj"/>
     </ItemGroup>
 

@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using System.IO;
+using System.Net;
 using System.Text;
 using System.Text.Json;
 using System.Windows;
@@ -63,8 +65,6 @@ internal sealed class TokenPage : IDisposable
         Browser.ProcessFailed += (_, _) => Fail();
     }
 
-    public CoreWebView2CookieManager CookieManager => Browser.CookieManager;
-
     /// <summary>Whether the browser has crashed, so that a new page is needed.</summary>
     public bool HasFailed { get; private set; }
 
@@ -117,10 +117,33 @@ internal sealed class TokenPage : IDisposable
         }
     }
 
+    public async Task CopyCookiesAsync(BrowserCookies target)
+    {
+        target.Update((await Browser.CookieManager.GetCookiesAsync(string.Empty)).Select(Convert).OfType<Cookie>());
+    }
+
+    public void DeleteCookies()
+    {
+        Browser.CookieManager.DeleteAllCookies();
+    }
+
     public void Dispose()
     {
         Fail();
         _controller.Close();
+    }
+
+    private static Cookie? Convert(CoreWebView2Cookie cookie)
+    {
+        try
+        {
+            return cookie.ToSystemNetCookie();
+        }
+        catch (CookieException exception)
+        {
+            Trace.TraceWarning($"Cookie '{cookie.Name}' of '{cookie.Domain}' can't be used outside the browser: {exception.Message}");
+            return null;
+        }
     }
 
     private void Fail()

@@ -1,0 +1,327 @@
+using System;
+using System.ComponentModel;
+using System.Linq;
+using System.Net.Http;
+using System.Threading.Tasks;
+using AwesomeAssertions;
+using IIIF.Manifests.Serializer.Viewer.Tests;
+using Microsoft.Maui;
+using Microsoft.Maui.Controls;
+using SkiaSharp;
+using Xunit;
+using Canvas = IIIF.Manifests.Serializer.Nodes.Canvas;
+using Label = IIIF.Manifests.Serializer.Properties.Label;
+using Manifest = IIIF.Manifests.Serializer.Nodes.Manifest;
+
+namespace IIIF.Manifests.Serializer.Viewer.Maui.Tests;
+
+public class IiifManifestViewerTests
+{
+    private readonly FakeImages _images = new();
+
+    private IiifManifestViewer CreateViewer(Manifest? manifest = null)
+    {
+        return new IiifManifestViewer { Connection = Screen.CreateConnection(_images), Manifest = manifest };
+    }
+
+    [Fact]
+    public Task Manifest_Should_DrawTheCurrentPage()
+    {
+        return UiThread.RunAsync(async () =>
+        {
+            using var screen = await Screen.ShowAsync(CreateViewer(FakeImages.CreateManifest(3)));
+
+            screen.GetColor(0.5, 0.5).Should().Be(SKColors.Red);
+            screen.Viewer.CurrentIndex.Should().Be(0);
+            screen.Viewer.CanvasCount.Should().Be(3);
+
+            screen.Viewer.CurrentIndex = 2;
+            await screen.WaitUntilIdleAsync();
+
+            screen.GetColor(0.5, 0.5).Should().Be(SKColors.Blue);
+        });
+    }
+
+    [Fact]
+    public Task Manifest_Should_DrawBothPagesOfASpread_AndNotMirrorThemInARightToLeftApplication()
+    {
+        return UiThread.RunAsync(async () =>
+        {
+            var viewer = CreateViewer(FakeImages.CreateManifest(3, "paged"));
+            viewer.FlowDirection = FlowDirection.RightToLeft;
+            viewer.CurrentIndex = 1;
+            using var screen = await Screen.ShowAsync(viewer);
+
+            viewer.Surface.FlowDirection.Should().Be(FlowDirection.LeftToRight);
+            screen.GetColor(0.3, 0.5).Should().Be(SKColors.Lime);
+            screen.GetColor(0.7, 0.5).Should().Be(SKColors.Blue);
+        });
+    }
+
+    [Fact]
+    public Task Bindings_Should_WorkInBothDirections()
+    {
+        return UiThread.RunAsync(async () =>
+        {
+            // The index is bound before the manifest arrives, as with a view model that loads it later.
+            var model = new Model { Index = 1 };
+            var viewer = CreateViewer();
+            viewer.BindingContext = model;
+            viewer.SetBinding(IiifManifestViewer.CurrentIndexProperty, nameof(Model.Index));
+            viewer.SetBinding(IiifManifestViewer.CurrentCanvasProperty, nameof(Model.Canvas));
+            viewer.SetBinding(IiifManifestViewer.ManifestProperty, nameof(Model.Manifest));
+            using var screen = await Screen.ShowAsync(viewer);
+
+            model.Manifest = FakeImages.CreateManifest(4);
+            model.Index.Should().Be(1);
+            model.Canvas.Should().BeSameAs(model.Manifest.Items.ElementAt(1));
+
+            viewer.GoToNext();
+            model.Index.Should().Be(2);
+            model.Canvas.Should().BeSameAs(model.Manifest.Items.ElementAt(2));
+
+            model.Canvas = (Canvas)model.Manifest.Items.ElementAt(3);
+            model.Index.Should().Be(3);
+
+            model.Index = 0;
+            model.Canvas.Should().BeSameAs(model.Manifest.Items.First());
+
+            model.Index = 2;
+            model.Manifest = FakeImages.CreateManifest(4);
+            model.Index.Should().Be(0, "another manifest starts at its own beginning");
+
+            model.Index = 9;
+            model.Index.Should().Be(0);
+            viewer.CurrentIndex.Should().Be(0);
+
+            model.Manifest = null;
+            model.Index.Should().Be(-1);
+            model.Canvas.Should().BeNull();
+        });
+    }
+
+    [Fact]
+    public Task CurrentIndex_Should_IgnoreValuesOutsideTheManifest()
+    {
+        return UiThread.RunAsync(() =>
+        {
+            var viewer = CreateViewer(FakeImages.CreateManifest(2));
+
+            viewer.CurrentIndex = 5;
+            viewer.CurrentIndex.Should().Be(0);
+
+            viewer.CurrentCanvas = new Canvas("https://example.org/other", new Label("Other"), 10, 10);
+            viewer.CurrentCanvas.Id.Should().Be("https://example.org/canvas/0");
+            return Task.CompletedTask;
+        });
+    }
+
+    [Fact]
+    public Task LayoutMode_Should_RearrangeAndKeepThePage()
+    {
+        return UiThread.RunAsync(async () =>
+        {
+            using var screen = await Screen.ShowAsync(CreateViewer(FakeImages.CreateManifest(4)));
+            screen.Viewer.CurrentIndex = 2;
+
+            screen.Viewer.LayoutMode = CanvasLayoutMode.Paged;
+            await screen.WaitUntilIdleAsync();
+
+            screen.Viewer.CurrentIndex.Should().Be(2);
+            screen.GetColor(0.3, 0.5).Should().Be(SKColors.Lime);
+            screen.GetColor(0.7, 0.5).Should().Be(SKColors.Blue);
+        });
+    }
+
+    [Fact]
+    public Task Commands_Should_BeUsableFromButtons()
+    {
+        return UiThread.RunAsync(async () =>
+        {
+            var viewer = CreateViewer();
+            var next = new Button { Command = viewer.NextCommand };
+            next.IsEnabled.Should().BeFalse("there is no manifest yet");
+            viewer.ZoomInCommand.CanExecute(null).Should().BeFalse();
+
+            viewer.Manifest = FakeImages.CreateManifest(2);
+            using var screen = await Screen.ShowAsync(viewer);
+            viewer.PreviousCommand.CanExecute(null).Should().BeFalse();
+            next.IsEnabled.Should().BeTrue();
+            next.SendClicked();
+            viewer.CurrentIndex.Should().Be(1);
+            next.IsEnabled.Should().BeFalse();
+
+            var scale = viewer.Viewport.Scale;
+            viewer.ZoomInCommand.Execute(null);
+            viewer.Viewport.Scale.Should().BeApproximately(scale * 1.25, 1e-9);
+            viewer.ZoomOutCommand.Execute(null);
+            viewer.Viewport.Scale.Should().BeApproximately(scale, 1e-9);
+        });
+    }
+
+    [Fact]
+    public Task Scroll_Should_LoadOnlyWhatIsVisible_AndFollowTheUser()
+    {
+        return UiThread.RunAsync(async () =>
+        {
+            using var screen = await Screen.ShowAsync(CreateViewer(FakeImages.CreateManifest(50, "continuous")));
+            var viewer = screen.Viewer;
+            _images.GetRequestedPages().Should().OnlyContain(x => x < 4);
+
+            viewer.GoToNext();
+            viewer.CurrentIndex.Should().Be(1);
+            viewer.Viewport.VisibleRegion.X.Should().BeInRange(0, 1000);
+
+            viewer.CurrentIndex = 30;
+            await screen.WaitUntilIdleAsync();
+            screen.GetColor(0.5, 0.5).Should().Be(SKColors.Blue);
+            _images.GetRequestedPages().Should().NotContain(15);
+
+            for (var i = 0; i < 5; i++) screen.Swipe(390, 150, 10, 150);
+            viewer.CurrentIndex.Should().BeGreaterThan(30, "the current canvas has left the view");
+            await screen.WaitUntilIdleAsync();
+            _images.GetRequestedPages().Should().Contain(viewer.CurrentIndex);
+        });
+    }
+
+    [Fact]
+    public Task GoTo_Should_ZoomToTheRegion_EvenBeforeTheViewerIsShown()
+    {
+        return UiThread.RunAsync(async () =>
+        {
+            var viewer = CreateViewer(FakeImages.CreateManifest(3));
+            viewer.GoTo(new CanvasTarget("https://example.org/canvas/9", null)).Should().BeFalse();
+            viewer.GoTo(new CanvasTarget("https://example.org/canvas/1", new ContentRegion(500, 500, 200, 200))).Should().BeTrue();
+            using var screen = await Screen.ShowAsync(viewer);
+
+            var region = viewer.Viewport.VisibleRegion;
+            viewer.CurrentIndex.Should().Be(1);
+            region.Height.Should().BeApproximately(200, 1e-6);
+            (region.X + region.Width / 2).Should().BeApproximately(600, 1e-6);
+
+            viewer.FitToView();
+            viewer.Viewport.VisibleRegion.Height.Should().BeGreaterThanOrEqualTo(1000);
+        });
+    }
+
+    [Fact]
+    public Task FailedPage_Should_NotAffectTheOther_AndCanBeRetried()
+    {
+        return UiThread.RunAsync(async () =>
+        {
+            _images.Broken["https://example.org/1"] = true;
+            var viewer = CreateViewer(FakeImages.CreateManifest(3, "paged"));
+            viewer.CurrentIndex = 1;
+            using var screen = await Screen.ShowAsync(viewer);
+
+            viewer.LoadError.Should().BeOfType<HttpRequestException>();
+            viewer.MessageBar.IsVisible.Should().BeTrue();
+            screen.GetColor(0.7, 0.3).Should().Be(SKColors.Blue);
+
+            viewer.ShowMessages = false;
+            viewer.MessageBar.IsVisible.Should().BeFalse();
+            viewer.ShowMessages = true;
+
+            _images.Broken.Clear();
+            viewer.MessageBar.RetryButton.SendClicked();
+            await screen.WaitUntilIdleAsync();
+
+            viewer.LoadError.Should().BeNull();
+            viewer.MessageBar.IsVisible.Should().BeFalse();
+            screen.GetColor(0.3, 0.5).Should().Be(SKColors.Lime);
+        });
+    }
+
+    [Fact]
+    public Task Detaching_Should_KeepThePosition()
+    {
+        return UiThread.RunAsync(async () =>
+        {
+            using var screen = await Screen.ShowAsync(CreateViewer(FakeImages.CreateManifest(3)));
+            screen.Viewer.CurrentIndex = 1;
+            screen.Viewer.ZoomBy(3);
+            await screen.WaitUntilIdleAsync();
+            var viewport = screen.Viewer.Viewport;
+
+            screen.Viewer.Detach();
+            screen.Viewer.Attach();
+            await screen.WaitUntilIdleAsync();
+
+            screen.Viewer.Viewport.Should().Be(viewport);
+            screen.GetColor(0.5, 0.5).Should().Be(SKColors.Lime);
+        });
+    }
+
+    [Fact]
+    public Task Viewer_Should_BeCollectedAfterDetaching()
+    {
+        return UiThread.RunAsync(async () =>
+        {
+            var connection = Screen.CreateConnection(_images);
+            var reference = await ShowAndDetachAsync(connection);
+
+            for (var i = 0; i < 20 && reference.IsAlive; i++)
+            {
+                await Task.Delay(50);
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+            }
+
+            reference.IsAlive.Should().BeFalse();
+            GC.KeepAlive(connection);
+        });
+
+        static async Task<WeakReference> ShowAndDetachAsync(ViewerConnection connection)
+        {
+            using var screen = await Screen.ShowAsync(new IiifManifestViewer { Connection = connection, Manifest = FakeImages.CreateManifest(1) });
+            return new WeakReference(screen.Viewer);
+        }
+    }
+
+    [Fact]
+    public void Assembly_Should_OnlyBeReferencedByApplications()
+    {
+        new[] { typeof(Manifest), typeof(CanvasNavigator), typeof(Skia.ImageRenderer) }
+            .SelectMany(x => x.Assembly.GetReferencedAssemblies())
+            .Should().NotContain(x => x.Name!.Contains("Maui"));
+    }
+
+    private sealed class Model : INotifyPropertyChanged
+    {
+        private int _index;
+        private Canvas? _canvas;
+        private Manifest? _manifest;
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+
+        public int Index
+        {
+            get => _index;
+            set
+            {
+                _index = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Index)));
+            }
+        }
+
+        public Canvas? Canvas
+        {
+            get => _canvas;
+            set
+            {
+                _canvas = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Canvas)));
+            }
+        }
+
+        public Manifest? Manifest
+        {
+            get => _manifest;
+            set
+            {
+                _manifest = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Manifest)));
+            }
+        }
+    }
+}

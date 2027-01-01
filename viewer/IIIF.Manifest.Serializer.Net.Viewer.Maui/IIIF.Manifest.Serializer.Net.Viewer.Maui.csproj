@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <PackageId>IIIF.Manifest.Serializer.Net.Viewer.Maui</PackageId>
+        <Title>IIIF Manifest Serializer .NET Viewer MAUI</Title>
+        <Description>.NET MAUI control that shows IIIF manifests on Android, iOS, macOS, and Windows: deep zoom, paging, touch input, data binding, and sign-in to restricted images.</Description>
+        <PackageTags>iiif;maui;viewer;manifest;deep-zoom;pan-zoom;skiasharp;android;ios</PackageTags>
+        <RootNamespace>IIIF.Manifests.Serializer.Viewer.Maui</RootNamespace>
+        <!-- CI builds the solution on Linux, where the tools for Windows don't run and the workloads for iOS and macOS
+             can't be installed. Android needs a workload, too. So the release runs on Windows and sets BuildMobile (see
+             publish-nuget.yml). -->
+        <MobileTargetFrameworks Condition="'$(MobileTargetFrameworks)' == ''">net10.0-android;net10.0-ios;net10.0-maccatalyst</MobileTargetFrameworks>
+        <TargetFramework/>
+        <TargetFrameworks>net10.0</TargetFrameworks>
+        <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">$(TargetFrameworks);net10.0-windows10.0.19041.0</TargetFrameworks>
+        <TargetFrameworks Condition="'$(BuildMobile)' == 'true'">$(TargetFrameworks);$(MobileTargetFrameworks)</TargetFrameworks>
+        <!-- With several target frameworks, pack doesn't build the project first when this is true. -->
+        <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
+        <!-- MAUI comes as a package. UseMaui would need the workload even for net10.0. -->
+        <SkipValidateMauiImplicitPackageReferences>true</SkipValidateMauiImplicitPackageReferences>
+    </PropertyGroup>
+    <PropertyGroup>
+        <ViewerPlatform Condition="'$(TargetFramework)' != ''">$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)'))</ViewerPlatform>
+        <PlatformFolder>Standard</PlatformFolder>
+        <PlatformFolder Condition="'$(ViewerPlatform)' == 'windows'">Windows</PlatformFolder>
+        <PlatformFolder Condition="'$(ViewerPlatform)' == 'android'">Android</PlatformFolder>
+        <PlatformFolder Condition="'$(ViewerPlatform)' == 'ios' or '$(ViewerPlatform)' == 'maccatalyst'">Apple</PlatformFolder>
+        <SupportedOSPlatformVersion Condition="'$(ViewerPlatform)' == 'windows'">10.0.17763.0</SupportedOSPlatformVersion>
+        <SupportedOSPlatformVersion Condition="'$(ViewerPlatform)' == 'android'">23</SupportedOSPlatformVersion>
+        <SupportedOSPlatformVersion Condition="'$(PlatformFolder)' == 'Apple'">15.0</SupportedOSPlatformVersion>
+    </PropertyGroup>
+    <ItemGroup>
+        <Compile Remove="Platforms\**"/>
+        <Compile Include="Platforms\$(PlatformFolder)\**\*.cs"/>
+        <Compile Include="..\Shared\*.cs" LinkBase="Shared"/>
+    </ItemGroup>
+    <ItemGroup>
+        <PackageReference Include="SkiaSharp.Views.Maui.Controls"/>
+        <ProjectReference Include="..\IIIF.Manifest.Serializer.Net.Viewer.Skia\IIIF.Manifest.Serializer.Net.Viewer.Skia.csproj"/>
+    </ItemGroup>
+    <ItemGroup>
+        <InternalsVisibleTo Include="IIIF.Manifest.Serializer.Net.Viewer.Maui.Tests"/>
+    </ItemGroup>
+</Project>

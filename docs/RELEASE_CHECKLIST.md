@@ -15,16 +15,17 @@ workflow YAML.
 
 ## Packaging
 
-- [ ] Root `Directory.Build.props`'s `<Version>` reflects the intended version for all 7 packages; `extensions/Directory.Build.props` and `viewer/Directory.Build.props` import it and do not define a separate package version.
+- [ ] Root `Directory.Build.props`'s `<Version>` reflects the intended version for all 8 packages; `extensions/Directory.Build.props` and `viewer/Directory.Build.props` import it and do not define a separate package version.
 - [ ] Package metadata verified: `Authors`/`Company`/`Product`/license expression/repository URL in `Directory.Build.props` are current and match this repository (see "License metadata" below).
-- [ ] `dotnet test tests/IIIF.Manifest.Serializer.Net.Viewer.Wpf.Tests` passes on a Windows computer. The workflows run on Linux and only build these tests.
-- [ ] `./scripts/smoke-test-packages.ps1` passes locally - packs all 7 packages, installs them into a throwaway clean console app, and Viewer.Wpf into a WPF app, from the packed files (never a `ProjectReference`), and confirms a Manifest with a navPlace extension actually builds/serializes/round-trips through the *published artifact*, not just the in-repo project. This also runs automatically in `publish-nuget.yml`'s `pack` job, before packages are uploaded/published - a failure there blocks the `publish` job entirely.
+- [ ] `dotnet test tests/IIIF.Manifest.Serializer.Net.Viewer.Wpf.Tests` passes on a Windows computer. The workflows only build these tests.
+- [ ] The `maui` job of `ci.yml` passes, and `examples/IIIF.Manifest.Serializer.Net.Viewer.Maui.Demo` was tried on a device of each platform if the control has changed. Input and sign-in on a device have no automated tests.
+- [ ] `./scripts/smoke-test-packages.ps1` passes locally - packs all 8 packages, installs them into a throwaway clean console app, and Viewer.Wpf and Viewer.Maui into apps of their own, from the packed files (never a `ProjectReference`), and confirms a Manifest with a navPlace extension actually builds/serializes/round-trips through the *published artifact*, not just the in-repo project. This also runs automatically in `publish-nuget.yml`'s `pack` job, before packages are uploaded/published - a failure there blocks the `publish` job entirely.
 - [ ] README install example (`docs/README.md`'s "Install" section) matches the actual package IDs and current version.
 
 ## License
 
 - [ ] License metadata (`Directory.Build.props`/`extensions/Directory.Build.props`'s `PackageLicenseExpression`) matches the repository's actual `LICENSE` file (MIT, per `CLAUDE.md`'s licensing-discipline convention).
-- [ ] No new dependency was introduced with an incompatible license, a paid tier, or telemetry/sponsorware since the last release - re-check anything added to `Directory.Packages.props` in `src/`/`extensions/`/`tests/` against `CLAUDE.md`'s licensing-discipline rule (MIT/BSD/Apache-2.0 only; no FluentAssertions ≥ 8.0.0; no Moq).
+- [ ] No new dependency was introduced with an incompatible license, a paid tier, or telemetry/sponsorware since the last release - re-check anything added to `Directory.Packages.props` in `src/`/`extensions/`/`tests/` against `CLAUDE.md`'s licensing-discipline rule (MIT/BSD/Apache-2.0 only; no FluentAssertions ≥ 8.0.0; no Moq; the Windows App SDK and Win2D are allowed in Viewer.Maui only).
 
 ## Documentation
 

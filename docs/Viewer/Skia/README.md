@@ -153,4 +153,5 @@ stateDiagram-v2
 
 - [Viewer.Core](../Core/README.md), which finds the images and computes the tiles
 - [Viewer.Wpf](../Wpf/README.md), a WPF control that uses this engine
+- [Viewer.Maui](../Maui/README.md), the same for .NET MAUI
 - [SDK_VERSIONING_GUIDE.md, Round 21](../../SDK_VERSIONING_GUIDE.md) for the design decisions
