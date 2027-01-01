@@ -7,6 +7,7 @@ using AwesomeAssertions;
 using IIIF.Manifests.Serializer.Viewer.Tests;
 using Microsoft.Maui;
 using Microsoft.Maui.Controls;
+using Microsoft.Maui.Controls.Xaml;
 using SkiaSharp;
 using Xunit;
 using Canvas = IIIF.Manifests.Serializer.Nodes.Canvas;
@@ -97,6 +98,41 @@ public class IiifManifestViewerTests
             model.Manifest = null;
             model.Index.Should().Be(-1);
             model.Canvas.Should().BeNull();
+        });
+    }
+
+    // Like the example in docs/Viewer/README.md.
+    [Fact]
+    public Task Xaml_Should_ShowAManifestFromJson_AndBindToTheViewModel()
+    {
+        return UiThread.RunAsync(async () =>
+        {
+            var page = new ContentPage().LoadFromXaml("""
+                <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                             xmlns:iiif="clr-namespace:IIIF.Manifests.Serializer.Viewer.Maui;assembly=IIIF.Manifest.Serializer.Net.Viewer.Maui">
+                    <Grid RowDefinitions="*,Auto">
+                        <iiif:IiifManifestViewer x:Name="Viewer" BackgroundColor="#202020" Manifest="{Binding Manifest}" CurrentIndex="{Binding Index}" />
+                        <Button x:Name="Next" Grid.Row="1" Text="Next" Command="{Binding NextCommand, Source={x:Reference Viewer}}" />
+                    </Grid>
+                </ContentPage>
+                """);
+            var model = new Model();
+            page.BindingContext = model;
+            var viewer = page.FindByName<IiifManifestViewer>("Viewer");
+            viewer.Connection = Screen.CreateConnection(_images);
+            using var screen = await Screen.ShowAsync(viewer);
+
+            model.Manifest = IiifSerializer.DeserializeManifest(IiifSerializer.Serialize(FakeImages.CreateManifest(3)));
+            await screen.WaitUntilIdleAsync();
+            screen.GetColor(0.5, 0.5).Should().Be(SKColors.Red);
+
+            page.FindByName<Button>("Next").Command.Execute(null);
+            model.Index.Should().Be(1);
+
+            model.Index = 2;
+            await screen.WaitUntilIdleAsync();
+            screen.GetColor(0.5, 0.5).Should().Be(SKColors.Blue);
         });
     }
 

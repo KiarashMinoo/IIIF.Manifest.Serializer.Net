@@ -14,12 +14,12 @@ internal sealed class ViewerWindow : IDisposable
 {
     private readonly Window _window;
 
-    private ViewerWindow(IiifManifestViewer viewer)
+    private ViewerWindow(IiifManifestViewer viewer, object content)
     {
         Viewer = viewer;
         _window = new Window
         {
-            Content = viewer, Width = 400, Height = 300, Left = -5000, Top = -5000, WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize,
+            Content = content, Width = 400, Height = 300, Left = -5000, Top = -5000, WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize,
             ShowActivated = false, ShowInTaskbar = false
         };
     }
@@ -29,9 +29,11 @@ internal sealed class ViewerWindow : IDisposable
     /// <summary>Device pixels per unit of WPF.</summary>
     public double Dpi => VisualTreeHelper.GetDpi(_window).DpiScaleX;
 
-    public static async Task<ViewerWindow> ShowAsync(IiifManifestViewer viewer)
+    /// <param name="viewer">The viewer to test.</param>
+    /// <param name="content">What contains the viewer, if it isn't the only content of the window.</param>
+    public static async Task<ViewerWindow> ShowAsync(IiifManifestViewer viewer, object? content = null)
     {
-        var window = new ViewerWindow(viewer);
+        var window = new ViewerWindow(viewer, content ?? viewer);
         window._window.Show();
         await window.WaitUntilIdleAsync();
         return window;
