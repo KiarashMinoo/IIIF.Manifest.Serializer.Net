@@ -29,19 +29,14 @@ public partial class TrackableCollection :
     private readonly List<IElementDescriptor> _items = [];
 
     /// <summary>
-    ///     Tombstones for pre-existing items removed this session, each paired with the index it held
-    ///     in the last-accepted baseline - resolved once at removal time via <see cref="ResolveOriginalIndex" />
-    ///     since the item itself is no longer in <see cref="_items" /> to read a position back from.
+    ///     The items as last accepted, in their order and including those removed since then. Null until an item is
+    ///     removed, inserted, or moved: before that, they are the items that aren't <see cref="ModificationType.Added" />.
     /// </summary>
-    private readonly List<(IElementDescriptor Descriptor, int OriginalIndex)> _removedItems = [];
-
-    /// <summary>Mirrors <see cref="_removedItems" />'s original indices for O(1) membership checks in <see cref="ResolveOriginalIndex" />.</summary>
-    private readonly HashSet<int> _removedOriginalIndices = [];
+    private List<IElementDescriptor>? _baseline;
 
     private readonly ChangeNotificationSubscription _itemSubscription;
     private readonly Func<object?, IElementDescriptor> _descriptorFactory;
     private readonly IEqualityComparer _equalityComparer;
-    private int _baselineCount;
 
     public event TrackableCollectionChangingEventHandler? CollectionChanging;
     public event TrackableCollectionChangedEventHandler? CollectionChanged;
@@ -77,8 +72,6 @@ public partial class TrackableCollection :
         {
             AddFast(item);
         }
-
-        _baselineCount = _items.Count;
     }
 
     public TrackableCollection() : this(item => new ElementDescriptor(item), EqualityComparer<object?>.Default)
@@ -155,14 +148,8 @@ public partial class TrackableCollection :
 
     protected internal virtual int AddCore(object? item)
     {
-        if (IsReadOnly) throw new InvalidOperationException("Cannot add items to read-only collection");
-
         var index = Count;
-        OnCollectionChanging(item, CollectionChangeType.Added, index);
-
-        AddFast(item).SetModificationType(ModificationType.Added);
-
-        OnCollectionChanged(item, CollectionChangeType.Added, index);
+        InsertCore(index, item);
         return index;
     }
 
@@ -184,7 +171,32 @@ public partial class TrackableCollection :
 
     int IList.IndexOf(object? item) => FindIndex(item);
 
-    protected internal virtual void InsertCore(int index, object? item) => _items.Insert(index, _descriptorFactory(item));
+    protected internal virtual void InsertCore(int index, object? item)
+    {
+        if (IsReadOnly) throw new InvalidOperationException("Cannot add items to read-only collection");
+        if (index < 0 || index > Count) throw new ArgumentOutOfRangeException(nameof(index));
+
+        // Appended items can't affect the order of the accepted ones, and don't need the list.
+        if (index < Count) CaptureBaseline();
+
+        OnCollectionChanging(item, CollectionChangeType.Added, index);
+
+        SubscribeItem(item);
+        var descriptor = FindRemoved(item);
+        if (descriptor is null)
+        {
+            descriptor = _descriptorFactory(item);
+            descriptor.SetModificationType(ModificationType.Added);
+        }
+        else
+        {
+            descriptor.SetModificationType(ModificationType.Unchanged);
+        }
+
+        _items.Insert(index, descriptor);
+
+        OnCollectionChanged(item, CollectionChangeType.Added, index);
+    }
 
     void IList.Insert(int index, object? item) => InsertCore(index, item);
 
@@ -204,15 +216,8 @@ public partial class TrackableCollection :
 
         if (descriptor.ModificationType != ModificationType.Added)
         {
-            var liveRank = 0;
-            for (var i = 0; i < index; i++)
-                if (_items[i].ModificationType != ModificationType.Added)
-                    liveRank++;
-
+            CaptureBaseline();
             descriptor.SetModificationType(ModificationType.Removed);
-            var originalIndex = ResolveOriginalIndex(liveRank);
-            _removedItems.Add((descriptor, originalIndex));
-            _removedOriginalIndices.Add(originalIndex);
         }
 
         _items.RemoveAt(index);
@@ -222,24 +227,35 @@ public partial class TrackableCollection :
     }
 
     /// <summary>
-    ///     Recovers the baseline index a pre-existing item held before any of this session's removals.
-    ///     A removed item's rank among the survivors still in <see cref="_items" /> (<paramref name="liveRank" />)
-    ///     isn't its true original index once earlier removals have pulled other items out from before
-    ///     it - so this walks the baseline's index space (<c>0.._baselineCount</c>), skips indices
-    ///     already claimed by earlier tombstones, and returns the <paramref name="liveRank" />-th one
-    ///     still unclaimed.
+    ///     Moves an item, which raises a single <see cref="CollectionChangeType.Changed" /> event with its new index.
     /// </summary>
-    private int ResolveOriginalIndex(int liveRank)
+    protected internal virtual void MoveCore(int fromIndex, int toIndex)
     {
-        var seen = 0;
-        for (var candidate = 0; candidate < _baselineCount; candidate++)
-        {
-            if (_removedOriginalIndices.Contains(candidate)) continue;
-            if (seen == liveRank) return candidate;
-            seen++;
-        }
+        if (fromIndex < 0 || fromIndex >= Count) throw new ArgumentOutOfRangeException(nameof(fromIndex));
+        if (toIndex < 0 || toIndex >= Count) throw new ArgumentOutOfRangeException(nameof(toIndex));
+        if (fromIndex == toIndex) return;
 
-        throw new InvalidOperationException("Trackable collection is in an inconsistent state: could not resolve the original index of a removed item.");
+        CaptureBaseline();
+        var descriptor = GetAtIndex(fromIndex);
+        OnCollectionChanging(descriptor.Value, CollectionChangeType.Changed, fromIndex);
+
+        _items.RemoveAt(fromIndex);
+        _items.Insert(toIndex, descriptor);
+
+        OnCollectionChanged(descriptor.Value, CollectionChangeType.Changed, toIndex);
+    }
+
+    private void CaptureBaseline()
+    {
+        _baseline ??= _items.Where(x => x.ModificationType != ModificationType.Added).ToList();
+    }
+
+    /// <summary>
+    ///     Finds an accepted item that was removed and is now added again, so that undoing a removal leaves no change.
+    /// </summary>
+    private IElementDescriptor? FindRemoved(object? item)
+    {
+        return _baseline?.Find(x => x.ModificationType == ModificationType.Removed && ReferenceEquals(x.Value, item));
     }
 
     void IList.Remove(object? item) => RemoveCore(item);
@@ -363,6 +379,9 @@ public partial class TrackableCollection<T> :
 
     void IList.RemoveAt(int index) => _trackableCollection.RemoveAtCore(index);
     void IList<T>.RemoveAt(int index) => _trackableCollection.RemoveAtCore(index);
+
+    /// <summary>Moves an item to another position, which is its index after the move.</summary>
+    public void Move(int fromIndex, int toIndex) => _trackableCollection.MoveCore(fromIndex, toIndex);
 
     void ICollection.CopyTo(Array array, int arrayIndex) => _trackableCollection.CopyToCore(array, arrayIndex);
     void ICollection<T>.CopyTo(T[] array, int arrayIndex) => _trackableCollection.CopyToCore(array, arrayIndex);

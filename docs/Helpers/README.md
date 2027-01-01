@@ -37,7 +37,7 @@
 | Type | Kind | Summary | Inherits/Implements | Key Members |
 | --- | --- | --- | --- | --- |
 | `AdditionalPropertiesHelper` | `static class` | Extension methods on any `IAdditionalPropertiesSupport<T>` implementer for storing/retrieving unhandled JSON properties | none (static) | `SetAdditionalProperty<TValue>`, `GetAdditionalProperty<TValue>` |
-| `CollectionHelper` | `static class` | Immutable-style `With`/`Without` for `IReadOnlyCollection<T>`, plus fluent mutation/enumeration extensions | none (static) | `With`, `Without`, `Attach`, `AttachRange`, `Detach`, `Enumerate` (x2 overloads) |
+| `CollectionHelper` | `static class` | Immutable-style `With`/`Without` for `IReadOnlyCollection<T>`, plus fluent mutation/enumeration extensions | none (static) | `With`, `Without`, `WithInserted`, `WithMoved`, `Attach`, `AttachRange`, `Detach`, `Enumerate` (x2 overloads) |
 | `DatetimeHelper` | `static class` | Lenient ISO-8601 date/time parsing against a fixed list of accepted formats | none (static) | `formats` (field), `ParseISO8601String(string)` |
 | `JsonHelper` | `static class` | Single safe-token-lookup extension for `JToken`/`JObject` | none (static) | `TryGetToken(this JToken, string)` |
 | `JsonCollectionPropertyHelper` | `static class` | Read/write helpers for JSON properties shaped as either a single value or an array | none (static); depends on `JsonHelper.TryGetToken` | `ReadCollectionProperty<TNode,TProperty>`, `WriteCollectionProperty<TProperty>`, `WriteCollectionPropertyAsArray<TProperty>` |
@@ -68,6 +68,7 @@ var value = someNode.GetAdditionalProperty<string>("customField");
 - **Key methods** (all stateless; the `With`/`Without` members build a brand-new `HashSet<TItem>` each call rather than mutating the input, so they are effectively immutable/copy-on-write; `Attach`/`AttachRange`/`Detach`/`Enumerate` mutate the passed-in collection in place and return it for chaining):
   - `IReadOnlyCollection<TItem> With(TItem item)` — extension on `IReadOnlyCollection<TItem>?` (via an `extension<TItem>` block); returns a **new** collection (backed by `HashSet<TItem>`) containing the original items plus `item`. Tolerates a `null` source collection.
   - `IReadOnlyCollection<TItem> Without(TItem item)` — same block; returns a new `HashSet<TItem>`-backed collection with `item` removed. Tolerates a `null` source collection.
+  - `IReadOnlyCollection<TItem> WithInserted(int index, TItem item)` / `WithMoved(int fromIndex, int toIndex)` — same block; insert or move an item at a position. For `WithMoved`, `toIndex` is the position after the move.
   - `static TCollection Attach<TCollection, TItem>(this TCollection collection, TItem item) where TCollection : ICollection<TItem>` — adds `item` to `collection` in place, returns `collection` for fluent chaining.
   - `static TCollection AttachRange<TCollection, TItem>(this TCollection collection, IEnumerable<TItem> items) where TCollection : ICollection<TItem>` — adds every item in `items`, returns `collection`.
   - `static TCollection Detach<TCollection, TItem>(this TCollection collection, TItem item) where TCollection : ICollection<TItem>` — removes `item` from `collection`, returns `collection`.

@@ -83,5 +83,39 @@ public static class CollectionHelper
 
             return hashSet;
         }
+
+        /// <summary>
+        ///     Like <see cref="With" />, but at a position instead of at the end.
+        /// </summary>
+        public IReadOnlyCollection<TItem> WithInserted(int index, TItem item)
+        {
+            if (collection is ITrackableCollection<TItem> trackableCollection)
+            {
+                trackableCollection.Insert(index, item);
+                return trackableCollection;
+            }
+
+            var list = new List<TItem>(collection ?? []);
+            list.Insert(index, item);
+            return list;
+        }
+
+        /// <summary>
+        ///     Moves an item within the collection. <paramref name="toIndex" /> is its index after the move.
+        /// </summary>
+        public IReadOnlyCollection<TItem> WithMoved(int fromIndex, int toIndex)
+        {
+            if (collection is TrackableCollection<TItem> trackableCollection)
+            {
+                trackableCollection.Move(fromIndex, toIndex);
+                return trackableCollection;
+            }
+
+            var list = new List<TItem>(collection ?? []);
+            var item = list[fromIndex];
+            list.RemoveAt(fromIndex);
+            list.Insert(toIndex, item);
+            return list;
+        }
     }
 }

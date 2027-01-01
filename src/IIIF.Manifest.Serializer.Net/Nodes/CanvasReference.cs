@@ -18,7 +18,7 @@ public sealed class CanvasReference : BaseItem<CanvasReference>
     }
 
     [JsonConstructor]
-    public CanvasReference(string id) : base(id, "Canvas")
+    public CanvasReference(string id) : base(id, "sc:Canvas")
     {
     }
 }

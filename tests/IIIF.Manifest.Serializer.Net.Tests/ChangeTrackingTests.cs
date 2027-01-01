@@ -110,6 +110,43 @@ public class ChangeTrackingTests
     }
 
     [Fact]
+    public void Reordering_Should_BeReportedForTheCollection_HoweverItIsDone()
+    {
+        foreach (var replace in new[] { false, true })
+        {
+            var manifest = new Manifest("https://example.org/manifest", new Label("Book"))
+                .AddItem(new Canvas("1", new Label("1"), 100, 100))
+                .AddItem(new Canvas("2", new Label("2"), 100, 100));
+            manifest.ClearChanges();
+
+            if (replace) manifest.SetItems(manifest.Items.Reverse().ToList());
+            else manifest.MoveItem(0, 1);
+
+            manifest.Items.Select(x => x.Id).Should().Equal("2", "1");
+            manifest.HasChanges.Should().BeTrue();
+            manifest.GetChanges().Should().ContainSingle().Which.Should().Match<IiifChangeEntry>(x => x.Path == "Items" && x.Kind == IiifChangeKind.Modified);
+        }
+    }
+
+    [Fact]
+    public void Insert_Should_BubbleLaterChangesToTheParent()
+    {
+        var range = new Structure("b", new Label("b"));
+        var manifest = new Manifest("https://example.org/manifest", new Label("Book")).AddStructure(new Structure("a", new Label("a")));
+        manifest.InsertStructure(0, range);
+        manifest.Structures.Select(x => x.Id).Should().Equal("b", "a");
+        manifest.MoveStructure(0, 1);
+        manifest.ClearChanges();
+        string? raised = null;
+        manifest.PropertyChanged += (_, e) => raised = e.PropertyName;
+
+        range.InsertItem(0, new CanvasReference("c"));
+
+        raised.Should().Be(nameof(Manifest.Structures));
+        manifest.GetChanges().Should().ContainSingle(x => x.Path == "Structures[1].Items[0]");
+    }
+
+    [Fact]
     public void ChildPropertyChange_Should_BubbleToParent_ThroughACollection()
     {
         var manifest = new Manifest("https://example.org/manifest", new Label("Book"));

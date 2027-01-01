@@ -231,11 +231,12 @@ public sealed class Structure(string id) : BaseNode<Structure>(id, "sc:Range"), 
 
     /// <summary>
     ///     Members arrive as raw JSON, since the list mixes types. A Range is usually just an id, type, and label
-    ///     there, but this SDK embeds the whole Range when it was nested in 3.0.
+    ///     there, but this SDK embeds the whole Range when it was nested in 3.0. Earlier releases wrote references
+    ///     with the type "Range" instead of "sc:Range".
     /// </summary>
     private static IBaseItem ReadMember(JObject obj, string id)
     {
-        if ((string?)obj[TypeJName] != "sc:Range") return new CanvasReference(id);
+        if ((string?)obj[TypeJName] is not ("sc:Range" or "Range")) return new CanvasReference(id);
 
         return obj[CanvasesJName] is null && obj[RangesJName] is null && obj[MembersJName] is null
             ? new RangeReference(id)

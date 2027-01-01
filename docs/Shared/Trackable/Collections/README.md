@@ -13,7 +13,9 @@ descriptors preserve baseline, addition, removal, and nested-child changes.
 
 Constructor items form the accepted baseline. New items are `Added`; removing a newly added item
 cancels that pending change; removing an accepted item records `Removed` until changes are
-accepted. Enumeration and `Count` expose only current items.
+accepted. Enumeration and `Count` expose only current items. `Insert` and `Move` are tracked as well; see
+[Collection semantics](../../../CHANGE_TRACKING.md#collection-semantics) for what a new order is reported as. The accepted
+items and their order are only recorded once an accepted item is removed, or an item is inserted or moved.
 
 `Count` is an incrementally maintained field (`_activeCount`), not a per-call `Where(...).Count()`
 scan, so building a large collection through repeated `Add` calls (the documented `AddItem` fluent

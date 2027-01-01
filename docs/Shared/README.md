@@ -153,7 +153,7 @@ Console.WriteLine(resource.Type); // Resource
 - **Constructors**:
   - `[JsonConstructor] protected internal BaseNode(string id) : base(id)`.
   - `public BaseNode(string id, string type) : base(id, type)`.
-- **Key methods**: `SetLabel`/`AddLabel`/`RemoveLabel`, `AddDescription`/`RemoveDescription`, `SetSummary`/`AddSummary`/`RemoveSummary`, `AddMetadata`/`RemoveMetadata`, `SetRequiredStatement`, `AddSeeAlso`/`RemoveSeeAlso`, `AddRendering`/`RemoveRendering`, `AddHomepage`/`RemoveHomepage`, `AddProvider`/`RemoveProvider`, `AddBehavior`/`RemoveBehavior`, `AddPartOf`/`RemovePartOf`, `SetAccompanyingCanvas`, `SetLogo`, `SetThumbnail`, `SetRights`, `SetItems`/`SetItem`/`AddItem`/`RemoveItem`; plus obsolete/error-gated legacy equivalents (`AddAttribution`, `AddWithin`, `SetLicense`, `SetViewingHint`, `SetRelated`).
+- **Key methods**: `SetLabel`/`AddLabel`/`RemoveLabel`, `AddDescription`/`RemoveDescription`, `SetSummary`/`AddSummary`/`RemoveSummary`, `AddMetadata`/`RemoveMetadata`, `SetRequiredStatement`, `AddSeeAlso`/`RemoveSeeAlso`, `AddRendering`/`RemoveRendering`, `AddHomepage`/`RemoveHomepage`, `AddProvider`/`RemoveProvider`, `AddBehavior`/`RemoveBehavior`, `AddPartOf`/`RemovePartOf`, `SetAccompanyingCanvas`, `SetLogo`, `SetThumbnail`, `SetRights`, `SetItems`/`SetItem`/`AddItem`/`InsertItem`/`MoveItem`/`RemoveItem`; plus obsolete/error-gated legacy equivalents (`AddAttribution`, `AddWithin`, `SetLicense`, `SetViewingHint`, `SetRelated`).
 - **Thread-safety/immutability**: same as `BaseItem<T>` — mutable, backed by `TrackableObject<T>` storage.
 
 **Usage Recipe**

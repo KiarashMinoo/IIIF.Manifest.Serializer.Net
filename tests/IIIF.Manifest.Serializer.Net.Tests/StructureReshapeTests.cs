@@ -191,4 +191,23 @@ public class StructureReshapeTests
         obsolete.Should().NotBeNull();
         obsolete!.IsError.Should().BeFalse("legacy getters remain readable - deprecated with a warning, not a compile-time error");
     }
+
+    [Fact]
+    public void Members_Should_KeepRangeReferences_InVersion2()
+    {
+        var manifest = new Manifest("m", new Label("m"))
+            .AddStructure(new Structure("a", new Label("a")).AddRangeReference("b").AddCanvasReference("c"))
+            .AddStructure(new Structure("b", new Label("b")));
+
+        var json = IiifSerializer.Serialize(manifest, new IiifSerializerOptions(IiifPresentationVersion.V2_1));
+
+        var members = (JArray)JObject.Parse(json)["structures"]![0]!["members"]!;
+        members.Select(x => (string?)x["@type"]).Should().Equal("sc:Range", "sc:Canvas");
+        // The second document has the types that earlier releases wrote.
+        members[0]["@type"] = "Range";
+        members[1]["@type"] = "Canvas";
+        foreach (var text in new[] { json, members.Root.ToString() })
+            IiifSerializer.DeserializeManifest(text).Structures.First().Items.Select(x => x.GetType())
+                .Should().Equal(typeof(RangeReference), typeof(CanvasReference));
+    }
 }
