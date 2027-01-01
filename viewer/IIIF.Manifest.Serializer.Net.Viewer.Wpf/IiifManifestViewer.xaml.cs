@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 using IIIF.Manifests.Serializer.Nodes;
 using IIIF.Manifests.Serializer.Viewer.Skia;
@@ -26,6 +27,7 @@ public partial class IiifManifestViewer : UserControl
 
     private CanvasNavigator? _navigator;
     private CanvasView? _view;
+    private IReadOnlyList<CanvasImage> _paintedImages = []; // of the view, to notice changes
 
     // Both are null while the control isn't loaded.
     private ImageRenderer? _renderer;
@@ -54,6 +56,12 @@ public partial class IiifManifestViewer : UserControl
         AddCommand(NavigationCommands.IncreaseZoom, () => ZoomBy(ZoomStep), () => _navigator is not null);
         AddCommand(NavigationCommands.DecreaseZoom, () => ZoomBy(1 / ZoomStep), () => _navigator is not null);
     }
+
+    /// <summary>
+    ///     Raised when the user clicks without dragging, also beside the canvases. A click that stops content that still
+    ///     glides doesn't count.
+    /// </summary>
+    public event EventHandler<ContentClickedEventArgs>? ContentClicked;
 
     /// <summary>What part of the current canvases is on screen, in device pixels.</summary>
     internal Viewport Viewport => _panZoom.Viewport;
@@ -116,6 +124,49 @@ public partial class IiifManifestViewer : UserControl
         // Raises AccessChanged, which leads to Reload.
         if (_activeConnection?.Authenticator is { } authenticator) authenticator.Refresh();
         else Reload();
+    }
+
+    /// <summary>
+    ///     Shows what has changed inside the <see cref="Manifest" />, which the viewer doesn't notice by itself: canvases that
+    ///     were added, removed, moved, or resized, and the images on them. The current canvas stays, and if its size did too,
+    ///     also the zoom. Does nothing if there is no such change, so it can be called after every one.
+    /// </summary>
+    public void Refresh()
+    {
+        if (_navigator is not { } old) return;
+
+        var navigator = new CanvasNavigator(Manifest!, layoutMode: LayoutMode);
+        if (old.CurrentCanvas is { } current && navigator.Canvases.Count > 0)
+        {
+            var index = navigator.Canvases.ToList().FindIndex(x => ReferenceEquals(x, current.Canvas));
+            navigator.GoTo(index >= 0 ? index : Math.Min(current.Index, navigator.Canvases.Count - 1));
+        }
+
+        var oldPlacements = _view?.Canvases ?? [];
+        var placements = navigator.CurrentView?.Canvases ?? [];
+        var hasSameLayout = old.LayoutMode == navigator.LayoutMode && ViewContent.HaveSameLayout(_view, navigator.CurrentView);
+
+        _navigator = navigator;
+        _navigator.CurrentChanged += OnCurrentChanged;
+        SetValue(CanvasCountPropertyKey, navigator.Canvases.Count);
+        if (!hasSameLayout)
+        {
+            SynchronizeCurrent();
+            ShowView();
+            return;
+        }
+
+        _view = navigator.CurrentView;
+        SynchronizeCurrent();
+        var paintedImages = ViewContent.GetPaintedImages(_view);
+        var hasSameIndices = oldPlacements.Zip(placements).All(x => x.First.Index == x.Second.Index);
+        if (hasSameIndices && paintedImages.SequenceEqual(_paintedImages)) return;
+
+        _paintedImages = paintedImages;
+        var images = oldPlacements.Zip(placements).Where(x => _images.ContainsKey(x.First.Index)).Select(x => (x.Second.Index, Images: _images[x.First.Index])).ToList();
+        _images.Clear();
+        foreach (var (index, loaded) in images) _images.Add(index, loaded);
+        Reload();
     }
 
     private void AddCommand(ICommand command, Action execute, Func<bool> canExecute)
@@ -194,6 +245,7 @@ public partial class IiifManifestViewer : UserControl
     private void ShowView()
     {
         _view = _navigator?.CurrentView;
+        _paintedImages = ViewContent.GetPaintedImages(_view);
         _pendingRegion = null;
         _images.Clear();
         SignInError.Text = string.Empty;
@@ -255,7 +307,7 @@ public partial class IiifManifestViewer : UserControl
 
         _activeConnection = Connection ?? ViewerConnection.Default;
         if (_activeConnection.Authenticator is { } authenticator) authenticator.AccessChanged += OnAccessChanged;
-        _renderer = new ImageRenderer(_activeConnection.DataProvider);
+        _renderer = new ImageRenderer(new LocalImageProvider(LocalImages, _activeConnection.DataProvider));
         _renderer.RepaintNeeded += OnRepaintNeeded;
         _renderer.LoadFailed += OnTileLoadFailed;
         UpdateImages();
@@ -377,6 +429,8 @@ public partial class IiifManifestViewer : UserControl
 
             e.Surface.Canvas.Clear(SKColors.Transparent); // leaves the background to WPF
             _renderer?.Render(e.Surface.Canvas, _panZoom.Viewport);
+            var color = HighlightColor;
+            ViewContent.PaintHighlights(e.Surface.Canvas, _view, _panZoom.Viewport, Highlights, new SKColor(color.R, color.G, color.B, color.A), VisualTreeHelper.GetDpi(Surface).DpiScaleX);
         }
         finally
         {

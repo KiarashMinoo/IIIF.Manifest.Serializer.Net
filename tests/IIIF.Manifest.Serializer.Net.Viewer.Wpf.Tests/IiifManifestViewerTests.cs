@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.Net.Http;
@@ -11,9 +12,14 @@ using System.Windows.Markup;
 using System.Windows.Media;
 using AwesomeAssertions;
 using IIIF.Manifests.Serializer.Nodes;
+using IIIF.Manifests.Serializer.Nodes.Contents.Annotation;
+using IIIF.Manifests.Serializer.Nodes.Contents.Image.Resource;
 using IIIF.Manifests.Serializer.Viewer.Tests;
+using SkiaSharp;
 using Xunit;
 using Canvas = IIIF.Manifests.Serializer.Nodes.Canvas;
+using ImageFormat = IIIF.Manifests.Serializer.Properties.ImageFormat;
+using Label = IIIF.Manifests.Serializer.Properties.Label;
 
 namespace IIIF.Manifests.Serializer.Viewer.Wpf.Tests;
 
@@ -339,6 +345,157 @@ public class IiifManifestViewerTests
             viewer.CurrentIndex.Should().Be(1);
             region.Height.Should().BeApproximately(200, 1e-6);
             (region.X + region.Width / 2).Should().BeApproximately(600, 1e-6);
+        });
+    }
+
+    [Fact]
+    public Task Refresh_Should_KeepThePageAndTheZoom_WhenOtherCanvasesChange()
+    {
+        return WpfThread.RunAsync(async () =>
+        {
+            var manifest = FakeImages.CreateManifest(3);
+            var added = (Canvas)FakeImages.CreateManifest(4).Items.Last();
+            using var window = await ViewerWindow.ShowAsync(CreateViewer(manifest));
+            var viewer = window.Viewer;
+            viewer.CurrentIndex = 1;
+            viewer.ZoomBy(3);
+            await window.WaitUntilIdleAsync();
+            var viewport = viewer.Viewport;
+            var requests = _images.InfoRequests.Count;
+
+            manifest.InsertItem(0, added);
+            viewer.Refresh();
+            await window.WaitUntilIdleAsync();
+
+            (viewer.CurrentIndex, viewer.CanvasCount).Should().Be((2, 4));
+            viewer.Viewport.Should().Be(viewport);
+            window.GetColor(0.5, 0.5).Should().Be(Colors.Lime);
+            _images.InfoRequests.Skip(requests).Should().NotContain("https://example.org/1/info.json");
+
+            viewer.GoToPrevious();
+            viewer.GoToPrevious();
+            await window.WaitUntilIdleAsync();
+            window.GetColor(0.5, 0.5).Should().Be(Colors.Yellow);
+        });
+    }
+
+    [Fact]
+    public Task Refresh_Should_GoToTheNextPage_WhenTheCurrentOneIsRemoved()
+    {
+        return WpfThread.RunAsync(async () =>
+        {
+            var manifest = FakeImages.CreateManifest(3);
+            using var window = await ViewerWindow.ShowAsync(CreateViewer(manifest));
+            var viewer = window.Viewer;
+            viewer.CurrentIndex = 1;
+
+            manifest.RemoveItem(manifest.Items.ElementAt(1));
+            viewer.Refresh();
+            await window.WaitUntilIdleAsync();
+            viewer.CurrentIndex.Should().Be(1);
+            window.GetColor(0.5, 0.5).Should().Be(Colors.Blue);
+
+            manifest.RemoveItem(manifest.Items.Last());
+            viewer.Refresh();
+            viewer.CurrentIndex.Should().Be(0);
+
+            var last = manifest.Items.Single();
+            manifest.RemoveItem(last);
+            viewer.Refresh();
+            await window.WaitUntilIdleAsync();
+            (viewer.CurrentIndex, viewer.CurrentCanvas).Should().Be((-1, null));
+
+            manifest.AddItem(last);
+            viewer.Refresh();
+            await window.WaitUntilIdleAsync();
+            viewer.CurrentIndex.Should().Be(0);
+            window.GetColor(0.5, 0.5).Should().Be(Colors.Red);
+        });
+    }
+
+    [Fact]
+    public Task Refresh_Should_ShowImagesThatAreAddedToTheCanvas_AndOtherwiseLoadNothing()
+    {
+        return WpfThread.RunAsync(async () =>
+        {
+            var manifest = FakeImages.CreateManifest(1);
+            var canvas = (Canvas)manifest.Items.Single();
+            _images.Broken["https://example.org/0"] = true;
+            using var window = await ViewerWindow.ShowAsync(CreateViewer(manifest));
+            var viewer = window.Viewer;
+            var requests = _images.InfoRequests.Count;
+
+            canvas.SetLabel([new Label("new")]);
+            viewer.Refresh();
+            await window.WaitUntilIdleAsync();
+            _images.InfoRequests.Should().HaveCount(requests, "a failed image isn't tried again with every letter that is typed");
+            viewer.LoadError.Should().NotBeNull();
+
+            _images.Broken.Clear();
+            viewer.LocalImages["https://example.org/local.png"] = FakeImages.Encode(SKColors.Blue);
+            canvas.AddAnnotation(new Annotation("local", new ImageResource("https://example.org/local.png", ImageFormat.Png), canvas.Id + "#xywh=0,0,500,1000"));
+            viewer.Refresh();
+            await window.WaitUntilIdleAsync();
+
+            window.GetColor(0.4, 0.5).Should().Be(Colors.Blue);
+            window.GetColor(0.6, 0.5).Should().Be(Colors.Red);
+        });
+    }
+
+    [Fact]
+    public Task Click_Should_ReportThePlace_UnlessThePointerMovesOrTheContentGlides()
+    {
+        return WpfThread.RunAsync(async () =>
+        {
+            using var window = await ViewerWindow.ShowAsync(CreateViewer(FakeImages.CreateManifest(2)));
+            var viewer = window.Viewer;
+            var clicks = new List<ContentClickedEventArgs>();
+            viewer.ContentClicked += (_, e) => clicks.Add(e);
+            var before = viewer.Viewport;
+
+            viewer.BeginDrag(new Point(200, 150), TimeSpan.Zero);
+            viewer.Drag(new Point(202, 151), TimeSpan.FromMilliseconds(30));
+            viewer.EndDrag(TimeSpan.FromMilliseconds(60));
+
+            viewer.Viewport.Should().Be(before, "a click doesn't move the image");
+            var click = clicks.Should().ContainSingle().Subject;
+            click.Point.X.Should().BeApproximately(500, 5);
+            click.Point.Y.Should().BeApproximately(500, 5);
+            click.Scale.Should().BeApproximately(before.Scale / window.Dpi, 1e-9);
+            click.View.Canvases.Single().Canvas.Should().BeSameAs(viewer.CurrentCanvas);
+
+            viewer.ZoomBy(8);
+            viewer.BeginDrag(new Point(200, 150), TimeSpan.Zero);
+            viewer.Drag(new Point(170, 140), TimeSpan.FromMilliseconds(30));
+            viewer.Drag(new Point(200, 150), TimeSpan.FromMilliseconds(60));
+            viewer.Drag(new Point(170, 140), TimeSpan.FromMilliseconds(90));
+            viewer.EndDrag(TimeSpan.FromMilliseconds(91));
+            clicks.Should().HaveCount(1, "that was a drag");
+
+            viewer.BeginDrag(new Point(200, 150), TimeSpan.FromMilliseconds(100));
+            viewer.EndDrag(TimeSpan.FromMilliseconds(110));
+            clicks.Should().HaveCount(1, "the click has only stopped the image");
+        });
+    }
+
+    [Fact]
+    public Task Highlights_Should_BeOutlined()
+    {
+        return WpfThread.RunAsync(async () =>
+        {
+            using var window = await ViewerWindow.ShowAsync(CreateViewer(FakeImages.CreateManifest(1)));
+            window.Viewer.HighlightColor = Colors.Blue;
+
+            // The left edge goes through the middle of the window.
+            window.Viewer.Highlights = [new CanvasTarget("https://example.org/canvas/0", new ContentRegion(500, 300, 300, 400)), new CanvasTarget("other", null)];
+            await window.WaitUntilIdleAsync();
+
+            window.GetColor(0.5, 0.5).Should().Be(Colors.Blue);
+            window.GetColor(0.55, 0.5).Should().Be(Colors.Red);
+
+            window.Viewer.Highlights = [];
+            await window.WaitUntilIdleAsync();
+            window.GetColor(0.5, 0.5).Should().Be(Colors.Red);
         });
     }
 

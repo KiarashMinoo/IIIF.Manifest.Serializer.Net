@@ -154,8 +154,7 @@ public partial class IiifManifestViewer : ContentView
 
         var oldPlacements = _view?.Canvases ?? [];
         var placements = navigator.CurrentView?.Canvases ?? [];
-        var hasSameLayout = old.LayoutMode == navigator.LayoutMode && oldPlacements.Count == placements.Count
-                            && oldPlacements.Zip(placements).All(x => ReferenceEquals(x.First.Canvas, x.Second.Canvas) && x.First.Bounds == x.Second.Bounds);
+        var hasSameLayout = old.LayoutMode == navigator.LayoutMode && ViewContent.HaveSameLayout(_view, navigator.CurrentView);
 
         _navigator = navigator;
         _navigator.CurrentChanged += OnCurrentChanged;
@@ -169,7 +168,7 @@ public partial class IiifManifestViewer : ContentView
 
         _view = navigator.CurrentView;
         SynchronizeCurrent();
-        var paintedImages = GetPaintedImages(_view);
+        var paintedImages = ViewContent.GetPaintedImages(_view);
         var hasSameIndices = oldPlacements.Zip(placements).All(x => x.First.Index == x.Second.Index);
         if (hasSameIndices && paintedImages.SequenceEqual(_paintedImages)) return;
 
@@ -256,7 +255,7 @@ public partial class IiifManifestViewer : ContentView
     private void ShowView()
     {
         _view = _navigator?.CurrentView;
-        _paintedImages = GetPaintedImages(_view);
+        _paintedImages = ViewContent.GetPaintedImages(_view);
         _pendingRegion = null;
         _images.Clear();
         MessageBar.SignInError = string.Empty;
@@ -268,21 +267,6 @@ public partial class IiifManifestViewer : ContentView
 
         UpdateImages();
         Reload();
-    }
-
-    private static IReadOnlyList<CanvasImage> GetPaintedImages(CanvasView? view)
-    {
-        return view?.Canvases.SelectMany(x =>
-        {
-            try
-            {
-                return x.Canvas.GetPaintedImages();
-            }
-            catch (NotSupportedException)
-            {
-                return []; // loading reports it
-            }
-        }).ToList() ?? [];
     }
 
     private void ShowRegion(ContentRegion region)
@@ -472,21 +456,8 @@ public partial class IiifManifestViewer : ContentView
 
     private void PaintHighlights(SKCanvas canvas)
     {
-        if (_view is null || _panZoom.Viewport.IsEmpty || Highlights.Count == 0) return;
-
         var density = Surface.Width > 0 && Surface.CanvasSize.Width > 0 ? Surface.CanvasSize.Width / Surface.Width : 1;
-        using var paint = new SKPaint { Color = HighlightColor.ToSKColor(), IsStroke = true, StrokeWidth = (float)(3 * density), IsAntialias = true };
-        var viewport = _panZoom.Viewport;
-        foreach (var target in Highlights)
-            foreach (var placement in _view.Canvases.Where(x => x.Canvas.Id == target.CanvasId))
-            {
-                var region = target.Region is { } part ? placement.ToContent(part) : placement.Bounds;
-                var rect = SKRect.Create((float)((region.X - viewport.X) * viewport.Scale), (float)((region.Y - viewport.Y) * viewport.Scale),
-                    (float)(region.Width * viewport.Scale), (float)(region.Height * viewport.Scale));
-                // A point has no size, so a circle marks it.
-                if (region is { Width: 0, Height: 0 }) canvas.DrawCircle(rect.Left, rect.Top, (float)(8 * density), paint);
-                else canvas.DrawRect(rect, paint);
-            }
+        ViewContent.PaintHighlights(canvas, _view, _panZoom.Viewport, Highlights, HighlightColor.ToSKColor(), density);
     }
 
     // ---- Messages
