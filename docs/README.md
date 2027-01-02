@@ -215,6 +215,8 @@ editor/                               Editor packages
   IIIF.Manifest.Serializer.Net.Editor.Maui       .NET MAUI controls: canvas, tree, and properties with one selection, toolbar
   IIIF.Manifest.Serializer.Net.Editor.Wpf        WPF controls: tree, canvas, and properties side by side, toolbar, shortcuts
   Shared                                         Source files that both editors compile
+mcp/                                  MCP server
+  IIIF.Manifest.Serializer.Net.Mcp               Lets AI assistants validate, convert, and compare manifests
 examples/
   IIIF.Manifest.Serializer.Net.Examples          Small hand-picked feature demos
   IIIF.Manifest.Serializer.Net.Cookbook          Every github.com/IIIF/cookbook-recipes recipe, runnable
@@ -506,6 +508,7 @@ subfolders, `Properties/Services` has 4).
     - [Objects](Shared/Trackable/Objects/README.md) `Types:1` `Files:4` `Diagrams:✓`
   - [ValuableItem](Shared/ValuableItem/README.md) `Types:2` `Files:2` `Diagrams:✓`
 - [SystemTextJson](SystemTextJson/README.md) `Types:4` `Files:4` `Diagrams:✓`
+- [Mcp](Mcp/README.md) `Diagrams:✓` *(a program, no API)*
 - [Validation](Validation/README.md) `Types:5` `Files:6` `Diagrams:✓`
 - [Viewer](Viewer/README.md) *(index, with a first example for WPF and .NET MAUI)*
 - [Viewer.Core](Viewer/Core/README.md) `Types:55` `Files:54` `Diagrams:✓`

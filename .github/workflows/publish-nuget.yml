@@ -89,6 +89,7 @@ jobs:
         editor/IIIF.Manifest.Serializer.Net.Editor.Core/IIIF.Manifest.Serializer.Net.Editor.Core.csproj
         editor/IIIF.Manifest.Serializer.Net.Editor.Wpf/IIIF.Manifest.Serializer.Net.Editor.Wpf.csproj
         editor/IIIF.Manifest.Serializer.Net.Editor.Maui/IIIF.Manifest.Serializer.Net.Editor.Maui.csproj
+        mcp/IIIF.Manifest.Serializer.Net.Mcp/IIIF.Manifest.Serializer.Net.Mcp.csproj
       test-command: |
         dotnet test tests/IIIF.Manifest.Serializer.Net.Tests/IIIF.Manifest.Serializer.Net.Tests.csproj --configuration Release --no-build
         dotnet test tests/IIIF.Manifest.Serializer.Net.ArchTests/IIIF.Manifest.Serializer.Net.ArchTests.csproj --configuration Release --no-build

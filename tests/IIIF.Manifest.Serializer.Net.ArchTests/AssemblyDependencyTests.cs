@@ -146,6 +146,16 @@ public class AssemblyDependencyTests
         ReferencedNames(EditorCoreAssembly).Should().BeSubsetOf(["netstandard", "IIIF.Manifest.Serializer.Net", "IIIF.Manifest.Serializer.Net.Viewer.Core"]);
     }
 
+    /// <summary>The MCP server is a program, and its dependencies are not for applications that only use the SDK.</summary>
+    [Fact]
+    public void OtherAssemblies_Should_NotReferenceTheMcpServer()
+    {
+        new[] { CoreAssembly, NavPlaceAssembly, GeoreferenceAssembly, TextGranularityAssembly, PhysicalDimensionsAssembly, ScaleBarAssembly, AnnotationOverlayAssembly, RegionLinkAssembly, ViewerCoreAssembly, ViewerSkiaAssembly, EditorCoreAssembly }
+            .SelectMany(ReferencedNames)
+            .Should().NotContain(n => n.StartsWith("IIIF.Manifest.Serializer.Net.Mcp"))
+            .And.NotContain(n => n.StartsWith("ModelContextProtocol"));
+    }
+
     private static string[] ReferencedNames(Assembly assembly)
     {
         return assembly.GetReferencedAssemblies().Select(a => a.Name ?? string.Empty).ToArray();
