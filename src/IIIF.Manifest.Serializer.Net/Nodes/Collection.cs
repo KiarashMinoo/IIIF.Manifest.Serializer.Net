@@ -78,9 +78,7 @@ public sealed class Collection : BaseNode<Collection>, IViewingDirectionSupport<
     [JsonProperty(ManifestsJName)]
     private IReadOnlyCollection<object> ManifestEntries
     {
-#pragma warning disable CS0618
-        get => Manifests;
-#pragma warning restore CS0618
+        get => Items.OfType<Manifest>().Select(x => (object)(x.IsEmbedded ? x : ToReference(x))).ToList();
         set => ReadItems(value ?? [], false);
     }
 
@@ -240,8 +238,8 @@ public sealed class Collection : BaseNode<Collection>, IViewingDirectionSupport<
 
     /// <summary>
     ///     Adds a reference to a Manifest by id — the 3.0-preferred replacement for the legacy
-    ///     bare-id <c>manifests</c> array. 2.x never carried more than the id for these
-    ///     references, so this constructs a minimal, label-less Manifest stub internally.
+    ///     bare-id <c>manifests</c> array. The Manifest it adds has no label, which
+    ///     2.x and 3.0 require; to give one, add a Manifest with <c>AddItem</c>.
     /// </summary>
     public Collection AddManifestReference(string manifestId)
     {
@@ -294,6 +292,14 @@ public sealed class Collection : BaseNode<Collection>, IViewingDirectionSupport<
         }
 
         return this;
+    }
+
+    // 2.x requires the label next to the id. The rest of a manifest that was built in code is only in members.
+    private static Manifest ToReference(Manifest manifest)
+    {
+        var reference = new Manifest(manifest.Id);
+        if (manifest.ElementDescriptors.TryGetValue(nameof(Label), out var label)) reference.ElementDescriptors[nameof(Label)] = label;
+        return reference;
     }
 
     private void RemoveManifestItem(string manifestId)

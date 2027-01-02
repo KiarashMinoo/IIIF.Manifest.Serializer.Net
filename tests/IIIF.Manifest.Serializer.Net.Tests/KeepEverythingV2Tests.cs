@@ -167,6 +167,21 @@ public class KeepEverythingV2Tests
                                                                        """, "sc:Collection"));
 
         JObject.Parse(IiifSerializer.Serialize(collection))["items"]![0]!["label"]!.ToString().Should().Contain("M1");
+        JObject.Parse(IiifSerializer.Serialize(collection, V2)).SelectToken("manifests[0].label")!.ToString().Should().Contain("M1");
+    }
+
+    [Fact]
+    public void Collection_BuiltInCode_WritesItsManifestsWithIdTypeAndLabel()
+    {
+        var manifest = new Manifest("m1", new Label("M1")).AddItem(new Canvas("c", new Label("c"), 1, 1));
+        var collection = new Collection("top", new Label("T")).AddItem(manifest);
+
+        var written = (JObject)JObject.Parse(IiifSerializer.Serialize(collection, V2)).SelectToken("manifests[0]")!;
+
+        ((string?)written["@id"]).Should().Be("m1");
+        ((string?)written["@type"]).Should().Be("sc:Manifest");
+        written["label"]!.ToString().Should().Contain("M1");
+        written.ContainsKey("sequences").Should().BeFalse();
     }
 
     [Fact]

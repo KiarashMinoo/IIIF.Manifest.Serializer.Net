@@ -114,7 +114,7 @@ paint onto a `Canvas` live one level down, in [`Contents`](Contents/README.md).
 - **Key properties**:
   - `ViewingDirection : ViewingDirection?` (`viewingDirection`).
   - `Collections : IReadOnlyCollection<Collection>` (`collections`) - **legacy view** over `Items.OfType<Collection>()`, `[PresentationAPI(IsDeprecated = true, ReplacedBy = "items")]`.
-  - `Manifests : IReadOnlyCollection<string>` (`manifests`) - **legacy view**; the ids only. Labels and other properties of the entries are kept in `Items`.
+  - `Manifests : IReadOnlyCollection<string>` (`manifests`) - **legacy view**; the ids only. In JSON the entries are objects with a label; what was read of them is kept in `Items`.
   - `Members : IReadOnlyCollection<object>` (`members`) - **legacy view**, the closest 2.x analogue to `items` (mixed `Manifest`/`Collection`).
   - `Total`, `First`, `Last`, `Next`, `Prev`, `StartIndex` - 2.x-only paging properties, **not** tagged obsolete (no 3.0 replacement exists; paging was removed from the spec, so these are legacy-read-only, excluded from 3.0 output).
 - **Key methods**:
