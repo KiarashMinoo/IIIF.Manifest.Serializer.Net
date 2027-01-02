@@ -1,12 +1,13 @@
 #!/usr/bin/env pwsh
 <#
 .SYNOPSIS
-    Package smoke test (issue #13, SDK Phase 7): packs the core, 3 extension, 4 viewer, and 3 editor NuGet packages,
+    Package smoke test (issue #13, SDK Phase 7): packs the core, extension, viewer, editor, and MCP server NuGet packages,
     installs them into a throwaway clean console app (never a ProjectReference), and confirms a
     manifest can actually be built/serialized/deserialized using each extension - proving the
     packages work as *published artifacts*, not just as in-repo project references. The WPF packages go
     into an app of their own, which is built everywhere but only runs on Windows. So do the MAUI packages, in an app
-    without a platform. Both apps only reference the editor package, which has to bring the viewer along.
+    without a platform. Both apps only reference the editor package, which has to bring the viewer along. The MCP server is
+    started as a .NET tool, like an assistant does.
 
 .PARAMETER Configuration
     Build/pack configuration. Defaults to Release (matches .github/workflows/publish-nuget.yml).
@@ -69,7 +70,8 @@ if (-not $SkipPack) {
         "viewer/IIIF.Manifest.Serializer.Net.Viewer.Maui/IIIF.Manifest.Serializer.Net.Viewer.Maui.csproj",
         "editor/IIIF.Manifest.Serializer.Net.Editor.Core/IIIF.Manifest.Serializer.Net.Editor.Core.csproj",
         "editor/IIIF.Manifest.Serializer.Net.Editor.Wpf/IIIF.Manifest.Serializer.Net.Editor.Wpf.csproj",
-        "editor/IIIF.Manifest.Serializer.Net.Editor.Maui/IIIF.Manifest.Serializer.Net.Editor.Maui.csproj"
+        "editor/IIIF.Manifest.Serializer.Net.Editor.Maui/IIIF.Manifest.Serializer.Net.Editor.Maui.csproj",
+        "mcp/IIIF.Manifest.Serializer.Net.Mcp/IIIF.Manifest.Serializer.Net.Mcp.csproj"
     )
 
     # With GeneratePackageOnBuild, pack expects that the project was already built, and fails in a clean checkout.
@@ -113,6 +115,7 @@ $viewerMauiVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.Viewer.Maui
 $editorCoreVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.Editor.Core"
 $editorWpfVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.Editor.Wpf"
 $editorMauiVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.Editor.Maui"
+$mcpVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.Mcp"
 
 Write-Host "Core package version: $coreVersion" -ForegroundColor Cyan
 Write-Host "NavPlace package version: $navPlaceVersion" -ForegroundColor Cyan
@@ -129,6 +132,7 @@ Write-Host "Viewer.Maui package version: $viewerMauiVersion" -ForegroundColor Cy
 Write-Host "Editor.Core package version: $editorCoreVersion" -ForegroundColor Cyan
 Write-Host "Editor.Wpf package version: $editorWpfVersion" -ForegroundColor Cyan
 Write-Host "Editor.Maui package version: $editorMauiVersion" -ForegroundColor Cyan
+Write-Host "Mcp package version: $mcpVersion" -ForegroundColor Cyan
 
 # Without the library for a platform, an app would get the one for plain .NET there, and fail when the user signs in.
 Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -416,10 +420,38 @@ Console.WriteLine("MAUI PACKAGE SMOKE TEST PASSED");
     finally {
         Pop-Location
     }
+
+    # Without a working package, an assistant only says that the server failed to start.
+    Write-Host "`n== Starting the MCP server ==" -ForegroundColor Cyan
+    $start = [System.Diagnostics.ProcessStartInfo]::new("dotnet")
+    foreach ($argument in "tool", "exec", "IIIF.Manifest.Serializer.Net.Mcp@$mcpVersion", "--yes") { $start.ArgumentList.Add($argument) }
+    $start.WorkingDirectory = $smokeDir
+    $start.RedirectStandardInput = $true
+    $start.RedirectStandardOutput = $true
+    $server = [System.Diagnostics.Process]::Start($start)
+    try {
+        $messages = @(
+            '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"smoke-test","version":"1"}}}',
+            '{"jsonrpc":"2.0","method":"notifications/initialized"}',
+            '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"validate_manifest","arguments":{"source":"{\"id\":\"https://example.org/m\",\"type\":\"Manifest\"}"}}}'
+        )
+        $messages | ForEach-Object { $server.StandardInput.WriteLine($_) }
+        $answers = foreach ($i in 1..2) {
+            $line = $server.StandardOutput.ReadLineAsync()
+            if (-not $line.Wait([TimeSpan]::FromMinutes(2))) { throw "The MCP server didn't answer" }
+            $line.Result
+        }
+        if (($answers -join "`n") -notmatch "manifest-label-required") { throw "Unexpected answer of the MCP server: $answers" }
+        $server.StandardInput.Close()
+        if (-not $server.WaitForExit(30000)) { throw "The MCP server didn't stop" }
+    }
+    finally {
+        if (-not $server.HasExited) { $server.Kill($true) }
+    }
 }
 finally {
     Pop-Location
     Remove-Item -Recurse -Force $smokeDir -ErrorAction SilentlyContinue
 }
 
-Write-Host "`nPackage smoke test PASSED for core ($coreVersion), NavPlace ($navPlaceVersion), Georeference ($georeferenceVersion), TextGranularity ($textGranularityVersion), PhysicalDimensions ($physicalDimensionsVersion), PhysicalDimensions.Viewer ($scaleBarVersion), Annotations.Viewer ($annotationOverlayVersion), ContentState.Viewer ($regionLinkVersion), Viewer.Core ($viewerCoreVersion), Viewer.Skia ($viewerSkiaVersion), Viewer.Wpf ($viewerWpfVersion), Viewer.Maui ($viewerMauiVersion), Editor.Core ($editorCoreVersion), Editor.Wpf ($editorWpfVersion), Editor.Maui ($editorMauiVersion)." -ForegroundColor Green
+Write-Host "`nPackage smoke test PASSED for core ($coreVersion), NavPlace ($navPlaceVersion), Georeference ($georeferenceVersion), TextGranularity ($textGranularityVersion), PhysicalDimensions ($physicalDimensionsVersion), PhysicalDimensions.Viewer ($scaleBarVersion), Annotations.Viewer ($annotationOverlayVersion), ContentState.Viewer ($regionLinkVersion), Viewer.Core ($viewerCoreVersion), Viewer.Skia ($viewerSkiaVersion), Viewer.Wpf ($viewerWpfVersion), Viewer.Maui ($viewerMauiVersion), Editor.Core ($editorCoreVersion), Editor.Wpf ($editorWpfVersion), Editor.Maui ($editorMauiVersion), Mcp ($mcpVersion)." -ForegroundColor Green

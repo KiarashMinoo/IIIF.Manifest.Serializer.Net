@@ -98,6 +98,7 @@ resources, image services, and related IIIF service payloads.
 | `editor/IIIF.Manifest.Serializer.Net.Editor.Core`         | Hit testing, selection, tree view models, undo/redo, a property inspector, and saving for manifest editors, without any UI dependency.                               |
 | `editor/IIIF.Manifest.Serializer.Net.Editor.Maui`         | .NET MAUI controls for manifest editors: canvas, tree, and properties with one selection, and a toolbar.                                                              |
 | `editor/IIIF.Manifest.Serializer.Net.Editor.Wpf`          | WPF controls for manifest editors: tree, canvas, and properties side by side, a toolbar, and keyboard shortcuts.                                                     |
+| `mcp/IIIF.Manifest.Serializer.Net.Mcp` | MCP server that lets AI assistants validate, convert, and compare manifests. |
 | `examples/IIIF.Manifest.Serializer.Net.Cookbook`          | IIIF Cookbook recipe builders.                                                                                                                                       |
 | `examples/IIIF.Manifest.Serializer.Net.Examples`          | Smaller demo catalog.                                                                                                                                                |
 | `examples/IIIF.Manifest.Serializer.Net.Viewer.Wpf.Demo`   | Small WPF viewer application (Windows only).                                                                                                                         |
@@ -383,6 +384,7 @@ describes the package as:
 | `IIIF.Manifest.Serializer.Net.Editor.Core` | [Editor core package](https://www.nuget.org/packages/IIIF.Manifest.Serializer.Net.Editor.Core) | [Editor core API](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Editor/Core/README.md) |
 | `IIIF.Manifest.Serializer.Net.Editor.Wpf` | [Editor WPF package](https://www.nuget.org/packages/IIIF.Manifest.Serializer.Net.Editor.Wpf) | [Editor WPF API](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Editor/Wpf/README.md) |
 | `IIIF.Manifest.Serializer.Net.Editor.Maui` | [Editor MAUI package](https://www.nuget.org/packages/IIIF.Manifest.Serializer.Net.Editor.Maui) | [Editor MAUI API](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Editor/Maui/README.md) |
+| `IIIF.Manifest.Serializer.Net.Mcp` | [MCP server package](https://www.nuget.org/packages/IIIF.Manifest.Serializer.Net.Mcp) | [MCP server guide](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Mcp/README.md) |
 
 All 14 packages are consumed straight from [nuget.org](https://www.nuget.org) - there is no
 `NuGet.Config` in this repository and no private/custom feed to configure.
@@ -430,6 +432,7 @@ locally before tagging.
   | [Properties](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Properties/README.md) | 65 | 65 | ✓ |
   | [Shared](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Shared/README.md) | 39 | 36 | ✓ |
   | [System.Text.Json interop](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/SystemTextJson/README.md) | 4 | 4 | ✓ |
+  | [Mcp](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Mcp/README.md) (a program, no API) | – | – | ✓ |
   | [Validation](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Validation/README.md) | 5 | 6 | ✓ |
   | [Viewer](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Viewer/README.md) (index, first example) | – | – | ✗ |
   | [Viewer.Core](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Viewer/Core/README.md) | 55 | 54 | ✓ |
