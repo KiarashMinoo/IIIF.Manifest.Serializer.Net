@@ -1,13 +1,13 @@
 #!/usr/bin/env pwsh
 <#
 .SYNOPSIS
-    Package smoke test (issue #13, SDK Phase 7): packs the core, extension, viewer, editor, and MCP server NuGet packages,
+    Package smoke test (issue #13, SDK Phase 7): packs the core, extension, viewer, editor, MCP server, and image server NuGet packages,
     installs them into a throwaway clean console app (never a ProjectReference), and confirms a
     manifest can actually be built/serialized/deserialized using each extension - proving the
     packages work as *published artifacts*, not just as in-repo project references. The WPF packages go
     into an app of their own, which is built everywhere but only runs on Windows. So do the MAUI packages, in an app
     without a platform. Both apps only reference the editor package, which has to bring the viewer along. The MCP server is
-    started as a .NET tool, like an assistant does.
+    started as a .NET tool, like an assistant does. The image server goes into a web application that serves one image.
 
 .PARAMETER Configuration
     Build/pack configuration. Defaults to Release (matches .github/workflows/publish-nuget.yml).
@@ -71,7 +71,8 @@ if (-not $SkipPack) {
         "editor/IIIF.Manifest.Serializer.Net.Editor.Core/IIIF.Manifest.Serializer.Net.Editor.Core.csproj",
         "editor/IIIF.Manifest.Serializer.Net.Editor.Wpf/IIIF.Manifest.Serializer.Net.Editor.Wpf.csproj",
         "editor/IIIF.Manifest.Serializer.Net.Editor.Maui/IIIF.Manifest.Serializer.Net.Editor.Maui.csproj",
-        "mcp/IIIF.Manifest.Serializer.Net.Mcp/IIIF.Manifest.Serializer.Net.Mcp.csproj"
+        "mcp/IIIF.Manifest.Serializer.Net.Mcp/IIIF.Manifest.Serializer.Net.Mcp.csproj",
+        "server/IIIF.Manifest.Serializer.Net.ImageServer/IIIF.Manifest.Serializer.Net.ImageServer.csproj"
     )
 
     # With GeneratePackageOnBuild, pack expects that the project was already built, and fails in a clean checkout.
@@ -116,6 +117,7 @@ $editorCoreVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.Editor.Core
 $editorWpfVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.Editor.Wpf"
 $editorMauiVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.Editor.Maui"
 $mcpVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.Mcp"
+$imageServerVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.ImageServer"
 
 Write-Host "Core package version: $coreVersion" -ForegroundColor Cyan
 Write-Host "NavPlace package version: $navPlaceVersion" -ForegroundColor Cyan
@@ -133,6 +135,7 @@ Write-Host "Editor.Core package version: $editorCoreVersion" -ForegroundColor Cy
 Write-Host "Editor.Wpf package version: $editorWpfVersion" -ForegroundColor Cyan
 Write-Host "Editor.Maui package version: $editorMauiVersion" -ForegroundColor Cyan
 Write-Host "Mcp package version: $mcpVersion" -ForegroundColor Cyan
+Write-Host "ImageServer package version: $imageServerVersion" -ForegroundColor Cyan
 
 # Without the library for a platform, an app would get the one for plain .NET there, and fail when the user signs in.
 Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -448,10 +451,50 @@ Console.WriteLine("MAUI PACKAGE SMOKE TEST PASSED");
     finally {
         if (-not $server.HasExited) { $server.Kill($true) }
     }
+
+    # Also shows that the native library for this system comes along.
+    Write-Host "`n== Installing the image server into a web application ==" -ForegroundColor Cyan
+    New-Item -ItemType Directory -Force -Path "IiifImageServerSmoke/images" | Out-Null
+    Copy-Item (Join-Path $repoRoot "logo-sm.png") "IiifImageServerSmoke/images/logo.png"
+    Push-Location "IiifImageServerSmoke"
+    try {
+        Set-Content -Path "IiifImageServerSmoke.csproj" -Encoding utf8 -Value @"
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="IIIF.Manifest.Serializer.Net.ImageServer" Version="$imageServerVersion" />
+  </ItemGroup>
+</Project>
+"@
+        Set-Content -Path "Program.cs" -Encoding utf8 -Value @'
+var builder = WebApplication.CreateBuilder(args);
+builder.WebHost.UseUrls("http://127.0.0.1:0");
+builder.Services.AddIiifImageServer(options => options.Folder = "images");
+var app = builder.Build();
+app.MapIiifImages("/iiif");
+await app.StartAsync();
+
+using var client = new HttpClient();
+var tile = await client.GetByteArrayAsync($"{app.Urls.First()}/iiif/3/logo.png/0,0,16,16/8,8/0/default.jpg");
+if (tile is not [0xFF, 0xD8, ..]) throw new InvalidOperationException("Smoke test FAILED: that isn't a JPEG image.");
+await app.StopAsync();
+Console.WriteLine("IMAGE SERVER PACKAGE SMOKE TEST PASSED");
+'@
+        $output = (dotnet run --configuration Release 2>&1 | Out-String)
+        Write-Host $output
+        if ($output -notmatch "IMAGE SERVER PACKAGE SMOKE TEST PASSED") { throw "Smoke-test web application did not print the expected success marker" }
+    }
+    finally {
+        Pop-Location
+    }
 }
 finally {
     Pop-Location
     Remove-Item -Recurse -Force $smokeDir -ErrorAction SilentlyContinue
 }
 
-Write-Host "`nPackage smoke test PASSED for core ($coreVersion), NavPlace ($navPlaceVersion), Georeference ($georeferenceVersion), TextGranularity ($textGranularityVersion), PhysicalDimensions ($physicalDimensionsVersion), PhysicalDimensions.Viewer ($scaleBarVersion), Annotations.Viewer ($annotationOverlayVersion), ContentState.Viewer ($regionLinkVersion), Viewer.Core ($viewerCoreVersion), Viewer.Skia ($viewerSkiaVersion), Viewer.Wpf ($viewerWpfVersion), Viewer.Maui ($viewerMauiVersion), Editor.Core ($editorCoreVersion), Editor.Wpf ($editorWpfVersion), Editor.Maui ($editorMauiVersion), Mcp ($mcpVersion)." -ForegroundColor Green
+Write-Host "`nPackage smoke test PASSED for core ($coreVersion), NavPlace ($navPlaceVersion), Georeference ($georeferenceVersion), TextGranularity ($textGranularityVersion), PhysicalDimensions ($physicalDimensionsVersion), PhysicalDimensions.Viewer ($scaleBarVersion), Annotations.Viewer ($annotationOverlayVersion), ContentState.Viewer ($regionLinkVersion), Viewer.Core ($viewerCoreVersion), Viewer.Skia ($viewerSkiaVersion), Viewer.Wpf ($viewerWpfVersion), Viewer.Maui ($viewerMauiVersion), Editor.Core ($editorCoreVersion), Editor.Wpf ($editorWpfVersion), Editor.Maui ($editorMauiVersion), Mcp ($mcpVersion), ImageServer ($imageServerVersion)." -ForegroundColor Green

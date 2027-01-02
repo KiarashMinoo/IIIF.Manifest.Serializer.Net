@@ -60,6 +60,7 @@ resources, image services, and related IIIF service payloads.
   wide windows.
 - WPF controls for an editor: tree, images, and properties side by side, a toolbar, and keyboard shortcuts.
 - A .NET MAUI control for Android, iOS, macOS, and Windows, with touch input, data binding, and a sign-in page.
+- An image server for ASP.NET Core: serves a folder of images by tiles, through the Image API 3.0 and 2.1.
 - A cookbook example project with faithful C# reconstructions of 71 real IIIF Cookbook recipes.
 - `System.Text.Json` interop for `Manifest`/`Collection`/`AnnotationCollection`/`ContentState`: each
   carries a bridging `[JsonConverter]` so `System.Text.Json.JsonSerializer.Serialize`/`Deserialize`
@@ -99,12 +100,14 @@ resources, image services, and related IIIF service payloads.
 | `editor/IIIF.Manifest.Serializer.Net.Editor.Maui`         | .NET MAUI controls for manifest editors: canvas, tree, and properties with one selection, and a toolbar.                                                              |
 | `editor/IIIF.Manifest.Serializer.Net.Editor.Wpf`          | WPF controls for manifest editors: tree, canvas, and properties side by side, a toolbar, and keyboard shortcuts.                                                     |
 | `mcp/IIIF.Manifest.Serializer.Net.Mcp` | MCP server that lets AI assistants validate, convert, and compare manifests. |
+| `server/IIIF.Manifest.Serializer.Net.ImageServer` | Serves the images of an ASP.NET Core application through the IIIF Image API 3.0 and 2.1. |
 | `examples/IIIF.Manifest.Serializer.Net.Cookbook`          | IIIF Cookbook recipe builders.                                                                                                                                       |
 | `examples/IIIF.Manifest.Serializer.Net.Examples`          | Smaller demo catalog.                                                                                                                                                |
 | `examples/IIIF.Manifest.Serializer.Net.Viewer.Wpf.Demo`   | Small WPF viewer application (Windows only).                                                                                                                         |
 | `examples/IIIF.Manifest.Serializer.Net.Viewer.Maui.Demo`  | Small .NET MAUI viewer application. It needs the MAUI workload, so it is not in the solution.                                                                        |
 | `examples/IIIF.Manifest.Serializer.Net.Editor.Wpf.Demo`   | Small WPF editor application (Windows only).                                                                                                                         |
 | `examples/IIIF.Manifest.Serializer.Net.Editor.Maui.Demo`  | Small .NET MAUI editor application. It needs the MAUI workload, so it is not in the solution.                                                                        |
+| `examples/IIIF.Manifest.Serializer.Net.ImageServer.Demo` | Small web application that serves a folder of images and a manifest for them. |
 | `tests/IIIF.Manifest.Serializer.Net.Tests`                | xUnit coverage for serializers, compatibility views, services, extensions, and examples.                                                                             |
 | `tests/IIIF.Manifest.Serializer.Net.ArchTests`            | NetArchTest.Rules checks enforcing namespace layering (e.g. `Shared`/`Properties` must not depend on `Nodes`) and conventions (e.g. `Helpers` types must be static). |
 | `tests/IIIF.Manifest.Serializer.Net.Viewer.Wpf.Tests`     | Tests of the WPF control. They need Windows, so the workflows only build them.                                                                                       |
@@ -177,7 +180,7 @@ dotnet add package IIIF.Manifest.Serializer.Net.Editor.Wpf
 dotnet add package IIIF.Manifest.Serializer.Net.Editor.Maui
 ```
 
-All 14 packages use the version in `Directory.Build.props`; the extension, viewer, and editor packages reference the
+All 17 packages use the version in `Directory.Build.props`; the extension, viewer, and editor packages reference the
 matching versions of the packages they need when packed.
 
 ```csharp
@@ -385,8 +388,9 @@ describes the package as:
 | `IIIF.Manifest.Serializer.Net.Editor.Wpf` | [Editor WPF package](https://www.nuget.org/packages/IIIF.Manifest.Serializer.Net.Editor.Wpf) | [Editor WPF API](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Editor/Wpf/README.md) |
 | `IIIF.Manifest.Serializer.Net.Editor.Maui` | [Editor MAUI package](https://www.nuget.org/packages/IIIF.Manifest.Serializer.Net.Editor.Maui) | [Editor MAUI API](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Editor/Maui/README.md) |
 | `IIIF.Manifest.Serializer.Net.Mcp` | [MCP server package](https://www.nuget.org/packages/IIIF.Manifest.Serializer.Net.Mcp) | [MCP server guide](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Mcp/README.md) |
+| `IIIF.Manifest.Serializer.Net.ImageServer` | [Image server package](https://www.nuget.org/packages/IIIF.Manifest.Serializer.Net.ImageServer) | [Image server guide](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/ImageServer/README.md) |
 
-All 14 packages are consumed straight from [nuget.org](https://www.nuget.org) - there is no
+All 17 packages are consumed straight from [nuget.org](https://www.nuget.org) - there is no
 `NuGet.Config` in this repository and no private/custom feed to configure.
 
 This repository's package version is managed by the root `Directory.Build.props`. Folder-scoped
@@ -433,6 +437,7 @@ locally before tagging.
   | [Shared](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Shared/README.md) | 39 | 36 | ✓ |
   | [System.Text.Json interop](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/SystemTextJson/README.md) | 4 | 4 | ✓ |
   | [Mcp](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Mcp/README.md) (a program, no API) | – | – | ✓ |
+  | [ImageServer](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/ImageServer/README.md) | 4 | 12 | ✓ |
   | [Validation](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Validation/README.md) | 5 | 6 | ✓ |
   | [Viewer](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Viewer/README.md) (index, first example) | – | – | ✗ |
   | [Viewer.Core](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Viewer/Core/README.md) | 55 | 54 | ✓ |

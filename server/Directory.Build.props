@@ -1,0 +1,7 @@
+<Project>
+    <Import Project="$(MSBuildThisFileDirectory)..\Directory.Build.props"/>
+    <PropertyGroup>
+        <RootNamespace>IIIF.Manifests.Serializer.ImageServer</RootNamespace>
+        <TargetFramework>net10.0</TargetFramework>
+    </PropertyGroup>
+</Project>

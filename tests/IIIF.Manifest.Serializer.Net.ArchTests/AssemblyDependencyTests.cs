@@ -3,6 +3,7 @@ using System.Reflection;
 using AwesomeAssertions;
 using IIIF.Manifests.Serializer.Editor;
 using IIIF.Manifests.Serializer.Extensions;
+using IIIF.Manifests.Serializer.ImageServer;
 using IIIF.Manifests.Serializer.Nodes;
 using IIIF.Manifests.Serializer.Viewer;
 using IIIF.Manifests.Serializer.Viewer.Skia;
@@ -146,6 +147,16 @@ public class AssemblyDependencyTests
             .SelectMany(ReferencedNames)
             .Should().NotContain(n => n.StartsWith("IIIF.Manifest.Serializer.Net.Mcp"))
             .And.NotContain(n => n.StartsWith("ModelContextProtocol"));
+    }
+
+    /// <summary>An application can serve images without the SDK, and use the SDK without serving images.</summary>
+    [Fact]
+    public void ImageServer_Should_BeIndependentOfAllOtherAssemblies()
+    {
+        ReferencedNames(typeof(IiifImageServer).Assembly).Should().NotContain(n => n.StartsWith("IIIF."));
+        new[] { CoreAssembly, NavPlaceAssembly, GeoreferenceAssembly, TextGranularityAssembly, PhysicalDimensionsAssembly, ScaleBarAssembly, AnnotationOverlayAssembly, RegionLinkAssembly, ViewerCoreAssembly, ViewerSkiaAssembly, EditorCoreAssembly }
+            .SelectMany(ReferencedNames)
+            .Should().NotContain("IIIF.Manifest.Serializer.Net.ImageServer");
     }
 
     private static string[] ReferencedNames(Assembly assembly)
