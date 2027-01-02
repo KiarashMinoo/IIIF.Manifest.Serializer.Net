@@ -30,7 +30,7 @@ public static partial class IiifSerializer
                 ["value"] = BuildDescriptionLanguageMapToken(node.RequiredStatement.Value)
             };
 
-        var partOf = node.PartOf.Select(x => new JObject { ["id"] = x.Id, ["type"] = x.Type }).ToList();
+        var partOf = node.PartOf.Select(WriteV3PartOf).ToList();
         if (partOf.Count > 0) obj["partOf"] = new JArray(partOf);
 
         if (node.Summary.Count > 0) obj["summary"] = BuildDescriptionLanguageMapToken(node.Summary);
@@ -38,7 +38,8 @@ public static partial class IiifSerializer
         var metadata = node.Metadata.Select(WriteV3Metadata).ToList();
         if (metadata.Count > 0) obj["metadata"] = new JArray(metadata);
 
-        if (node.Thumbnail is not null) obj["thumbnail"] = new JArray(WriteV3Thumbnail(node.Thumbnail));
+        var thumbnails = node.Thumbnails.Select(WriteV3Thumbnail).ToList();
+        if (thumbnails.Count > 0) obj["thumbnail"] = new JArray(thumbnails);
 
         var rendering = node.Rendering.Select(WriteV3Rendering).ToList();
         if (rendering.Count > 0) obj["rendering"] = new JArray(rendering);
@@ -60,7 +61,24 @@ public static partial class IiifSerializer
         WriteV3AdditionalProperties(node, obj);
     }
 
-    private static void ReadV3NodeExtras<TBaseNode>(JObject obj, BaseNode<TBaseNode> node) where TBaseNode : BaseNode<TBaseNode>
+    private static JObject WriteV3PartOf(PartOf partOf)
+    {
+        var obj = new JObject { ["id"] = partOf.Id, ["type"] = partOf.Type };
+        WriteV3AdditionalProperties(partOf, obj);
+        return obj;
+    }
+
+    private static PartOf ReadV3PartOf(JObject obj, string defaultType)
+    {
+        var partOf = new PartOf(ReadRequiredString(obj, "id"), (string?)obj["type"] ?? defaultType);
+        ReadV3UnknownProperties(obj, partOf, "id", "type");
+        return partOf;
+    }
+
+    /// <param name="obj">The JSON that <paramref name="node" /> is read from.</param>
+    /// <param name="node">The node to complete.</param>
+    /// <param name="known">The properties that the caller reads itself. All others that aren't known here are kept as they are.</param>
+    private static void ReadV3NodeExtras<TBaseNode>(JObject obj, BaseNode<TBaseNode> node, params string[] known) where TBaseNode : BaseNode<TBaseNode>
     {
         ReadV3NavDate(obj, node);
 
@@ -73,29 +91,33 @@ public static partial class IiifSerializer
             node.SetRequiredStatement(new RequiredStatement(label, value));
         }
 
-        foreach (var partOfObj in obj["partOf"]?.OfType<JObject>() ?? Enumerable.Empty<JObject>()) node.AddPartOf(new PartOf(ReadRequiredString(partOfObj, "id"), (string?)partOfObj["type"] ?? "Manifest"));
+        foreach (var partOfObj in ReadObjects(obj["partOf"])) node.AddPartOf(ReadV3PartOf(partOfObj, "Manifest"));
 
         if (obj["summary"] is { } summaryToken) node.SetSummary(ReadDescriptions(summaryToken));
 
-        foreach (var metadataObj in obj["metadata"]?.OfType<JObject>() ?? Enumerable.Empty<JObject>()) node.AddMetadata(ReadV3Metadata(metadataObj));
+        foreach (var metadataObj in ReadObjects(obj["metadata"])) node.AddMetadata(ReadV3Metadata(metadataObj));
 
-        if (obj["thumbnail"]?.OfType<JObject>().FirstOrDefault() is { } thumbnailObj) node.SetThumbnail(ReadV3Thumbnail(thumbnailObj));
+        foreach (var thumbnailObj in ReadObjects(obj["thumbnail"])) node.AddThumbnail(ReadV3Thumbnail(thumbnailObj));
 
-        foreach (var renderingObj in obj["rendering"]?.OfType<JObject>() ?? Enumerable.Empty<JObject>()) node.AddRendering(ReadV3Rendering(renderingObj));
+        foreach (var renderingObj in ReadObjects(obj["rendering"])) node.AddRendering(ReadV3Rendering(renderingObj));
 
-        foreach (var homepageObj in obj["homepage"]?.OfType<JObject>() ?? Enumerable.Empty<JObject>()) node.AddHomepage(ReadV3Homepage(homepageObj));
+        foreach (var homepageObj in ReadObjects(obj["homepage"])) node.AddHomepage(ReadV3Homepage(homepageObj));
 
-        foreach (var seeAlsoObj in obj["seeAlso"]?.OfType<JObject>() ?? Enumerable.Empty<JObject>()) node.AddSeeAlso(ReadV3SeeAlso(seeAlsoObj));
+        foreach (var seeAlsoObj in ReadObjects(obj["seeAlso"])) node.AddSeeAlso(ReadV3SeeAlso(seeAlsoObj));
 
-        foreach (var serviceObj in obj["service"]?.OfType<JObject>() ?? Enumerable.Empty<JObject>())
+        foreach (var serviceObj in ReadObjects(obj["service"]))
             if (ReadV3Service(serviceObj) is { } service)
                 node.AddService(service);
 
         // navPlace (extensions/IIIF.Manifest.Serializer.Net.NavPlace) - core can't reference the
-        // extension assembly, so the JSON key name is necessarily hardcoded here; see
-        // WriteV3AdditionalProperties/ReadV3AdditionalProperty's doc comments for why this is
-        // targeted rather than a generic unknown-property sweep.
+        // extension assembly, so the JSON key name is necessarily hardcoded here.
         ReadV3AdditionalProperty(obj, node, "navPlace");
+
+        ReadV3UnknownProperties(obj, node,
+        [
+            .. known, "id", "type", "label", "behavior", "navDate", "rights", "requiredStatement", "partOf", "summary", "metadata", "thumbnail", "rendering", "homepage",
+            "seeAlso", "service"
+        ]);
     }
 
 
@@ -128,9 +150,7 @@ public static partial class IiifSerializer
     private static void WriteV3Behavior<TBaseNode>(BaseNode<TBaseNode> node, JObject obj) where TBaseNode : BaseNode<TBaseNode>
     {
         var behaviorValues = node.Behavior.Select(x => x.Value).ToList();
-#pragma warning disable CS0618
-        if (behaviorValues.Count == 0 && node.ViewingHint is not null) behaviorValues.Add(node.ViewingHint.Value);
-#pragma warning restore CS0618
+        if (behaviorValues.Count == 0) behaviorValues.AddRange(node.ViewingHints.Select(x => x.Value));
 
         if (behaviorValues.Count > 0) obj["behavior"] = new JArray(behaviorValues);
     }

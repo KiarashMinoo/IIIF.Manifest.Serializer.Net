@@ -1,4 +1,5 @@
 using IIIF.Manifests.Serializer.Shared.Selectors;
+using IIIF.Manifests.Serializer.Shared.Trackable.Core;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -11,6 +12,9 @@ namespace IIIF.Manifests.Serializer.Nodes.Contents.Annotation;
 /// </summary>
 public sealed class AnnotationTargetJsonConverter : JsonConverter<AnnotationTarget>
 {
+    private const string PartOfName = "partOf";
+    private const string SourcePrefix = "source/";
+
     public override void WriteJson(JsonWriter writer, AnnotationTarget? value, JsonSerializer serializer)
     {
         if (value is null)
@@ -19,9 +23,10 @@ public sealed class AnnotationTargetJsonConverter : JsonConverter<AnnotationTarg
             return;
         }
 
-        if (value.Selector is null && value.StyleClass is null)
+        var outer = KeptProperties(value, string.Empty).ToList();
+        if (value.Selector is null && value.StyleClass is null && value.SpecificResourceId is null && outer.Count == 0)
         {
-            WriteResourceReference(writer, value.SourceId, value.SourceType, (value.PartOfId, value.PartOfType));
+            WriteResourceReference(writer, value);
             return;
         }
 
@@ -35,7 +40,7 @@ public sealed class AnnotationTargetJsonConverter : JsonConverter<AnnotationTarg
         writer.WritePropertyName("type");
         writer.WriteValue("SpecificResource");
         writer.WritePropertyName("source");
-        WriteResourceReference(writer, value.SourceId, value.SourceType, (value.PartOfId, value.PartOfType));
+        WriteResourceReference(writer, value);
 
         if (value.StyleClass is not null)
         {
@@ -50,12 +55,17 @@ public sealed class AnnotationTargetJsonConverter : JsonConverter<AnnotationTarg
             else serializer.Serialize(writer, value.Selectors);
         }
 
+        WriteProperties(writer, outer);
+
         writer.WriteEndObject();
     }
 
-    private static void WriteResourceReference(JsonWriter writer, string id, string? type, (string? Id, string? Type) partOf)
+    private static void WriteResourceReference(JsonWriter writer, AnnotationTarget target)
     {
-        if (type is null && partOf.Id is null)
+        var (id, type) = (target.SourceId, target.SourceType);
+        (string? Id, string? Type) partOf = (target.PartOfId, target.PartOfType);
+        var kept = KeptProperties(target, SourcePrefix).ToList();
+        if (type is null && partOf.Id is null && kept.Count == 0)
         {
             writer.WriteValue(id);
             return;
@@ -72,20 +82,50 @@ public sealed class AnnotationTargetJsonConverter : JsonConverter<AnnotationTarg
 
         if (partOf.Id is not null)
         {
-            writer.WritePropertyName("partOf");
-            writer.WriteStartArray();
-            writer.WriteStartObject();
-            writer.WritePropertyName("id");
-            writer.WriteValue(partOf.Id);
-            writer.WritePropertyName("type");
-            writer.WriteValue(partOf.Type ?? "Manifest");
-            writer.WriteEndObject();
-            writer.WriteEndArray();
-            writer.WriteEndObject();
-            return;
+            var original = kept.FirstOrDefault(x => x.Key == PartOfName).Value as JArray;
+            writer.WritePropertyName(PartOfName);
+            if (original is not null && (string?)original[0]["id"] == partOf.Id)
+            {
+                original.WriteTo(writer);
+            }
+            else
+            {
+                writer.WriteStartArray();
+                writer.WriteStartObject();
+                writer.WritePropertyName("id");
+                writer.WriteValue(partOf.Id);
+                writer.WritePropertyName("type");
+                writer.WriteValue(partOf.Type ?? "Manifest");
+                writer.WriteEndObject();
+                writer.WriteEndArray();
+            }
         }
 
+        WriteProperties(writer, kept.Where(x => x.Key != PartOfName));
         writer.WriteEndObject();
+    }
+
+    // Everything that the target has no property for, both of the SpecificResource and of its source.
+    private static void Keep(AnnotationTarget target, JObject obj, string prefix, params string[] known)
+    {
+        foreach (var property in obj.Properties().Where(x => x.Value.Type != JTokenType.Null && !known.Contains(x.Name)))
+            target.ElementDescriptors[prefix + property.Name] = new ElementDescriptor(property.Value, true);
+    }
+
+    private static IEnumerable<KeyValuePair<string, JToken>> KeptProperties(AnnotationTarget target, string prefix)
+    {
+        return target.ElementDescriptors
+            .Where(x => x.Value.IsAdditional && x.Value.Value is JToken && x.Key.StartsWith(SourcePrefix, StringComparison.Ordinal) == (prefix == SourcePrefix))
+            .Select(x => new KeyValuePair<string, JToken>(x.Key.Substring(prefix.Length), (JToken)x.Value.Value!));
+    }
+
+    private static void WriteProperties(JsonWriter writer, IEnumerable<KeyValuePair<string, JToken>> properties)
+    {
+        foreach (var property in properties)
+        {
+            writer.WritePropertyName(property.Key);
+            property.Value.WriteTo(writer);
+        }
     }
 
     public override AnnotationTarget? ReadJson(JsonReader reader, Type objectType, AnnotationTarget? existingValue, bool hasExistingValue, JsonSerializer serializer)
@@ -106,6 +146,8 @@ public sealed class AnnotationTargetJsonConverter : JsonConverter<AnnotationTarg
 
             foreach (var selector in SelectorJsonConverter.ReadAll(obj["selector"], serializer)) target.AddSelector(selector);
 
+            Keep(target, obj, string.Empty, "id", "type", "source", "styleClass", "selector");
+
             return target;
         }
 
@@ -122,7 +164,12 @@ public sealed class AnnotationTargetJsonConverter : JsonConverter<AnnotationTarg
         var id = (string?)obj["id"] ?? throw new JsonSerializationException("Annotation target resource is missing an id.");
         var target = new AnnotationTarget(id, (string?)obj["type"]);
 
-        if (obj["partOf"]?.FirstOrDefault() is { } partOf) target.SetPartOf((string?)partOf["id"] ?? string.Empty, (string?)partOf["type"] ?? "Manifest");
+        var containers = obj[PartOfName] is JObject single ? [single] : obj[PartOfName]?.OfType<JObject>().ToList() ?? [];
+        if (containers.Count > 0) target.SetPartOf((string?)containers[0]["id"] ?? string.Empty, (string?)containers[0]["type"] ?? "Manifest");
+
+        Keep(target, obj, SourcePrefix, "id", "type", PartOfName);
+        if (containers.Count > 1 || containers.Any(x => x.Properties().Any(y => y.Name is not ("id" or "type"))))
+            target.ElementDescriptors[SourcePrefix + PartOfName] = new ElementDescriptor(new JArray(containers), true);
 
         return target;
     }

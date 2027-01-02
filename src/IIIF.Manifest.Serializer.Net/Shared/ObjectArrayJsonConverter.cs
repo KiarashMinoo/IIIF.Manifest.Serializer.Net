@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Concurrent;
 using System.Linq.Expressions;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace IIIF.Manifests.Serializer.Shared;
 
@@ -63,15 +64,31 @@ public sealed class ObjectArrayJsonConverter : JsonConverter
                 if (reader.TokenType == JsonToken.EndArray) break;
 
                 // Null is not a value either, and neither is an empty text, which its converter reads as null.
-                if (serializer.Deserialize(reader, elementType) is { } item) list.Add(item);
+                if (ReadItem(reader, elementType, serializer) is { } item) list.Add(item);
             }
         }
         else
         {
-            if (serializer.Deserialize(reader, elementType) is { } item) list.Add(item);
+            if (ReadItem(reader, elementType, serializer) is { } item) list.Add(item);
         }
 
         return list;
+    }
+
+    // In 2.x, a link such as seeAlso, within, or logo can be just the address of the resource.
+    private static object? ReadItem(JsonReader reader, Type elementType, JsonSerializer serializer)
+    {
+        if (reader.TokenType != JsonToken.String || !IsPrefixedItem(elementType)) return serializer.Deserialize(reader, elementType);
+
+        var id = (string?)reader.Value;
+        return string.IsNullOrWhiteSpace(id) ? null : new JObject { ["@id"] = id }.ToObject(elementType, serializer);
+    }
+
+    private static bool IsPrefixedItem(Type? type)
+    {
+        while (type is not null && !(type.IsGenericType && type.GetGenericTypeDefinition() == typeof(BaseItem<>))) type = type.BaseType;
+
+        return type is not null;
     }
 
     public override void WriteJson(JsonWriter writer, object? value, JsonSerializer serializer)

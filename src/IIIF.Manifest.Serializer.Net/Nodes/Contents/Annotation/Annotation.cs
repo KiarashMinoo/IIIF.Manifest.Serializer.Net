@@ -43,6 +43,11 @@ public sealed class Annotation : BaseItem<Annotation>
         Motivation = "painting";
     }
 
+    // An annotation without a body, e.g. a highlight.
+    internal Annotation(string id, AnnotationTarget target) : this(id, [], [target])
+    {
+    }
+
     public Annotation(string id, IBaseResource body, AnnotationTarget target)
         : this(id, (IReadOnlyCollection<IBaseResource>)[body], (IReadOnlyCollection<AnnotationTarget>)[target])
     {
@@ -105,7 +110,7 @@ public sealed class Annotation : BaseItem<Annotation>
     [JsonIgnore]
     public IBaseResource Body
     {
-        get => Bodies.First();
+        get => Bodies.FirstOrDefault()!;
         private set => Bodies = [value];
     }
 

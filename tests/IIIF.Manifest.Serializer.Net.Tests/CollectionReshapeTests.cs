@@ -104,7 +104,7 @@ public class CollectionReshapeTests
         obj["@type"]!.ToString().Should().Be("sc:Collection");
         var manifests = obj["manifests"] as JArray;
         manifests.Should().NotBeNull();
-        manifests!.Values<string>().Should().ContainSingle(x => x == "https://example.org/manifest/1");
+        manifests!.Select(x => (string?)x["@id"]).Should().Equal("https://example.org/manifest/1");
         obj["items"].Should().BeNull();
     }
 

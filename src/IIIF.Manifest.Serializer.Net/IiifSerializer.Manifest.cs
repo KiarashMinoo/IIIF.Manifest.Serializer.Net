@@ -59,15 +59,16 @@ public static partial class IiifSerializer
 
         if (obj["accompanyingCanvas"] is JObject accompanyingObj) manifest.SetAccompanyingCanvas(ReadV3Canvas(accompanyingObj));
 
-        foreach (var canvasObj in obj["items"]?.OfType<JObject>() ?? Enumerable.Empty<JObject>()) manifest.AddItem(ReadV3Canvas(canvasObj));
+        foreach (var canvasObj in ReadObjects(obj["items"])) manifest.AddItem(ReadV3Canvas(canvasObj));
 
-        foreach (var structureObj in obj["structures"]?.OfType<JObject>() ?? Enumerable.Empty<JObject>()) manifest.AddStructure(ReadV3Range(structureObj));
+        foreach (var structureObj in ReadObjects(obj["structures"])) manifest.AddStructure(ReadV3Range(structureObj));
 
-        foreach (var serviceObj in obj["services"]?.OfType<JObject>() ?? Enumerable.Empty<JObject>())
+        foreach (var serviceObj in ReadObjects(obj["services"]))
             if (ReadV3Service(serviceObj) is { } service)
                 manifest.AddTopLevelService(service);
 
-        ReadV3NodeExtras(obj, manifest);
+        ReadV3Context(obj, manifest);
+        ReadV3NodeExtras(obj, manifest, "viewingDirection", "start", "placeholderCanvas", "accompanyingCanvas", "items", "structures", "services", "provider");
         ReadV3Provider(obj, manifest);
 
         return manifest;

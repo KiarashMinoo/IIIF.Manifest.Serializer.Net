@@ -19,7 +19,7 @@ public static partial class IiifSerializer
 
     private static void ReadV3Provider<TBaseNode>(JObject obj, BaseNode<TBaseNode> node) where TBaseNode : BaseNode<TBaseNode>
     {
-        foreach (var providerObj in obj["provider"]?.OfType<JObject>() ?? Enumerable.Empty<JObject>()) node.AddProvider(ReadV3ProviderEntry(providerObj));
+        foreach (var providerObj in ReadObjects(obj["provider"])) node.AddProvider(ReadV3ProviderEntry(providerObj));
     }
 
     private static JObject WriteV3ProviderEntry(Provider provider)
@@ -36,6 +36,8 @@ public static partial class IiifSerializer
         var seeAlsos = provider.SeeAlso.Select(WriteV3SeeAlso).ToList();
         if (seeAlsos.Count > 0) obj["seeAlso"] = new JArray(seeAlsos);
 
+        WriteV3AdditionalProperties(provider, obj);
+
         return obj;
     }
 
@@ -45,11 +47,13 @@ public static partial class IiifSerializer
         var labels = ReadLabels(obj["label"]);
         if (labels.Count > 0) provider.SetLabel(labels);
 
-        foreach (var homepageObj in obj["homepage"]?.OfType<JObject>() ?? Enumerable.Empty<JObject>()) provider.AddHomepage(ReadV3Homepage(homepageObj));
+        foreach (var homepageObj in ReadObjects(obj["homepage"])) provider.AddHomepage(ReadV3Homepage(homepageObj));
 
-        foreach (var logoObj in obj["logo"]?.OfType<JObject>() ?? Enumerable.Empty<JObject>()) provider.AddLogo(ReadV3Logo(logoObj));
+        foreach (var logoObj in ReadObjects(obj["logo"])) provider.AddLogo(ReadV3Logo(logoObj));
 
-        foreach (var seeAlsoObj in obj["seeAlso"]?.OfType<JObject>() ?? Enumerable.Empty<JObject>()) provider.AddSeeAlso(ReadV3SeeAlso(seeAlsoObj));
+        foreach (var seeAlsoObj in ReadObjects(obj["seeAlso"])) provider.AddSeeAlso(ReadV3SeeAlso(seeAlsoObj));
+
+        ReadV3UnknownProperties(obj, provider, "id", "type", "label", "homepage", "logo", "seeAlso");
 
         return provider;
     }

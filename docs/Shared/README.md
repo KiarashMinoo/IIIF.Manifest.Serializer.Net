@@ -141,12 +141,13 @@ Console.WriteLine(resource.Type); // Resource
   - `Metadata : IReadOnlyCollection<Metadata>` *(2.0)*.
   - `Attribution : IReadOnlyCollection<Attribution>` *(2.0, deprecated → `requiredStatement`)* — computed from `RequiredStatement.Value`, discarding its label on read; on set, wraps values into a `RequiredStatement` labeled `"Attribution"`.
   - `RequiredStatement : RequiredStatement?` *(3.0)* — `[JsonIgnore]`, native storage.
-  - `Logo : Logo?`, `Thumbnail : Thumbnail?` *(2.0)*.
+  - `Logo : Logo?`, `Thumbnail : Thumbnail?` *(2.0)* — the first one; setting it replaces all.
+  - `Logos`, `Thumbnails` : `IReadOnlyCollection<...>` — all of them.
   - `License : License?` *(2.0, deprecated → `rights`)* — rename view of `Rights`.
   - `Rights : Rights?` *(3.0)* — `[JsonIgnore]`, native storage.
   - `ViewingHint : ViewingHint?` *(2.0/2.1, deprecated → `behavior`, `[Obsolete]`)*.
   - `Rendering : IReadOnlyCollection<Rendering>` *(2.0)*.
-  - `Within : IReadOnlyCollection<Within>` *(2.0, deprecated → `partOf`)* — computed from `PartOf`; on set, defaults each entry's type to `"Manifest"` (2.x `within` carries no type).
+  - `Within : IReadOnlyCollection<Within>` *(2.0, deprecated → `partOf`)* — computed from `PartOf`; on set, an entry without a type gets `"Collection"` in a manifest or collection, `"AnnotationCollection"` in an annotation page, and otherwise `"Manifest"`.
   - `PartOf : IReadOnlyCollection<Properties.PartOf>` *(3.0)* — `[JsonIgnore]`, native storage, restructured to id+type objects.
   - `SeeAlso`, `Homepage`, `Provider` : `IReadOnlyCollection<...>` *(2.0)*.
   - `NavDate : DateTime?` *(2.0)*. Written to 3.0 in UTC.
@@ -156,7 +157,7 @@ Console.WriteLine(resource.Type); // Resource
 - **Constructors**:
   - `[JsonConstructor] protected internal BaseNode(string id) : base(id)`.
   - `public BaseNode(string id, string type) : base(id, type)`.
-- **Key methods**: `SetLabel`/`AddLabel`/`RemoveLabel`, `AddDescription`/`RemoveDescription`, `SetSummary`/`AddSummary`/`RemoveSummary`, `AddMetadata`/`RemoveMetadata`, `SetRequiredStatement`, `AddSeeAlso`/`RemoveSeeAlso`, `AddRendering`/`RemoveRendering`, `AddHomepage`/`RemoveHomepage`, `AddProvider`/`RemoveProvider`, `AddBehavior`/`RemoveBehavior`, `AddPartOf`/`RemovePartOf`, `SetNavDate`, `SetLogo`, `SetThumbnail`, `SetRights`, `SetItems`/`SetItem`/`AddItem`/`InsertItem`/`MoveItem`/`RemoveItem`; plus obsolete/error-gated legacy equivalents (`AddAttribution`, `AddWithin`, `SetLicense`, `SetViewingHint`, `SetRelated`).
+- **Key methods**: `SetLabel`/`AddLabel`/`RemoveLabel`, `AddDescription`/`RemoveDescription`, `SetSummary`/`AddSummary`/`RemoveSummary`, `AddMetadata`/`RemoveMetadata`, `SetRequiredStatement`, `AddSeeAlso`/`RemoveSeeAlso`, `AddRendering`/`RemoveRendering`, `AddHomepage`/`RemoveHomepage`, `AddProvider`/`RemoveProvider`, `AddBehavior`/`RemoveBehavior`, `AddPartOf`/`RemovePartOf`, `SetNavDate`, `SetLogo`/`AddLogo`, `SetThumbnail`/`AddThumbnail`, `SetRights`, `SetItems`/`SetItem`/`AddItem`/`InsertItem`/`MoveItem`/`RemoveItem`; plus obsolete/error-gated legacy equivalents (`AddAttribution`, `AddWithin`, `SetLicense`, `SetViewingHint`, `SetRelated`).
 - **Thread-safety/immutability**: same as `BaseItem<T>` — mutable, backed by `TrackableObject<T>` storage.
 
 **Usage Recipe**

@@ -7,6 +7,7 @@ using IIIF.Manifests.Serializer.Properties.Interfaces;
 using IIIF.Manifests.Serializer.Shared;
 using IIIF.Manifests.Serializer.Shared.Service;
 using IIIF.Manifests.Serializer.SystemTextJson;
+using IIIF.Manifests.Serializer.Shared.Trackable.Objects;
 using Newtonsoft.Json;
 
 namespace IIIF.Manifests.Serializer.Nodes;
@@ -108,6 +109,14 @@ public sealed partial class Manifest : BaseNode<Manifest>, IViewingDirectionSupp
     private string? PrimarySequenceId
     {
         get => GetElementValue<string?>();
+        set => SetElementValue(value);
+    }
+
+    /// <summary>The label and other properties of the first sequence, which 3.0 has no place for.</summary>
+    [JsonIgnore]
+    private SequenceDetails? PrimarySequenceDetails
+    {
+        get => GetElementValue<SequenceDetails?>();
         set => SetElementValue(value);
     }
 
@@ -267,6 +276,7 @@ public sealed partial class Manifest : BaseNode<Manifest>, IViewingDirectionSupp
         if (canvases.Count == 0 && PrimarySequenceId is null && AdditionalSequences.Count == 0) return [];
 
         var primary = new Sequence(PrimarySequenceId ?? $"{Id}/sequence/normal");
+        PrimarySequenceDetails?.CopyElementsTo(primary);
         foreach (var canvas in canvases) primary.AddCanvas(canvas);
 
         if (ViewingDirection is not null) primary.SetViewingDirection(ViewingDirection);
@@ -284,12 +294,18 @@ public sealed partial class Manifest : BaseNode<Manifest>, IViewingDirectionSupp
         if (list.Count == 0)
         {
             PrimarySequenceId = null;
+            PrimarySequenceDetails = null;
             AdditionalSequences = [];
             return;
         }
 
         var primary = list[0];
         PrimarySequenceId = primary.Id;
+
+        // What 3.0 has no place for, such as the label. The rest is part of the Manifest.
+        var details = new SequenceDetails();
+        primary.CopyElementsTo(details, nameof(Id), nameof(Type), nameof(Context), nameof(Items), nameof(ViewingHint), nameof(ViewingDirection), nameof(Sequence.Canvases), nameof(Sequence.StartCanvas));
+        PrimarySequenceDetails = details.ElementDescriptors.Count > 0 ? details : null;
 
         foreach (var canvas in primary.Canvases) AddItem(canvas);
 
@@ -301,4 +317,6 @@ public sealed partial class Manifest : BaseNode<Manifest>, IViewingDirectionSupp
 
         AdditionalSequences = list.Skip(1).ToList();
     }
+
+    private sealed class SequenceDetails : TrackableObject<SequenceDetails>;
 }

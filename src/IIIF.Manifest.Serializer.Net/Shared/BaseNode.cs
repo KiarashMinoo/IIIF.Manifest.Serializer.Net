@@ -3,7 +3,9 @@ using IIIF.Manifests.Serializer.Attributes;
 using IIIF.Manifests.Serializer.Helpers;
 using IIIF.Manifests.Serializer.Properties;
 using IIIF.Manifests.Serializer.Properties.MetadataProperty;
+using IIIF.Manifests.Serializer.Shared.Trackable.Core;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace IIIF.Manifests.Serializer.Shared;
 
@@ -138,20 +140,66 @@ public class BaseNode<TBaseNode> : BaseItem<TBaseNode> where TBaseNode : BaseNod
         private set => SetElementValue(value);
     }
 
+    /// <summary>The first of <see cref="Logos" />.</summary>
     [PresentationAPI("2.0")]
-    [JsonProperty(LogoJName)]
+    [JsonIgnore]
     public Logo? Logo
     {
         get => GetElementValue(x => x.Logo);
         private set => SetElementValue(value);
     }
 
+    /// <summary>All logos.</summary>
     [PresentationAPI("2.0")]
-    [JsonProperty(ThumbnailJName)]
+    [NotMapped]
+    [JsonProperty(LogoJName)]
+    [JsonConverter(typeof(ObjectArrayJsonConverter))]
+    public IReadOnlyCollection<Logo> Logos
+    {
+        get => Logo is { } first ? [first, .. FurtherLogos] : [];
+        private set
+        {
+            Logo = value.FirstOrDefault();
+            if (value.Count > 1 || FurtherLogos.Count > 0) FurtherLogos = [.. value.Skip(1)];
+        }
+    }
+
+    [JsonIgnore]
+    private IReadOnlyCollection<Logo> FurtherLogos
+    {
+        get => GetElementValue(x => x.FurtherLogos) ?? [];
+        set => SetElementValue(value);
+    }
+
+    /// <summary>The first of <see cref="Thumbnails" />.</summary>
+    [PresentationAPI("2.0")]
+    [JsonIgnore]
     public Thumbnail? Thumbnail
     {
         get => GetElementValue(x => x.Thumbnail);
         private set => SetElementValue(value);
+    }
+
+    /// <summary>All thumbnails, e.g. in several sizes.</summary>
+    [PresentationAPI("2.0")]
+    [NotMapped]
+    [JsonProperty(ThumbnailJName)]
+    [JsonConverter(typeof(ObjectArrayJsonConverter))]
+    public IReadOnlyCollection<Thumbnail> Thumbnails
+    {
+        get => Thumbnail is { } first ? [first, .. FurtherThumbnails] : [];
+        private set
+        {
+            Thumbnail = value.FirstOrDefault();
+            if (value.Count > 1 || FurtherThumbnails.Count > 0) FurtherThumbnails = [.. value.Skip(1)];
+        }
+    }
+
+    [JsonIgnore]
+    private IReadOnlyCollection<Thumbnail> FurtherThumbnails
+    {
+        get => GetElementValue(x => x.FurtherThumbnails) ?? [];
+        set => SetElementValue(value);
     }
 
     /// <summary>
@@ -161,11 +209,33 @@ public class BaseNode<TBaseNode> : BaseItem<TBaseNode> where TBaseNode : BaseNod
     [PresentationAPI("2.0", IsDeprecated = true, DeprecatedInVersion = "3.0", ReplacedBy = "rights")]
     [Obsolete("Deprecated in IIIF Presentation API 3.0. Use Rights instead.")]
     [NotMapped]
-    [JsonProperty(LicenseJName)]
+    [JsonIgnore]
     public License? License
     {
         get => Rights is not null ? new License(Rights.Value) : null;
         private set => Rights = value is not null ? new Rights(value.Value) : null;
+    }
+
+    // 2.x allows several licenses. 3.0 has room for one, so the others are only written to 2.x.
+    [JsonProperty(LicenseJName)]
+    [JsonConverter(typeof(ObjectArrayJsonConverter))]
+    private IReadOnlyCollection<License> Licenses
+    {
+#pragma warning disable CS0618
+        get => License is { } first ? [first, .. FurtherLicenses] : [];
+        set
+        {
+            License = value.FirstOrDefault();
+            if (value.Count > 1 || FurtherLicenses.Count > 0) FurtherLicenses = [.. value.Skip(1)];
+        }
+#pragma warning restore CS0618
+    }
+
+    [JsonIgnore]
+    private IReadOnlyCollection<License> FurtherLicenses
+    {
+        get => GetElementValue(x => x.FurtherLicenses) ?? [];
+        set => SetElementValue(value);
     }
 
     /// <summary>
@@ -183,11 +253,33 @@ public class BaseNode<TBaseNode> : BaseItem<TBaseNode> where TBaseNode : BaseNod
     [PresentationAPI("2.0", "2.1", IsDeprecated = true, DeprecatedInVersion = "3.0", ReplacedBy = "behavior")]
     [Obsolete("Deprecated in IIIF Presentation API 3.0. Replaced by behavior.")]
     [NotMapped]
-    [JsonProperty(ViewingHintJName)]
+    [JsonIgnore]
     public ViewingHint? ViewingHint
     {
         get => GetElementValue(x => x.ViewingHint) ?? ComputeViewingHintFromBehavior();
         private set => SetElementValue(value);
+    }
+
+    /// <summary>All viewing hints of a 2.x document, which can have several.</summary>
+    [JsonProperty(ViewingHintJName)]
+    [JsonConverter(typeof(ObjectArrayJsonConverter))]
+    internal IReadOnlyCollection<ViewingHint> ViewingHints
+    {
+#pragma warning disable CS0618
+        get => ViewingHint is { } first ? [first, .. FurtherViewingHints] : [];
+        private set
+        {
+            ViewingHint = value.FirstOrDefault();
+            if (value.Count > 1 || FurtherViewingHints.Count > 0) FurtherViewingHints = [.. value.Skip(1)];
+        }
+#pragma warning restore CS0618
+    }
+
+    [JsonIgnore]
+    private IReadOnlyCollection<ViewingHint> FurtherViewingHints
+    {
+        get => GetElementValue(x => x.FurtherViewingHints) ?? [];
+        set => SetElementValue(value);
     }
 
     [PresentationAPI("2.0")]
@@ -201,8 +293,8 @@ public class BaseNode<TBaseNode> : BaseItem<TBaseNode> where TBaseNode : BaseNod
 
     /// <summary>
     ///     Legacy (2.x) view of parent references. Computed from <see cref="PartOf" /> (the
-    ///     3.0-native storage) — 2.x within has no type, so it defaults to "Manifest" when
-    ///     converting a legacy value into <see cref="PartOf" />.
+    ///     3.0-native storage). In 2.x, the type is often missing, so a legacy value without one gets the type that
+    ///     contains this kind of resource, e.g. a Collection for a Manifest and a Manifest for a Canvas.
     /// </summary>
     [PresentationAPI("2.0", IsDeprecated = true, DeprecatedInVersion = "3.0", ReplacedBy = "partOf")]
     [Obsolete("Deprecated in IIIF Presentation API 3.0. Use PartOf instead.")]
@@ -211,8 +303,8 @@ public class BaseNode<TBaseNode> : BaseItem<TBaseNode> where TBaseNode : BaseNod
     [JsonConverter(typeof(ObjectArrayJsonConverter))]
     public IReadOnlyCollection<Within> Within
     {
-        get => PartOf.Select(x => new Within(x.Id)).ToList();
-        private set => PartOf = (value ?? []).Select(x => new PartOf(x.Id, "Manifest")).ToList();
+        get => PartOf.Select(ToWithin).ToList();
+        private set => PartOf = (value ?? []).Select(ToPartOf).ToList();
     }
 
     /// <summary>
@@ -290,12 +382,29 @@ public class BaseNode<TBaseNode> : BaseItem<TBaseNode> where TBaseNode : BaseNod
     [PresentationAPI("2.0", IsDeprecated = true, DeprecatedInVersion = "3.0", ReplacedBy = "homepage")]
     [Obsolete("Deprecated in IIIF Presentation API 3.0. Use Homepage instead.")]
     [NotMapped]
-    [JsonProperty(RelatedJName)]
+    [JsonIgnore]
     public string? Related
     {
         get => Homepage.FirstOrDefault()?.Id;
         private set => Homepage = value is not null ? [new Homepage(value)] : [];
     }
+
+    // In JSON, each related resource can also be an object with a label and a format. What homepage already has is kept,
+    // because this library writes both.
+    [JsonProperty(RelatedJName)]
+    [JsonConverter(typeof(RelatedJsonConverter))]
+    private IReadOnlyCollection<Homepage> RelatedLinks
+    {
+        get => [.. Homepage.Take(1)];
+        set => Homepage = [.. Homepage, .. value.Where(x => Homepage.All(known => known.Id != x.Id))];
+    }
+
+    /// <summary>
+    ///     Whether this item of a Collection was read as part of it. Then it is written in full again. Otherwise only its
+    ///     reference is written, since an application can add complete Manifests.
+    /// </summary>
+    [JsonIgnore]
+    internal bool IsEmbedded { get; set; }
 
     /// <summary>
     ///     3.0-native primary storage for this node's child items (Canvas/Range references on a Manifest,
@@ -309,6 +418,36 @@ public class BaseNode<TBaseNode> : BaseItem<TBaseNode> where TBaseNode : BaseNod
     {
         get => GetElementValue(x => x.Items);
         private set => SetElementValue(value);
+    }
+
+    private PartOf ToPartOf(Within within)
+    {
+        var type = within.Type switch
+        {
+            { Length: > 0 } known => known.Substring(known.IndexOf(':') + 1),
+            _ => Type switch
+            {
+                "sc:Manifest" or "sc:Collection" => "Collection",
+                "sc:AnnotationList" or "AnnotationPage" => "AnnotationCollection",
+                _ => "Manifest"
+            }
+        };
+        var partOf = new PartOf(within.Id, type);
+        within.CopyElementsTo(partOf, nameof(Id), nameof(Type), nameof(Context), nameof(Properties.Within.Label));
+        if (within.Label is { Length: > 0 } label) partOf.ElementDescriptors[V3OnlyPrefix + LabelJName] = new ElementDescriptor(new JObject { ["none"] = new JArray(label) }, true);
+
+        return partOf;
+    }
+
+    private static Within ToWithin(PartOf partOf)
+    {
+        var within = new Within(partOf.Id);
+        partOf.CopyElementsTo(within, nameof(Id), nameof(Type), nameof(Context), V3OnlyPrefix + LabelJName);
+        if (partOf.ElementDescriptors.TryGetValue(V3OnlyPrefix + LabelJName, out var descriptor) && descriptor.Value is JObject labels
+            && (string?)labels.Descendants().OfType<JValue>().FirstOrDefault() is { } label)
+            within.SetLabel(label);
+
+        return within;
     }
 
     private ViewingHint? ComputeViewingHintFromBehavior()
@@ -483,26 +622,45 @@ public class BaseNode<TBaseNode> : BaseItem<TBaseNode> where TBaseNode : BaseNod
         return SetElementValue(a => a.NavDate, navDate);
     }
 
+    /// <summary>Replaces all logos with this one.</summary>
     public TBaseNode SetLogo(Logo logo)
     {
-        return SetElementValue(a => a.Logo, logo);
+        Logos = logo is null ? [] : [logo];
+        return (TBaseNode)this;
     }
 
+    /// <summary>Adds a logo after the existing ones.</summary>
+    public TBaseNode AddLogo(Logo logo)
+    {
+        Logos = [.. Logos, logo ?? throw new ArgumentNullException(nameof(logo))];
+        return (TBaseNode)this;
+    }
+
+    /// <summary>Replaces all thumbnails with this one.</summary>
     public TBaseNode SetThumbnail(Thumbnail thumbnail)
     {
-        return SetElementValue(a => a.Thumbnail, thumbnail);
+        Thumbnails = thumbnail is null ? [] : [thumbnail];
+        return (TBaseNode)this;
+    }
+
+    /// <summary>Adds a thumbnail after the existing ones, e.g. in another size.</summary>
+    public TBaseNode AddThumbnail(Thumbnail thumbnail)
+    {
+        Thumbnails = [.. Thumbnails, thumbnail ?? throw new ArgumentNullException(nameof(thumbnail))];
+        return (TBaseNode)this;
     }
 
     [PresentationAPI("2.0", IsDeprecated = true, DeprecatedInVersion = "3.0", ReplacedBy = "rights")]
     [Obsolete("Deprecated in IIIF Presentation API 3.0. Use SetRights instead.")]
     public TBaseNode SetLicense(License license)
     {
-        License = license;
+        Licenses = license is null ? [] : [license];
         return (TBaseNode)this;
     }
 
     public TBaseNode SetRights(Rights? rights)
     {
+        if (FurtherLicenses.Count > 0) FurtherLicenses = [];
         return SetElementValue(a => a.Rights, rights);
     }
 
@@ -510,6 +668,7 @@ public class BaseNode<TBaseNode> : BaseItem<TBaseNode> where TBaseNode : BaseNod
     [Obsolete("Deprecated in IIIF Presentation API 3.0. Replaced by behavior.")]
     public TBaseNode SetViewingHint(ViewingHint? viewingHint)
     {
+        if (FurtherViewingHints.Count > 0) FurtherViewingHints = [];
         return SetElementValue(a => a.ViewingHint, viewingHint);
     }
 

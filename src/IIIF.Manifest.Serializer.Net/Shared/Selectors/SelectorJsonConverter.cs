@@ -39,7 +39,7 @@ public sealed class SelectorJsonConverter : JsonConverter<ISelector>
             "PointSelector" => obj.ToObject<PointSelector>(LeafSerializer),
             "ImageApiSelector" => obj.ToObject<ImageApiSelector>(LeafSerializer),
             "SvgSelector" => obj.ToObject<SvgSelector>(LeafSerializer),
-            _ => throw new JsonSerializationException($"Unknown selector type '{obj["type"]}'.")
+            _ => new UnknownSelector(obj)
         };
     }
 
@@ -48,6 +48,12 @@ public sealed class SelectorJsonConverter : JsonConverter<ISelector>
         if (value is null)
         {
             writer.WriteNull();
+            return;
+        }
+
+        if (value is UnknownSelector unknown)
+        {
+            unknown.ToJson().WriteTo(writer);
             return;
         }
 

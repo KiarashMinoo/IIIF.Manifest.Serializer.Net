@@ -14,6 +14,8 @@ public static partial class IiifSerializer
         if (service is UnknownService unknown) return unknown.ToJson();
 
         var token = JObject.FromObject(service, JsonSerializer.Create(TrackableObject.JsonSerializerSettings));
+        if (service is TrackableObject node && GetKeptV3Json(node, "@id") is not null) return token;
+
         Rename(token, "@id", "id");
         Rename(token, "@type", "type");
         return token;
@@ -39,6 +41,11 @@ public static partial class IiifSerializer
         // A V3 manifest's "services" array always writes id/type unprefixed (see WriteV3Service);
         // ServiceJsonConverter normalizes to whichever shape the detected leaf class needs, so no
         // renaming is required here.
-        return obj.ToObject<IBaseService>();
+        var service = obj.ToObject<IBaseService>();
+
+        // Services of older specifications keep their own property names in 3.0, and their clients look for those.
+        if (service is Service or AuthService1 && obj["@id"] is { } id) KeepV3Json((TrackableObject)service, "@id", id);
+
+        return service;
     }
 }
