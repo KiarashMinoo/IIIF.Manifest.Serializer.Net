@@ -18,6 +18,7 @@ public sealed class ServiceJsonConverter : JsonConverter<IBaseService>
 {
     private const string TypeJName = "@type";
     private const string ProfileJName = "profile";
+    private const string ContextJName = "@context";
 
     // IBaseService carries this converter so element-typed collections (IReadOnlyCollection<IBaseService>) resolve it,
     // but that also makes every implementer inherit it. Reading/writing leaf types below must skip this converter for
@@ -169,7 +170,24 @@ public sealed class ServiceJsonConverter : JsonConverter<IBaseService>
         }
 
         // Fallback: try to deserialize as the most common service type (ImageService)
-        return ReadImageService(serviceToken);
+        var service = ReadImageService(serviceToken);
+        return service is null || LooksLikeImageService(serviceToken)
+            ? service
+            : service.MarkUnidentified((serviceToken.TryGetToken(TypeJName) ?? serviceToken.TryGetToken("type")) is not null, serviceToken.TryGetToken(ContextJName) is not null);
+    }
+
+    // Many documents shorten an image service to its id and a profile such as "level2".
+    private static bool LooksLikeImageService(JToken serviceToken)
+    {
+        if (serviceToken.TryGetToken(Properties.Services.Service.ProtocolJName) is not null) return true;
+
+        return Texts(serviceToken.TryGetToken(ProfileJName)).Any(x => x.Contains("level", StringComparison.OrdinalIgnoreCase))
+               || Texts(serviceToken.TryGetToken(ContextJName)).Any(x => x.Contains("image", StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static IEnumerable<string> Texts(JToken? token)
+    {
+        return (token is JArray array ? array : new JArray(token ?? JValue.CreateNull())).Where(x => x.Type == JTokenType.String).Select(x => (string)x!);
     }
 
     /// <summary>

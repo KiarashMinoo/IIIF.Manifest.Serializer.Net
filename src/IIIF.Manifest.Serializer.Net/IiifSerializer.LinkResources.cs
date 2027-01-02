@@ -13,7 +13,7 @@ public static partial class IiifSerializer
     private static JObject WriteV3Rendering(Rendering rendering)
     {
         var obj = new JObject { ["id"] = rendering.Id, ["type"] = "Text" };
-        WriteLanguageMap(obj, "label", [rendering.Label]);
+        WriteV3Label(obj, rendering.Labels);
         if (rendering.Format is not null) obj["format"] = rendering.Format;
 
         return obj;
@@ -21,8 +21,7 @@ public static partial class IiifSerializer
 
     private static Rendering ReadV3Rendering(JObject obj)
     {
-        var label = ReadLabels(obj["label"]).FirstOrDefault()?.Value ?? string.Empty;
-        var rendering = new Rendering(ReadRequiredString(obj, "id"), label);
+        var rendering = new Rendering(ReadRequiredString(obj, "id"), ReadLabels(obj["label"]));
         if ((string?)obj["format"] is { } format) rendering.SetFormat(format);
 
         return rendering;
@@ -31,7 +30,7 @@ public static partial class IiifSerializer
     private static JObject WriteV3Homepage(Homepage homepage)
     {
         var obj = new JObject { ["id"] = homepage.Id, ["type"] = "Text" };
-        if (homepage.Label is not null) WriteLanguageMap(obj, "label", [homepage.Label]);
+        WriteV3Label(obj, homepage.Labels);
 
         if (homepage.Format is not null) obj["format"] = homepage.Format;
 
@@ -40,9 +39,7 @@ public static partial class IiifSerializer
 
     private static Homepage ReadV3Homepage(JObject obj)
     {
-        var id = ReadRequiredString(obj, "id");
-        var label = ReadLabels(obj["label"]).FirstOrDefault()?.Value;
-        var homepage = label is not null ? new Homepage(id, label) : new Homepage(id);
+        var homepage = new Homepage(ReadRequiredString(obj, "id")).SetLabels(ReadLabels(obj["label"]));
         if ((string?)obj["format"] is { } format) homepage.SetFormat(format);
 
         return homepage;
@@ -51,7 +48,7 @@ public static partial class IiifSerializer
     private static JObject WriteV3SeeAlso(SeeAlso seeAlso)
     {
         var obj = new JObject { ["id"] = seeAlso.Id, ["type"] = seeAlso.Type ?? "Dataset" };
-        if (seeAlso.Label is not null) WriteLanguageMap(obj, "label", [seeAlso.Label]);
+        WriteV3Label(obj, seeAlso.Labels);
 
         if (seeAlso.Format is not null) obj["format"] = seeAlso.Format;
 
@@ -69,8 +66,6 @@ public static partial class IiifSerializer
 
         if ((string?)obj["profile"] is { } profile) seeAlso.SetProfile(profile);
 
-        if (ReadLabels(obj["label"]).FirstOrDefault()?.Value is { } label) seeAlso.SetLabel(label);
-
-        return seeAlso;
+        return seeAlso.SetLabels(ReadLabels(obj["label"]));
     }
 }

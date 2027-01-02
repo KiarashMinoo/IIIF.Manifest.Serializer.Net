@@ -45,12 +45,6 @@ public static partial class IiifSerializer
         return string.IsNullOrWhiteSpace(stringValue) ? [] : [new Description(stringValue)];
     }
 
-    private static void WriteLanguageMap(JObject obj, string name, IEnumerable<string> values)
-    {
-        var array = new JArray(values.Where(x => !string.IsNullOrWhiteSpace(x)));
-        if (array.Count > 0) obj[name] = new JObject { ["none"] = array };
-    }
-
     private static IReadOnlyCollection<Label> ReadLabels(JToken? token)
     {
         if (token is JObject languageMap)

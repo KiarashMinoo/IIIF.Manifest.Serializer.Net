@@ -11,6 +11,7 @@
   - [Constants](#constants)
   - [FormattableItem\<TFormattableItem\>](#formattableitemtformattableitem)
   - [IContextSupport](#icontextsupport)
+  - [LabeledLink\<TLink\>](#labeledlinktlink)
   - [LanguageMapJsonConverter](#languagemapjsonconverter)
   - [ObjectArrayJsonConverter](#objectarrayjsonconverter)
   - [ServiceJsonConverter](#servicejsonconverter)
@@ -43,6 +44,7 @@ fluent `SetX`/`AddX`/`RemoveX` methods that return the CRTP-typed self.
 | `BaseItem.cs` | `IBaseItem`, `BaseItem<TBaseItem>` | 124 | Adds `@id`/`@context`/`@type`/`service` on top of `TrackableObject<T>`; the envelope every prefixed (2.x/3.0-shaped) IIIF resource derives from. |
 | `BaseNode.cs` | `BaseNode<TBaseNode>` | 446 | Adds every descriptive property common to Manifest/Collection/Canvas/Range (label, summary/description, metadata, thumbnail, rendering, homepage, seeAlso, rights/license, requiredStatement/attribution, partOf/within, behavior/viewingHint, provider, items), including the 2.0⇄3.0 legacy-view computed properties. |
 | `Constants.cs` | `Constants` | 9 | Shared JSON property-name constants (`width`, `height`, `viewingDirection`) referenced by `[JsonProperty]` attributes across many domain/property types outside this folder. |
+| `LabeledLink.cs` | `LabeledLink<TLink>` | 85 | `FormattableItem<T>` subclass with a label in several languages, for `Rendering`, `Homepage`, and `SeeAlso`. |
 | `FormattableItem.cs` | `FormattableItem<TFormattableItem>` | 30 | Thin `BaseItem<T>` subclass adding the `format` (MIME type) property used by content-resource types. |
 | `IContextSupport.cs` | `IContextSupport` | 5 | Marker interface exposing a single `Context` string, implemented explicitly by both item base classes to normalize access to "the" context value regardless of the underlying multi-context collection. |
 | `LanguageMapJsonConverter.cs` | `LanguageMapJsonConverter` | 58 | Reads/writes a real IIIF language map (`{"en": ["..."]}`, or `none` without a language) for label-shaped fields (e.g. Auth 2.0's `label`/`heading`/`note`) that never pass through the hand-built V3 manifest writer. |
@@ -60,6 +62,7 @@ fluent `SetX`/`AddX`/`RemoveX` methods that return the CRTP-typed self.
 | `BaseItem<TBaseItem>` | class (CRTP, generic) | `@id`/`@context`/`@type`/`service` envelope. | `TrackableObject<TBaseItem>`, `IBaseItem`, `IContextSupport` | `Id`, `Context`, `Type`, `Service`, `SetContext`/`AddContext`/`RemoveContext`, `SetService`/`AddService`/`RemoveService` |
 | `BaseNode<TBaseNode>` | class (CRTP, generic) | Descriptive-property layer for Manifest/Collection/Canvas/Range, with 2.0⇄3.0 legacy views. | `BaseItem<TBaseNode>` | `Label`, `Summary`/`Description`, `Metadata`, `RequiredStatement`/`Attribution`, `Rights`/`License`, `PartOf`/`Within`, `Behavior`/`ViewingHint`, `Homepage`/`Related`, `Items`, many `Add`/`Remove`/`Set*` fluent methods |
 | `Constants` | class (constants holder) | Shared JSON property-name literals used across the whole model layer. | *(none)* | `WidthJName`, `HeightJName`, `ViewingDirectionJName` |
+| `LabeledLink<TLink>` | abstract class (CRTP, generic) | Adds a label in several languages. | `FormattableItem<TLink>` | `Labels`, `AddLabel` |
 | `FormattableItem<TFormattableItem>` | class (CRTP, generic) | Adds the `format` property. | `BaseItem<TFormattableItem>` | `Format`, `SetFormat` |
 | `IContextSupport` | interface | Uniform single-`Context`-string accessor. | *(none)* | `Context` |
 | `LanguageMapJsonConverter` | class (`JsonConverter<T>`) | Strict-write/lenient-read language-map converter for `IReadOnlyCollection<Label>`. | `JsonConverter<IReadOnlyCollection<Label>>` | `WriteJson`, `ReadJson` |
@@ -235,6 +238,15 @@ Console.WriteLine(ctxSource.Context); // e.g. "http://iiif.io/api/presentation/3
 
 [↑ Back to top](#contents)
 
+### LabeledLink\<TLink\>
+
+- **Kind / Namespace**: public abstract class, generic (CRTP); `IIIF.Manifests.Serializer.Shared`. Only this library can derive from it.
+- **Inherits/Implements**: `FormattableItem<TLink>`.
+- **Key properties**: `Labels : IReadOnlyCollection<Label>` - the label in all its languages. The derived types store the text of the first one in `Label`.
+- **Key methods**: `TLink AddLabel(Label label)` - fluent.
+
+[↑ Back to top](#contents)
+
 ### LanguageMapJsonConverter
 
 - **Kind / Namespace**: public class; `IIIF.Manifests.Serializer.Shared`.
@@ -309,7 +321,7 @@ public class MyResource
     | `OrderedCollection` | `DiscoveryService` | unprefixed |
     | `ContentStateService` | `ContentStateService` | unprefixed |
 
-    If `@type`/`type` is missing or unrecognized (typical for Image/Auth 1.0 services, whose constructors never set an explicit `@type`), it falls back to substring-matching the `profile` field (case-insensitive) against `"auth"`, `"search"`, `"discovery"`, `"content-state"`, `"image"`; if that also fails, it makes a final attempt to deserialize as `Properties.Services.Service`. A service that can't be read that way becomes an `UnknownService`, which keeps its JSON.
+    If `@type`/`type` is missing or unrecognized (typical for Image/Auth 1.0 services, whose constructors never set an explicit `@type`), it falls back to substring-matching the `profile` field (case-insensitive) against `"auth"`, `"search"`, `"discovery"`, `"content-state"`, `"image"`; if that also fails, it makes a final attempt to deserialize as `Properties.Services.Service`. A service that can't be read that way becomes an `UnknownService`, which keeps its JSON. One that can, but has neither the `protocol` nor a profile or context of the Image API, is saved without them.
   - `private static JToken WithPrefixedIdType(JToken)` / `WithUnprefixedIdType(JToken)` — clone the `JObject` and rename `id`↔`@id` / `type`↔`@type` so `ToObject<TService>()` binds the leaf type's constructor parameters correctly, regardless of which shape the source JSON used (a V3 manifest's top-level `services` array always writes unprefixed `id`/`type`, even for leaf types that model `@id`/`@type` internally).
   - `WriteJson(...)` — delegates to `LeafSerializer.Serialize` (never the ambient `serializer`) to avoid re-entering this converter through the runtime type's own inherited `[JsonConverter]` attribute.
 - **Thread-safety**: `LeafSerializer` is a `static readonly` instance shared across all (de)serialization; `JsonSerializer` instances are safe for concurrent use once configured and not mutated afterward, which holds here.
@@ -405,6 +417,10 @@ classDiagram
         +Format string?
     }
 
+    class LabeledLink~T~ {
+        +Labels IReadOnlyCollection~Label~
+    }
+
     TrackableObject~T~ <|-- BaseItem~T~
     TrackableObject~T~ <|-- UnprefixedBaseItem~T~
     IBaseItem <|.. BaseItem~T~
@@ -413,6 +429,7 @@ classDiagram
     IContextSupport <|.. UnprefixedBaseItem~T~
     BaseItem~T~ <|-- BaseNode~T~
     BaseItem~T~ <|-- FormattableItem~T~
+    FormattableItem~T~ <|-- LabeledLink~T~
 
     class ObjectArrayJsonConverter {
         <<JsonConverter>>

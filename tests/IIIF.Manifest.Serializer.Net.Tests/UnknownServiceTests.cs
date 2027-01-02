@@ -70,4 +70,34 @@ public class UnknownServiceTests
         service.Type.Should().BeNull();
         service.Profile.Should().BeEmpty();
     }
+
+    [Theory]
+    [InlineData("""{"id":"https://example.org/a","type":"Printer","color":"red"}""")]
+    [InlineData("""{"@context":"https://example.org/context","id":"https://example.org/b","profile":"https://example.org/printer"}""")]
+    public void Serialize_Should_NotTurnAnUnknownServiceIntoAnImageService(string service)
+    {
+        var json = $$$"""
+                     {"@context":"http://iiif.io/api/presentation/3/context.json","id":"m","type":"Manifest","label":{"en":["Test"]},"service":[{{{service}}}],
+                      "items":[{"id":"c","type":"Canvas","height":1,"width":1,"items":[{"id":"p","type":"AnnotationPage","items":[
+                        {"id":"a","type":"Annotation","motivation":"painting","target":"c","body":{"id":"i","type":"Image","format":"image/jpeg","service":[{{{service}}}]}}]}]}]}
+                     """;
+
+        var written = JObject.Parse(IiifSerializer.Serialize(IiifSerializer.DeserializeManifest(json)));
+
+        JToken.DeepEquals(written["service"]![0], JObject.Parse(service)).Should().BeTrue(Compact(written["service"]));
+        JToken.DeepEquals(written.SelectToken("items[0].items[0].items[0].body.service[0]"), JObject.Parse(service)).Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("""{"@id":"https://example.org/i","profile":"level2"}""")]
+    [InlineData("""{"@context":"http://iiif.io/api/image/2/context.json","@id":"https://example.org/i"}""")]
+    [InlineData("""{"@id":"https://example.org/i","protocol":"http://iiif.io/api/image"}""")]
+    public void Deserialize_Should_StillRecognizeAShortImageService(string service)
+    {
+        var json = $$$"""{"@context":"http://iiif.io/api/presentation/2/context.json","@id":"m","@type":"sc:Manifest","label":"Test","service":{{{service}}}}""";
+
+        var read = IiifSerializer.DeserializeManifest(json).Service.Single().Should().BeOfType<Properties.Services.Service>().Subject;
+
+        (read.Protocol, read.Type).Should().Be(("http://iiif.io/api/image", "ImageService3"));
+    }
 }

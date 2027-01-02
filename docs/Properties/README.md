@@ -34,7 +34,7 @@ metadata pairs, and embedded service descriptors, respectively.
 | `Behavior.cs` | `Behavior` | 47 | 3.0 behavior/presentation-hint vocabulary (paged, continuous, facing-pages, ...); replaces `ViewingHint`. |
 | `Context.cs` | `Context` | 38 | `@context` URL value object with static constants for every IIIF API's context document. |
 | `Description.cs` | `Description` | 25 | A single `@value`/`@language`-tagged description string. |
-| `Homepage.cs` | `Homepage` | 28 | 3.0 `homepage` link (replaces 2.x `related`); id + label. |
+| `Homepage.cs` | `Homepage` | 28 | 3.0 `homepage` link (replaces 2.x `related`); id + label, also in several languages. |
 | `ImageFeature.cs` | `ImageFeature` | 38 | Image API `extraFeatures`/service-capability vocabulary (region/size/rotation features, CORS, ...). |
 | `ImageFormat.cs` | `ImageFormat` | 28 | Image API format vocabulary (`image/jpeg`, `image/png`, ...) with an implicit `string` conversion. |
 | `ImageQuality.cs` | `ImageQuality` | 20 | Image API quality vocabulary (`default`/`color`/`gray`/`bitonal`). |
@@ -46,11 +46,11 @@ metadata pairs, and embedded service descriptors, respectively.
 | `PartOf.cs` | `PartOf` | 19 | 3.0 `partOf` reference (id + type); replaces 2.x `within`. |
 | `Profile.cs` | `Profile` | 32 | Image API compliance-level / Auth profile vocabulary. |
 | `Provider.cs` | `Provider` | 91 | 3.0-only `Agent`/provider descriptor with label, homepage, logo, seeAlso. |
-| `Rendering.cs` | `Rendering` | 23 | Alternate-format rendering link (id + required label). |
+| `Rendering.cs` | `Rendering` | 23 | Alternate-format rendering link (id + required label, also in several languages). |
 | `RequiredStatement.cs` | `RequiredStatement` | 47 | 3.0 `{label, value}` attribution pair; replaces 2.x `attribution`. |
 | `ResourceType.cs` | `ResourceType` | 53 | `@type`/`type` vocabulary covering 3.0, 2.x (`sc:`-prefixed), content, and service resource types. |
 | `Rights.cs` | `Rights` | 38 | 3.0 `rights` URI (Creative Commons / RightsStatements.org); replaces 2.x `license`. |
-| `SeeAlso.cs` | `SeeAlso` | 55 | Related-resource link with profile/label and a publicly settable resource type. |
+| `SeeAlso.cs` | `SeeAlso` | 55 | Related-resource link with profile, a label in one or several languages, and a publicly settable resource type. |
 | `Size.cs` | `Size` | 31 | A single supported image `width`/`height` pair (Image API `sizes`). |
 | `StartCanvas.cs` | `StartCanvas` | 7 | Legacy plain-id start-canvas reference; 3.0 `start` also supports a full `SpecificResource`. |
 | `StartCanvasJsonConverter.cs` | `StartCanvasJsonConverter` | 28 | Writes `startCanvas` as a bare URI; reads a URI or an object. |
@@ -69,7 +69,7 @@ metadata pairs, and embedded service descriptors, respectively.
 | `Behavior` | class | 3.0 behavior vocabulary | `ValuableItem<Behavior>` | `Paged`, `Continuous`, `Individuals`, `Unordered`, `FacingPages`, `NonPaged`, `Sequence`, `ThumbnailNav`, `NoNav`, `AutoAdvance`, `NoAutoAdvance`, `Repeat`, `NoRepeat`, `MultiPart`, `Together`, `Hidden` |
 | `Context` | class | `@context` URL value object | `ValuableItem<Context>` | `Presentation2/3`, `Image2/3`, `Auth1/2`, `Search1/2`, `Discovery1`, `ContentState1`, `WebAnnotation` |
 | `Description` | class | Language-tagged description string | `ValuableItem<Description>` | `Language : string?`, `SetLanguage(string)` |
-| `Homepage` | class | 3.0 homepage link | `FormattableItem<Homepage>` | `Label : string?`, ctor(id), ctor(id, label) |
+| `Homepage` | class | 3.0 homepage link | `LabeledLink<Homepage>` | `Label : string?`, `Labels`, `AddLabel(Label)`, ctor(id), ctor(id, label) |
 | `ImageFeature` | class | Image API feature vocabulary | `ValuableItem<ImageFeature>` | `RegionByPx/Pct/Square`, `SizeByH/W/Pct/Wh/ConfinedWh`, `SizeUpscaling`, `RotationBy90s/Arbitrary`, `Mirroring`, `BaseUriRedirect`, `Cors`, `JsonldMediaType`, `ProfileLinkHeader`, `CanonicalLinkHeader` |
 | `ImageFormat` | class | Image API format vocabulary | `ValuableItem<ImageFormat>` | `Jpg/Png/Gif/Webp/Tif/Jp2/Pdf/Avif/Heic`, implicit `operator ImageFormat(string)` |
 | `ImageQuality` | class | Image API quality vocabulary | `ValuableItem<ImageQuality>` | `Default/Color/Gray/Bitonal` |
@@ -81,11 +81,11 @@ metadata pairs, and embedded service descriptors, respectively.
 | `PartOf` | class | 3.0 partOf reference | `BaseItem<PartOf>` | ctor(id, type) |
 | `Profile` | class | Image API / Auth profile vocabulary | `ValuableItem<Profile>` | `Level0/1/2`, `ImageApi2Level0/1/2`, `AuthLogin/Clickthrough/Kiosk/External/Token/Logout` |
 | `Provider` | class | 3.0 Agent/provider descriptor | `FormattableItem<Provider>` | `Label`/`Homepage`/`Logo`/`SeeAlso : IReadOnlyCollection<T>`, ctor(id), ctor(id, Label), ctor(id, string), `SetLabel`, `AddHomepage`, `AddLogo`, `AddSeeAlso` |
-| `Rendering` | class | Alternate-format rendering link | `FormattableItem<Rendering>` | `Label : string` (required), ctor(id, label) |
+| `Rendering` | class | Alternate-format rendering link | `LabeledLink<Rendering>` | `Label : string` (required), `Labels`, `AddLabel(Label)`, ctor(id, label), ctor(id, labels) |
 | `RequiredStatement` | class | 3.0 `{label,value}` attribution pair | `TrackableObject<RequiredStatement>` | `Label`/`Value : IReadOnlyCollection<T>`, ctor(labels, values), ctor(Label, Description) |
 | `ResourceType` | class | `@type`/`type` vocabulary | `ValuableItem<ResourceType>` | `Collection/Manifest/Canvas/Range/AnnotationPage/Annotation/AnnotationCollection`, `Image/Video/Sound/Text/Dataset/Model`, `ImageService2/3`, `SearchService2`, `AutoCompleteService2`, `AuthCookieService1/AuthTokenService1/AuthLogoutService1`, `AuthProbeService2/AuthAccessService2/AuthAccessTokenService2/AuthLogoutService2`, `ScCollection/ScManifest/ScSequence/ScCanvas/ScRange`, `OaAnnotation`, `DctypesImage` |
 | `Rights` | class | 3.0 rights URI | `ValuableItem<Rights>` | `CcBy/CcBySa/CcByNd/CcByNc/CcByNcSa/CcByNcNd/Cc0/PublicDomain`, `InCopyright*`, `NoKnownCopyright`, `NoCopyright*`, `CopyrightNotEvaluated/Undetermined` |
-| `SeeAlso` | class | Related-resource link | `FormattableItem<SeeAlso>` | `Profile`/`Label : string?`, `SetProfile`, `SetLabel`, `new SetType(string)` (publicly exposed) |
+| `SeeAlso` | class | Related-resource link | `LabeledLink<SeeAlso>` | `Profile`/`Label : string?`, `Labels`, `SetProfile`, `SetLabel`, `AddLabel(Label)`, `new SetType(string)` (publicly exposed) |
 | `Size` | class | Supported image size pair | `TrackableObject<Size>` | `Width`/`Height : int` (required), ctor(width, height) |
 | `StartCanvas` | class | Legacy start-canvas reference | `BaseItem<StartCanvas>` | ctor(id) |
 | `StartCanvasJsonConverter` | class | Reads and writes `startCanvas` | `JsonConverter<StartCanvas>` | `ReadJson`, `WriteJson` |
@@ -144,8 +144,8 @@ metadata pairs, and embedded service descriptors, respectively.
 ### Homepage
 
 - **Kind / Namespace**: class, `Properties`. `[PresentationAPI("2.0")]`.
-- **Inherits**: `FormattableItem<Homepage>` (adds `Format`).
-- **Key properties**: `Label : string?`.
+- **Inherits**: [`LabeledLink<Homepage>`](../Shared/README.md#labeledlinktlink) (adds `Format`, `Labels`, and `AddLabel`).
+- **Key properties**: `Label : string?` - the text of the first label.
 - **Constructors**: `[JsonConstructor] Homepage(string id)`; `Homepage(string id, string label)`.
 - **Usage Recipe**:
   ```csharp
@@ -277,12 +277,13 @@ metadata pairs, and embedded service descriptors, respectively.
 ### Rendering
 
 - **Kind / Namespace**: class, `Properties`. `[PresentationAPI("2.0")]`.
-- **Inherits**: `FormattableItem<Rendering>`.
-- **Key properties**: `Label : string` (required, non-nullable - unlike most other link types here).
-- **Constructors**: `[JsonConstructor] Rendering(string id, string label)`.
+- **Inherits**: [`LabeledLink<Rendering>`](../Shared/README.md#labeledlinktlink) (adds `Format`, `Labels`, and `AddLabel`).
+- **Key properties**: `Label : string` (required, non-nullable - unlike most other link types here) - the text of the first label.
+- **Constructors**: `Rendering(string id, string label)`; `[JsonConstructor] Rendering(string id, IReadOnlyCollection<Label> label)`.
 - **Usage Recipe**:
   ```csharp
   manifest.AddRendering(new Rendering("https://example.org/manifest.pdf", "Download as PDF"));
+  manifest.AddRendering(new Rendering("https://example.org/book.epub", [new Label("E-book", "en"), new Label("Livre numérique", "fr")]));
   ```
 
 ### RequiredStatement
@@ -321,9 +322,9 @@ metadata pairs, and embedded service descriptors, respectively.
 ### SeeAlso
 
 - **Kind / Namespace**: class, `Properties`. `[PresentationAPI("2.0")]`.
-- **Inherits**: `FormattableItem<SeeAlso>`.
+- **Inherits**: [`LabeledLink<SeeAlso>`](../Shared/README.md#labeledlinktlink) (adds `Format`, `Labels`, and `AddLabel`).
 - **Key properties**: `Profile`/`Label : string?`.
-- **Key methods**: `SetProfile(string)`, `SetLabel(string)`, `new SetType(string) : SeeAlso` - publicly re-exposes the otherwise-`internal` `BaseItem.SetType`, since `seeAlso` entries commonly carry a specific type like `Dataset` (unlike `Rendering`/`Homepage`, which default to `Text`).
+- **Key methods**: `SetProfile(string)`, `SetLabel(string)` (replaces the label in all languages), `new SetType(string) : SeeAlso` - publicly re-exposes the otherwise-`internal` `BaseItem.SetType`, since `seeAlso` entries commonly carry a specific type like `Dataset` (unlike `Rendering`/`Homepage`, which default to `Text`).
 - **Usage Recipe**:
   ```csharp
   manifest.AddSeeAlso(new SeeAlso("https://example.org/metadata.xml").SetType("Dataset").SetLabel("MODS metadata"));
@@ -452,16 +453,18 @@ classDiagram
     class FormattableItem~T~
     TrackableObject~T~ <|-- BaseItem~T~
     BaseItem~T~ <|-- FormattableItem~T~
+    class LabeledLink~T~
+    FormattableItem~T~ <|-- LabeledLink~T~
 
     BaseItem~T~ <|-- PartOf
     BaseItem~T~ <|-- StartCanvas
     BaseItem~T~ <|-- Within
 
-    FormattableItem~T~ <|-- Homepage
+    LabeledLink~T~ <|-- Homepage
     FormattableItem~T~ <|-- Logo
     FormattableItem~T~ <|-- Provider
-    FormattableItem~T~ <|-- Rendering
-    FormattableItem~T~ <|-- SeeAlso
+    LabeledLink~T~ <|-- Rendering
+    LabeledLink~T~ <|-- SeeAlso
     FormattableItem~T~ <|-- Thumbnail
 
     TrackableObject~T~ <|-- Size
