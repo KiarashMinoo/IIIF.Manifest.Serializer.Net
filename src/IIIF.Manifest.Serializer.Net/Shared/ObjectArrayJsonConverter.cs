@@ -18,6 +18,9 @@ public sealed class ObjectArrayJsonConverter : JsonConverter
     {
     }
 
+    /// <summary>
+    ///     Creates a converter that can keep short collections as arrays.
+    /// </summary>
     /// <param name="alwaysArray">
     ///     Write every collection as an array, also with one element or none, for properties whose
     ///     specification requires an array. Reading accepts both shapes either way.
