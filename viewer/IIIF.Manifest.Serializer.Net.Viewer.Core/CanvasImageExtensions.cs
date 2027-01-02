@@ -33,7 +33,7 @@ public static class CanvasImageExtensions
     {
         var size = CanvasGeometry.GetSize(canvas);
         var target = annotation.Targets.FirstOrDefault();
-        var fragment = (target?.Selector as FragmentSelector)?.Value ?? CanvasGeometry.SplitFragment(target?.SourceId ?? string.Empty).Fragment;
+        var fragment = target?.Selectors.OfType<FragmentSelector>().FirstOrDefault()?.Value ?? CanvasGeometry.SplitFragment(target?.SourceId ?? string.Empty).Fragment;
         return CanvasGeometry.ParseRegion(fragment, canvas) ?? new ContentRegion(0, 0, size.Width, size.Height);
     }
 

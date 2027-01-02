@@ -22,6 +22,12 @@ public sealed class SelectorJsonConverter : JsonConverter<ISelector>
         ContractResolver = new LeafContractResolver()
     });
 
+    /// <summary>Reads the value of a <c>selector</c> property, which can be a single selector or an array of them.</summary>
+    internal static IEnumerable<ISelector> ReadAll(JToken? token, JsonSerializer serializer)
+    {
+        return (token is JArray array ? array : new[] { token }.AsEnumerable()).Select(x => x?.ToObject<ISelector>(serializer)).OfType<ISelector>();
+    }
+
     public override ISelector? ReadJson(JsonReader reader, Type objectType, ISelector? existingValue, bool hasExistingValue, JsonSerializer serializer)
     {
         if (reader.TokenType == JsonToken.Null) return null;

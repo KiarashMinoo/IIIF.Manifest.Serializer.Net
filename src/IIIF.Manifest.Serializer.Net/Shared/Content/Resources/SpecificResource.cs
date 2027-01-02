@@ -60,11 +60,36 @@ public sealed class SpecificResource : TrackableObject<SpecificResource>, IBaseR
         private set => SetElementValue(value);
     }
 
-    [JsonProperty(SelectorJName)]
+    /// <summary>The first (and typically only) selector. <see cref="Selectors" /> has all of them.</summary>
+    [JsonIgnore]
     public ISelector? Selector
     {
         get => GetElementValue(x => x.Selector);
         private set => SetElementValue(value);
+    }
+
+    /// <summary>
+    ///     All selectors. The W3C Annotation Model allows several that describe the same part in different ways, such as a
+    ///     rectangle and an exact outline, so that a client can use the one it understands. The first one is stored in
+    ///     <see cref="Selector" />, so that change tracking keeps reporting it under that name.
+    /// </summary>
+    [JsonProperty(SelectorJName)]
+    [JsonConverter(typeof(ObjectArrayJsonConverter))]
+    public IReadOnlyCollection<ISelector> Selectors
+    {
+        get => Selector is { } first ? [first, .. FurtherSelectors] : [];
+        private set
+        {
+            if (value.FirstOrDefault() is { } first) Selector = first;
+            if (value.Count > 1 || FurtherSelectors.Count > 0) FurtherSelectors = [.. value.Skip(1)];
+        }
+    }
+
+    [JsonIgnore]
+    private IReadOnlyCollection<ISelector> FurtherSelectors
+    {
+        get => GetElementValue(x => x.FurtherSelectors) ?? [];
+        set => SetElementValue(value);
     }
 
     /// <summary>
@@ -86,9 +111,17 @@ public sealed class SpecificResource : TrackableObject<SpecificResource>, IBaseR
         return this;
     }
 
+    /// <summary>Replaces all selectors with this one. Use <see cref="AddSelector" /> for a second one.</summary>
     public SpecificResource SetSelector(ISelector selector)
     {
-        Selector = selector;
+        Selectors = [selector];
+        return this;
+    }
+
+    /// <summary>Adds a selector that describes the same part in another way.</summary>
+    public SpecificResource AddSelector(ISelector selector)
+    {
+        Selectors = [.. Selectors, selector];
         return this;
     }
 

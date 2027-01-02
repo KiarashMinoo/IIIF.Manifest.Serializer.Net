@@ -52,7 +52,7 @@ this folder's converter and registry.
 | `BaseResource` | public class | Directly instantiable closed form of `BaseResource<TBaseResource>`. | `BaseResource<BaseResource>` | ctors only |
 | `BaseResourceJsonConverter` | public class (`JsonConverter<IBaseResource>`) | Resolves `@type`/`type` to a concrete resource type on read; writes via a recursion-safe leaf serializer. | `Newtonsoft.Json.JsonConverter<IBaseResource>` | `LeafSerializer`, `ReadJson`, `WriteJson` |
 | `ResourceTypeRegistry` | public static class | Extension point mapping a JSON type-name string to a resource factory. | (static) | `Register`, `TryCreate` |
-| `SpecificResource` | public class | W3C "SpecificResource" wrapper: resource + selector. | `TrackableObject<SpecificResource>`, `IBaseResource` | `Id`, `Type`, `Source`, `Selector`, `StyleClass`, `SetId`, `SetSelector`, `SetStyleClass` |
+| `SpecificResource` | public class | W3C "SpecificResource" wrapper: resource + selector. | `TrackableObject<SpecificResource>`, `IBaseResource` | `Id`, `Type`, `Source`, `Selectors`/`Selector`, `StyleClass`, `SetId`, `SetSelector`, `AddSelector`, `SetStyleClass` |
 
 ### IBaseResource
 
@@ -163,11 +163,13 @@ static FeatureRegistration()
   - `Id : string?` — JSON `"id"`. Optional.
   - `Type : string` — JSON `"type"`. Getter defaults to the literal `"SpecificResource"` if unset.
   - `Source : IBaseResource` — JSON `"source"`; the wrapped resource, polymorphically typed. Getter is null-forgiving (expected always to be set — assigned in the constructor).
-  - `Selector : ISelector?` — JSON `"selector"`; the selector describing which part of `Source` is targeted (see `Shared/Selectors`). Optional.
+  - `Selector : ISelector?` — JSON `"selector"`; the selector describing which part of `Source` is targeted (see `Shared/Selectors`). Optional. If there are several, this is the first one.
+  - `Selectors : IReadOnlyCollection<ISelector>` — all of them, which describe the same part in different ways.
   - `StyleClass : string?` — JSON `"styleClass"`. Per its doc comment, an unofficial community convention (cookbook recipe 0045-css) for associating a CSS class with this wrapper. Optional.
 - **Key methods**:
   - `SetId(string id) : SpecificResource` — fluent setter.
-  - `SetSelector(ISelector selector) : SpecificResource` — fluent setter.
+  - `SetSelector(ISelector selector) : SpecificResource` — fluent setter; replaces all selectors.
+  - `AddSelector(ISelector selector) : SpecificResource` — adds another one.
   - `SetStyleClass(string styleClass) : SpecificResource` — fluent setter.
 - **Constructors**:
   - `[JsonConstructor] public SpecificResource(IBaseResource source)` — the only constructor; sets `Type` to the literal `"SpecificResource"` and assigns `Source`. Used for both authoring and deserialization.

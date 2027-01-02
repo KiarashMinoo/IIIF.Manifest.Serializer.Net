@@ -86,7 +86,7 @@ The result is empty beside the canvases. In a spread, the canvas under the point
 - `Region` and `Position` of a hit are in the units of its canvas, as in the manifest. `CanvasPlacement.ToContent`
   turns the region back into what is on screen.
 - A `PointSelector` has no size. Pass a `tolerance`, or users can hardly hit it.
-- An annotation with an `SvgSelector` isn't found, because the shape isn't evaluated. If it paints something, it counts
+- An annotation with only an `SvgSelector` isn't found, because the shape isn't evaluated. If it paints something, it counts
   as being on the whole canvas, which is where the viewer draws it.
 
 [↑ Back to top](#contents)
