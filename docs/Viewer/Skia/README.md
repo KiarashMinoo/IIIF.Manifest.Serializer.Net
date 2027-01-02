@@ -114,6 +114,7 @@ the images.
 | `IImageDataProvider` | interface | Fetches encoded images. | `GetImageDataAsync` |
 | `HttpImageDataProvider` | class | `IImageDataProvider` over a caller-owned `HttpClient`. | `GetImageDataAsync` |
 | `IViewerOverlay` | interface | Draws something above the images; the controls have a list of them. | `Paint` |
+| `IInteractiveOverlay` | interface | An overlay that the user can drag on. | `BeginDrag`, `Drag`, `EndDrag`, `CancelDrag` |
 | `OverlayContext` | record | What an overlay is drawn above. | `View`, `Viewport`, `Density` |
 
 Internal: `ImagePieceCache` (the LRU cache), `ImagePiece` and `ImagePieceKey` (a tile or rendition).

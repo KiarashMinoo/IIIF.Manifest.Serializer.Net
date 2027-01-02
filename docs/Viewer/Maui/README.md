@@ -127,6 +127,7 @@ The control takes all touches, so it can't be scrolled as part of a `ScrollView`
 - `Highlights` outlines canvases or parts of them, e.g. a selection, in the `HighlightColor`.
 - `Overlays` draws your own or another package's `IViewerOverlay` above the images, e.g. the [scale bar](../../Extensions/PhysicalDimensions.Viewer/README.md)
   or the [annotations](../../Extensions/Annotations.Viewer/README.md).
+- An overlay that implements `IInteractiveOverlay` gets the user's drags, e.g. to [select a part of a page](../../Extensions/ContentState.Viewer/README.md).
 - In a continuous scroll, the control only loads canvases that are visible.
 - The control frees its images when it is unloaded, e.g. because another page is shown, and loads them again afterwards.
 

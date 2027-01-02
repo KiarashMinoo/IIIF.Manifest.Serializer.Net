@@ -29,6 +29,9 @@ internal sealed class TouchInput(PanZoomController panZoom)
     /// <summary>Pixels per device-independent unit.</summary>
     public double Density { get; set; } = 1;
 
+    /// <summary>Whether a pointer touches the view.</summary>
+    public bool IsPressed => _pointers.Count > 0;
+
     /// <summary>Tells in which directions the content can be moved. Otherwise, a swipe isn't meant for the content.</summary>
     public Func<(bool Left, bool Right, bool Up, bool Down)> GetMovableDirections { get; init; } = () => default;
 

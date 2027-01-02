@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Net.Http;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
+using IIIF.Manifests.Serializer.Extensions;
 using IIIF.Manifests.Serializer.Nodes;
 
 namespace IIIF.Manifests.Serializer.Viewer.Wpf.Demo;
@@ -20,6 +21,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
+    /// <summary>Raised after a manifest was opened, with the page and the part of it that the link leads to, if any.</summary>
+    public event Action<CanvasTarget?>? Opened;
+
     public string[] Examples { get; } =
     [
         "https://iiif.io/api/cookbook/recipe/0009-book-1/manifest.json",
@@ -33,6 +37,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     public ICommand OpenCommand { get; }
 
+    /// <summary>Address of a manifest, or a link to a part of a page.</summary>
     public string Url
     {
         get;
@@ -74,7 +79,13 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         Message = "Loading…";
         try
         {
-            var document = await Connection.Authenticator!.GetDocumentAsync(Url);
+            if (!ContentLink.TryParse(Url, out var link))
+            {
+                Message = "This is neither the address of a manifest nor a link to a page.";
+                return;
+            }
+
+            var document = await Connection.Authenticator!.GetDocumentAsync(link.ManifestId);
             if (document.Content is null)
             {
                 Message = "This manifest is restricted.";
@@ -85,6 +96,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             Manifest = manifest;
             Title = manifest.Label.FirstOrDefault()?.Value ?? "IIIF Viewer";
             Message = string.Empty;
+            Opened?.Invoke(link.FindTarget(manifest));
         }
         catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException or InvalidOperationException or Newtonsoft.Json.JsonException or UriFormatException)
         {

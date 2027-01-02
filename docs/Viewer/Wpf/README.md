@@ -109,6 +109,7 @@ There are no pinch gestures. [Viewer.Maui](../Maui/README.md) has them.
 - `Highlights` outlines canvases or parts of them, in `HighlightColor`.
 - `Overlays` draws your own or another package's `IViewerOverlay` above the images, e.g. the [scale bar](../../Extensions/PhysicalDimensions.Viewer/README.md)
   or the [annotations](../../Extensions/Annotations.Viewer/README.md).
+- An overlay that implements `IInteractiveOverlay` gets the user's drags, e.g. to [select a part of a page](../../Extensions/ContentState.Viewer/README.md).
 - `LocalImages` maps the addresses of images to files in memory, which are shown instead of downloading anything. Editors need this
   for images that aren't published yet.
 - To open an entry of the table of contents, call `GoTo(entry.Target)`. This also zooms to the part of the canvas that

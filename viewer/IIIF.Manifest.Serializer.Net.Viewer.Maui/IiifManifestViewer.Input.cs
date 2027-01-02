@@ -16,8 +16,12 @@ public partial class IiifManifestViewer
     private static readonly TimeSpan FrameInterval = TimeSpan.FromMilliseconds(1000d / 60);
 
     private readonly TouchInput _touch;
+    private readonly OverlayDrag _overlayDrag;
     private IDispatcherTimer? _coastingTimer;
     private long _lastFrame;
+
+    // Where the pointer is that an overlay follows.
+    private (long Id, double X, double Y) _overlayPointer;
 
     /// <summary>Handles one event of the surface.</summary>
     /// <param name="e">The event, with its position in pixels.</param>
@@ -25,16 +29,23 @@ public partial class IiifManifestViewer
     internal void HandleTouch(SKTouchEventArgs e, TimeSpan time)
     {
         var (x, y) = (e.Location.X, e.Location.Y);
-        _touch.Density = Surface.Width > 0 && Surface.CanvasSize.Width > 0 ? Surface.CanvasSize.Width / Surface.Width : 1;
+        _touch.Density = GetDensity();
         switch (e.ActionType)
         {
             case SKTouchAction.Pressed when e.DeviceType != SKTouchDeviceType.Mouse || e.MouseButton == SKMouseButton.Left:
                 StopCoastingTimer();
-                _touch.Press(e.Id, x, y, time, e.DeviceType == SKTouchDeviceType.Mouse);
+                Press(e, time);
+                break;
+            case SKTouchAction.Moved when e.InContact && _overlayDrag.IsHeld:
+                _overlayPointer = (e.Id, x, y);
+                _overlayDrag.Move(x, y);
                 break;
             case SKTouchAction.Moved when e.InContact:
                 _touch.Move(e.Id, x, y, time);
                 FollowScroll();
+                break;
+            case SKTouchAction.Released when _overlayDrag.IsHeld:
+                _overlayDrag.End(x, y);
                 break;
             case SKTouchAction.Released:
                 _touch.Release(e.Id, x, y, time);
@@ -42,6 +53,7 @@ public partial class IiifManifestViewer
                 if (_panZoom.Phase == PanZoomPhase.Coasting) StartCoastingTimer();
                 break;
             case SKTouchAction.Cancelled:
+                _overlayDrag.Release();
                 _touch.Cancel();
                 break;
             case SKTouchAction.WheelChanged:
@@ -54,6 +66,25 @@ public partial class IiifManifestViewer
 
         // Without this, the platforms don't report the rest of the gesture.
         e.Handled = true;
+    }
+
+    private void Press(SKTouchEventArgs e, TimeSpan time)
+    {
+        var (x, y) = (e.Location.X, e.Location.Y);
+        if (_overlayDrag.IsHeld)
+        {
+            // Two fingers are for zooming, also while the first one was drawing.
+            _overlayDrag.Release();
+            _touch.Press(_overlayPointer.Id, _overlayPointer.X, _overlayPointer.Y, time);
+        }
+        else if (!_touch.IsPressed && _overlayDrag.Begin(Overlays, x, y))
+        {
+            _overlayPointer = (e.Id, x, y);
+            _panZoom.Stop();
+            return;
+        }
+
+        _touch.Press(e.Id, x, y, time, e.DeviceType == SKTouchDeviceType.Mouse);
     }
 
     private void OnTouch(object? sender, SKTouchEventArgs e)

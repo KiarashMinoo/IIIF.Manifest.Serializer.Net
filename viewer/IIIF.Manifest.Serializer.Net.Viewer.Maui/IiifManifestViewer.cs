@@ -57,6 +57,7 @@ public partial class IiifManifestViewer : ContentView
         // A right-to-left application would mirror the images otherwise.
         Surface = new SKCanvasView { EnableTouchEvents = true, FlowDirection = FlowDirection.LeftToRight };
         Surface.PaintSurface += OnPaintSurface;
+        _overlayDrag = new OverlayDrag(() => ViewContent.CreateOverlayContext(_view, _panZoom.Viewport, GetDensity()), Surface.InvalidateSurface);
         Surface.Touch += OnTouch;
         MessageBar = new MessageBar();
         MessageBar.SignInRequested += OnSignInRequested;
@@ -280,6 +281,7 @@ public partial class IiifManifestViewer : ContentView
 
     private void ShowView()
     {
+        _overlayDrag.Cancel();
         _view = _navigator?.CurrentView;
         _paintedImages = ViewContent.GetPaintedImages(_view);
         _pendingRegion = null;
@@ -355,6 +357,7 @@ public partial class IiifManifestViewer : ContentView
         if (_renderer is null) return;
 
         StopCoastingTimer();
+        _overlayDrag.Release();
         _touch.Cancel();
         _panZoom.Stop();
         _generation++;
@@ -480,9 +483,15 @@ public partial class IiifManifestViewer : ContentView
         }
     }
 
+    /// <summary>Returns the number of pixels per device-independent unit.</summary>
+    private double GetDensity()
+    {
+        return Surface.Width > 0 && Surface.CanvasSize.Width > 0 ? Surface.CanvasSize.Width / Surface.Width : 1;
+    }
+
     private void PaintAbove(SKCanvas canvas)
     {
-        var density = Surface.Width > 0 && Surface.CanvasSize.Width > 0 ? Surface.CanvasSize.Width / Surface.Width : 1;
+        var density = GetDensity();
         ViewContent.PaintHighlights(canvas, _view, _panZoom.Viewport, Highlights, HighlightColor.ToSKColor(), density);
         ViewContent.PaintOverlays(canvas, _view, _panZoom.Viewport, Overlays, density);
     }
