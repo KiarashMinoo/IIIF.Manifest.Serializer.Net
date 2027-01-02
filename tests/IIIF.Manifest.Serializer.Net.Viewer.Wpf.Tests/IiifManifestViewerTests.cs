@@ -504,6 +504,7 @@ public class IiifManifestViewerTests
             region.Y.Should().BeApproximately(500, 1);
             region.Width.Should().BeApproximately(100, 2);
             region.Height.Should().BeApproximately(100, 2);
+            await window.WaitUntilIdleAsync();
             window.GetColor(0.25, 0.5).Should().NotBe(Colors.Red, "the rest is darker");
             window.GetColor(0.55, 0.57).Should().Be(Colors.Red);
 

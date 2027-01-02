@@ -50,7 +50,8 @@ if (ContentLink.TryParse(text, out var link))
 }
 ```
 
-`examples/IIIF.Manifest.Serializer.Net.Viewer.Wpf.Demo` does both.
+`GoTo` zooms until the part fills the view, so its outline can be just outside. To see it, pass `GoTo` a slightly larger region, as
+`examples/IIIF.Manifest.Serializer.Net.Viewer.Wpf.Demo` does. The demo shows both of the above.
 
 [↑ Back to top](#contents)
 

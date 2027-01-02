@@ -24,7 +24,7 @@ public partial class MainWindow
         var model = (MainViewModel)DataContext;
         model.Opened += target =>
         {
-            if (target is not null) Viewer.GoTo(target);
+            if (target is not null) Viewer.GoTo(target with { Region = AddMargin(target.Region) });
             _selection.Selected = target?.Region is null ? null : target;
             Viewer.Overlays[0] = _selection; // draws it again
         };
@@ -35,25 +35,37 @@ public partial class MainWindow
         };
     }
 
+    // Otherwise, the part fills the view and its outline can't be seen.
+    private static ContentRegion? AddMargin(ContentRegion? region)
+    {
+        if (region is not { } part) return null;
+
+        var (x, y) = (part.Width * 0.05, part.Height * 0.05);
+        return new ContentRegion(part.X - x, part.Y - y, part.Width + 2 * x, part.Height + 2 * y);
+    }
+
+    // Also shown before anything is selected, so that the page doesn't move right after the user has drawn on it.
+    private void UpdateShare()
+    {
+        Share.Visibility = _selection.IsDrawing || _selection.Selected is not null ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     private void OnDrawClick(object sender, RoutedEventArgs e)
     {
         _selection.IsDrawing = Draw.IsChecked == true;
         Viewer.Cursor = _selection.IsDrawing ? Cursors.Cross : null;
+        UpdateShare();
     }
 
     private async void OnSelectedChanged(object? sender, EventArgs e)
     {
-        if (_selection.Selected is not { } target || Viewer.Manifest is not { } manifest)
-        {
-            Share.Visibility = Visibility.Collapsed;
-            return;
-        }
+        UpdateShare();
+        LinkText.Text = ImageText.Text = CitationText.Text = string.Empty;
+        if (_selection.Selected is not { } target || Viewer.Manifest is not { } manifest) return;
 
         var link = ContentLink.Create(manifest, target).ToUrl(ViewerUrl);
         LinkText.Text = link;
         CitationText.Text = Citation.Create(manifest, target, link).ToString();
-        ImageText.Text = string.Empty;
-        Share.Visibility = Visibility.Visible;
         try
         {
             var urls = await RegionImage.GetUrlsAsync(manifest, target, new HttpImageInfoProvider(_client));
