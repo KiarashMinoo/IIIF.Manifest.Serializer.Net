@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <PackageId>IIIF.Manifest.Serializer.Net.Mcp</PackageId>
+        <Title>IIIF Manifest Serializer .NET MCP Server</Title>
+        <Description>An MCP server that lets AI assistants validate IIIF manifests and collections, convert them between Presentation API 2.x and 3.0, and compare two of them.</Description>
+        <PackageTags>iiif;manifest;presentation-api;mcp;mcp-server;ai;validate;convert;compare</PackageTags>
+        <PackAsTool>true</PackAsTool>
+        <PackageType>McpServer</PackageType>
+        <ToolCommandName>iiif-manifest-mcp</ToolCommandName>
+        <!-- A tool is packed from its publish output, which doesn't exist yet right after a build. -->
+        <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
+        <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+        <ServerJson>$(MSBuildThisFileDirectory)$(BaseIntermediateOutputPath)server.json</ServerJson>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="ModelContextProtocol.Core"/>
+        <PackageReference Include="Newtonsoft.Json"/>
+        <ProjectReference Include="..\..\src\IIIF.Manifest.Serializer.Net\IIIF.Manifest.Serializer.Net.csproj"/>
+        <InternalsVisibleTo Include="IIIF.Manifest.Serializer.Net.Tests"/>
+        <None Include="$(ServerJson)" Pack="true" PackagePath="/.mcp/server.json" Visible="false"/>
+    </ItemGroup>
+    <!-- The release workflow raises the version in Directory.Build.props, and nothing else should have to follow it. -->
+    <Target Name="WriteServerJson" BeforeTargets="BeforeBuild;GenerateNuspec">
+        <WriteLinesToFile File="$(ServerJson)" Overwrite="true" WriteOnlyWhenDifferent="true"
+                          Lines="$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory).mcp/server.json').Replace('{version}', '$(Version)'))"/>
+    </Target>
+</Project>

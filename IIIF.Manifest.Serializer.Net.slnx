@@ -19,6 +19,9 @@
         <Project Path="extensions/IIIF.Manifest.Serializer.Net.ContentState.Viewer/IIIF.Manifest.Serializer.Net.ContentState.Viewer.csproj" />
         <Project Path="extensions/IIIF.Manifest.Serializer.Net.TextGranularity/IIIF.Manifest.Serializer.Net.TextGranularity.csproj" />
     </Folder>
+    <Folder Name="/mcp/">
+        <Project Path="mcp/IIIF.Manifest.Serializer.Net.Mcp/IIIF.Manifest.Serializer.Net.Mcp.csproj" />
+    </Folder>
     <Folder Name="/Solution Items/">
         <File Path="Directory.Build.props" />
     </Folder>

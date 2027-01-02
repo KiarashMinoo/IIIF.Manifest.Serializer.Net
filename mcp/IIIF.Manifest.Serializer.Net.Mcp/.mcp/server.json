@@ -1,0 +1,21 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
+  "name": "io.github.KiarashMinoo/iiif-manifest-mcp",
+  "description": "Validate IIIF manifests, convert them between Presentation API 2.x and 3.0, and compare two.",
+  "version": "{version}",
+  "packages": [
+    {
+      "registryType": "nuget",
+      "registryBaseUrl": "https://api.nuget.org",
+      "identifier": "IIIF.Manifest.Serializer.Net.Mcp",
+      "version": "{version}",
+      "transport": { "type": "stdio" },
+      "packageArguments": [],
+      "environmentVariables": []
+    }
+  ],
+  "repository": {
+    "url": "https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net",
+    "source": "github"
+  }
+}

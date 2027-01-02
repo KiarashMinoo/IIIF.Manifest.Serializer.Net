@@ -91,6 +91,8 @@ was to reshape it into a **version-aware** SDK:
 - `editor/IIIF.Manifest.Serializer.Net.Editor.Wpf` - the WPF editor controls on top of Viewer.Wpf and Editor.Core. Its tests
   only run on Windows; don't run them together with those of Viewer.Wpf, since both need the focus. `editor/Shared` holds files that
   both editors compile. See [`docs/Editor/Wpf/README.md`](docs/Editor/Wpf/README.md).
+- `mcp/IIIF.Manifest.Serializer.Net.Mcp` - an MCP server for AI assistants: validate, convert, and compare. A .NET tool that nothing references. What it
+  may load is limited on purpose. See [`docs/Mcp/README.md`](docs/Mcp/README.md).
 - `IIIF.Manifests.Serializer.Validation` - an opt-in, version-aware validation layer
   (`IiifValidator.ValidateManifest`/`ValidateCollection`/`ValidateJson`) separate from parsing,
   which stays tolerant by design. See [`docs/README.md`](docs/README.md#validation).
