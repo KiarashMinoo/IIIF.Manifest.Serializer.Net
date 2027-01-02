@@ -85,7 +85,7 @@ public sealed class AnnotationOverlay : IViewerOverlay
     public IReadOnlyList<Annotation> HitTest(CanvasView view, ContentPoint point, double tolerance = 0)
     {
         if (view is null) throw new ArgumentNullException(nameof(view));
-        if (!(tolerance >= 0)) throw new ArgumentOutOfRangeException(nameof(tolerance));
+        if (double.IsNaN(tolerance) || tolerance < 0) throw new ArgumentOutOfRangeException(nameof(tolerance));
 
         var hits = new List<AnnotationShape>();
         var area = new ContentRegion(point.X - tolerance, point.Y - tolerance, 2 * tolerance, 2 * tolerance);

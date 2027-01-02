@@ -37,22 +37,25 @@ internal static class SvgShape
 
         if (root.DescendantsAndSelf().Any(x => x.Attribute("transform") is not null)) return null;
 
-        using var builder = new SKPathBuilder();
-        foreach (var element in root.DescendantsAndSelf())
-        {
-            using var shape = ReadShape(element);
-            if (shape is not null) builder.AddPath(shape);
-        }
-
-        var result = builder.Detach();
-
         // The viewBox stands for the whole canvas.
+        var toCanvas = SKMatrix.Identity;
         if (ReadNumbers((string?)root.Attribute("viewBox")) is [var left, var top, > 0 and var width, > 0 and var height])
         {
             var size = GetSize(canvas);
-            result.Transform(SKMatrix.CreateTranslation(-left, -top).PostConcat(SKMatrix.CreateScale(size.Width / width, size.Height / height)));
+            toCanvas = SKMatrix.CreateTranslation(-left, -top).PostConcat(SKMatrix.CreateScale(size.Width / width, size.Height / height));
         }
 
+        using var builder = new SKPathBuilder();
+        foreach (var shape in root.DescendantsAndSelf().Select(ReadShape).OfType<SKPath>())
+        {
+            using (shape)
+            {
+                shape.Transform(toCanvas);
+                builder.AddPath(shape);
+            }
+        }
+
+        var result = builder.Detach();
         if (!result.IsEmpty) return result;
 
         result.Dispose();

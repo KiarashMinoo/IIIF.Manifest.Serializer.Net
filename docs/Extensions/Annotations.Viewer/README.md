@@ -27,11 +27,17 @@ To show what an annotation says when it is clicked, in WPF with a `TextBlock` ca
 ```csharp
 viewer.ContentClicked += (_, e) =>
 {
+    var index = viewer.Overlays.IndexOf(overlay);
+    if (index < 0) return; // the marks are hidden
+
     overlay.Selected = overlay.HitTest(e.View, e.Point, 8 / e.Scale).FirstOrDefault();
     Comment.Text = overlay.Selected?.GetText();
-    viewer.Overlays[viewer.Overlays.IndexOf(overlay)] = overlay; // draws it again
+    viewer.Overlays[index] = overlay; // draws it again
 };
 ```
+
+A `TextBlock` is left-to-right by default, which puts mixed text such as «کشتی (boat)» in the wrong order. Set its `FlowDirection` to
+`RightToLeft` for Persian or Arabic.
 
 In MAUI the event is `ContentTapped`. Set `e.Handled = true` if something was hit, so that the tap doesn't turn the page.
 
