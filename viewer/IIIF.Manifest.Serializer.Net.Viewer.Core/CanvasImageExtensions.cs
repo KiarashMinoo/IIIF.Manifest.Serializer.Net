@@ -22,7 +22,7 @@ public static class CanvasImageExtensions
 
         return (from page in canvas.Items.OfType<AnnotationPage>()
             from annotation in page.Items.OfType<Annotation>()
-            where annotation.Motivation is "painting" or "sc:painting"
+            where annotation.Motivations.Any(motivation => motivation is "painting" or "sc:painting")
             from body in annotation.Bodies
             let image = FindImage(body)
             where image is not null

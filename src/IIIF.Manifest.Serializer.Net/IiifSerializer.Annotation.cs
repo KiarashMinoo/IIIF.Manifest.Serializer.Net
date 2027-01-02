@@ -24,6 +24,11 @@ namespace IIIF.Manifests.Serializer;
 /// </summary>
 public static partial class IiifSerializer
 {
+    // Who or what made an annotation or its body, when, and under which terms (W3C Web Annotation Data Model).
+    // Kept as raw additional properties, because creator and generator can be a URI, an object, or an array.
+    private static readonly string[] ProvenanceProperties =
+        ["creator", "created", "generator", "generated", "modified", "audience", "rights", "canonical", "via"];
+
     private static JObject WriteV3AnnotationPageReference(AnnotationPage page)
     {
         // Per spec, a Canvas's "annotations" entries may be either a bare {id,type} external
@@ -60,7 +65,9 @@ public static partial class IiifSerializer
         {
             ["id"] = annotation.Id,
             ["type"] = "Annotation",
-            ["motivation"] = NormalizeMotivation(annotation.Motivation),
+            ["motivation"] = annotation.Motivations.Count == 1
+                ? NormalizeMotivation(annotation.Motivation)
+                : new JArray(annotation.Motivations.Select(NormalizeMotivation)),
             ["body"] = annotation.Bodies.Count == 1
                 ? WriteV3Resource(annotation.Body)
                 : new JArray(annotation.Bodies.Select(WriteV3Resource)),
@@ -91,17 +98,25 @@ public static partial class IiifSerializer
 
             if (specificResource.Selector is not null) specificObj["selector"] = JToken.FromObject(specificResource.Selector, JsonSerializer.Create(TrackableObject.JsonSerializerSettings));
 
+            WriteV3AdditionalProperties(specificResource, specificObj);
+
             return specificObj;
         }
 
         if (resource is Choice choice)
+        {
             // Same reasoning as SpecificResource above: recurse per item so a BaseItem-shaped
             // alternative (e.g. an embedded ImageResource) gets its @id/@type stripped too.
-            return new JObject
+            var choiceObj = new JObject
             {
                 ["type"] = "Choice",
                 ["items"] = new JArray(choice.Items.Select(WriteV3Resource))
             };
+
+            WriteV3AdditionalProperties(choice, choiceObj);
+
+            return choiceObj;
+        }
 
         var token = JObject.FromObject(resource, JsonSerializer.Create(TrackableObject.JsonSerializerSettings));
         Rename(token, "@id", "id");
@@ -163,7 +178,7 @@ public static partial class IiifSerializer
         if (bodyObjects.Count == 0) return null;
 
         var annotationId = ReadRequiredString(obj, "id");
-        var motivation = (string?)obj["motivation"] ?? "painting";
+        var motivations = ReadStringArray(obj["motivation"]).DefaultIfEmpty("painting").ToList();
 
         var resources = bodyObjects.Select(b => ReadV3AnnotationResource(b, canvas)).Where(r => r is not null).Select(r => r!).ToList();
         if (resources.Count == 0) return null;
@@ -173,7 +188,9 @@ public static partial class IiifSerializer
             ? targetArray.Select(t => t.ToObject<AnnotationTarget>()!).ToList()
             : [targetToken?.ToObject<AnnotationTarget>() ?? new AnnotationTarget(canvas.Id)];
 
-        var annotation = new AnnotationNode(annotationId, resources[0], targets[0]).SetMotivation(motivation);
+        var annotation = new AnnotationNode(annotationId, resources[0], targets[0]).SetMotivation(motivations[0]);
+        foreach (var extraMotivation in motivations.Skip(1)) annotation.AddMotivation(extraMotivation);
+
         foreach (var extraBody in resources.Skip(1)) annotation.AddBody(extraBody);
 
         foreach (var extraTarget in targets.Skip(1)) annotation.AddTarget(extraTarget);
@@ -187,11 +204,23 @@ public static partial class IiifSerializer
         // IiifSerializer.Helpers.cs for why the key is hardcoded here rather than referenced from
         // the extension assembly.
         ReadV3AdditionalProperty(obj, annotation, "textGranularity");
+        foreach (var key in ProvenanceProperties) ReadV3AdditionalProperty(obj, annotation, key);
 
         return annotation;
     }
 
     private static IBaseResource? ReadV3AnnotationResource(JObject body, Canvas canvas)
+    {
+        var resource = BuildV3AnnotationResource(body, canvas);
+        if (resource is TrackableObject node)
+            foreach (var key in ProvenanceProperties.Append("purpose"))
+                // A type from the registry may have read the property itself.
+                if (!node.ElementDescriptors.ContainsKey(key)) ReadV3AdditionalProperty(body, node, key);
+
+        return resource;
+    }
+
+    private static IBaseResource? BuildV3AnnotationResource(JObject body, Canvas canvas)
     {
         if ((string?)body["type"] == "SpecificResource")
         {

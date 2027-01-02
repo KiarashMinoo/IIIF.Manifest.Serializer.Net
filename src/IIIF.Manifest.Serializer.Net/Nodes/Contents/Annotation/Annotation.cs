@@ -48,11 +48,38 @@ public sealed class Annotation : BaseItem<Annotation>
     {
     }
 
-    [JsonProperty(MotivationJName)]
+    /// <summary>
+    ///     The first (and typically only) motivation; "painting" if there is none. <see cref="Motivations" /> has all of them.
+    /// </summary>
+    [JsonIgnore]
     public string Motivation
     {
         get => GetElementValue(x => x.Motivation) ?? "painting";
         private set => SetElementValue(value);
+    }
+
+    /// <summary>
+    ///     All motivations. The W3C Annotation Model allows <c>motivation</c> to be a single value or an array, such as
+    ///     <c>["commenting", "tagging"]</c>. The first one is stored in <see cref="Motivation" />, so that change tracking
+    ///     keeps reporting it under that name.
+    /// </summary>
+    [JsonProperty(MotivationJName)]
+    [JsonConverter(typeof(ObjectArrayJsonConverter))]
+    public IReadOnlyCollection<string> Motivations
+    {
+        get => [Motivation, .. FurtherMotivations];
+        private set
+        {
+            Motivation = value.FirstOrDefault() ?? "painting";
+            if (value.Count > 1 || FurtherMotivations.Count > 0) FurtherMotivations = [.. value.Skip(1)];
+        }
+    }
+
+    [JsonIgnore]
+    private IReadOnlyCollection<string> FurtherMotivations
+    {
+        get => GetElementValue(x => x.FurtherMotivations) ?? [];
+        set => SetElementValue(value);
     }
 
     /// <summary>
@@ -132,9 +159,17 @@ public sealed class Annotation : BaseItem<Annotation>
         private set => SetElementValue(value);
     }
 
+    /// <summary>Replaces all motivations with this one. Use <see cref="AddMotivation" /> for a second one.</summary>
     public Annotation SetMotivation(string motivation)
     {
-        Motivation = motivation;
+        Motivations = [motivation];
+        return this;
+    }
+
+    /// <summary>Adds a motivation after the existing ones, which include the default "painting" if none was set.</summary>
+    public Annotation AddMotivation(string motivation)
+    {
+        Motivations = [.. Motivations, motivation];
         return this;
     }
 
