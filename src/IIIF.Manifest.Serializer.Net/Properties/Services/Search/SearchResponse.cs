@@ -64,8 +64,9 @@ public sealed class SearchResponse : TrackableObject<SearchResponse>
         private set => SetElementValue(value);
     }
 
-    [JsonProperty(ItemsJName)]
-    [JsonConverter(typeof(ObjectArrayJsonConverter))]
+    // Written as [] when nothing matches, because a client counts the matches by the length of items.
+    [JsonProperty(ItemsJName, DefaultValueHandling = DefaultValueHandling.Include)]
+    [JsonConverter(typeof(ObjectArrayJsonConverter), true)]
     public IReadOnlyCollection<AnnotationNode> Items
     {
         get => GetElementValue(x => x.Items);
@@ -73,6 +74,7 @@ public sealed class SearchResponse : TrackableObject<SearchResponse>
     }
 
     [JsonProperty(AnnotationsJName)]
+    [JsonConverter(typeof(SearchHitAnnotationPageJsonConverter))]
     public SearchHitAnnotationPage? Annotations
     {
         get => GetElementValue(x => x.Annotations);
@@ -108,7 +110,7 @@ public sealed class SearchResponse : TrackableObject<SearchResponse>
     }
 
     [JsonProperty(IgnoredJName)]
-    [JsonConverter(typeof(ObjectArrayJsonConverter))]
+    [JsonConverter(typeof(ObjectArrayJsonConverter), true)]
     public IReadOnlyCollection<string> Ignored
     {
         get => GetElementValue(x => x.Ignored);

@@ -39,7 +39,7 @@ public sealed class SearchHitAnnotationPage : TrackableObject<SearchHitAnnotatio
     }
 
     [JsonProperty(ItemsJName)]
-    [JsonConverter(typeof(ObjectArrayJsonConverter))]
+    [JsonConverter(typeof(ObjectArrayJsonConverter), true)]
     public IReadOnlyCollection<SearchHitAnnotation> Items
     {
         get => GetElementValue(x => x.Items);

@@ -19,7 +19,7 @@ public sealed class ObjectArrayJsonConverter : JsonConverter
     }
 
     /// <param name="alwaysArray">
-    ///     Write a one-element collection as an array instead of a bare value, for properties whose
+    ///     Write every collection as an array, also with one element or none, for properties whose
     ///     specification requires an array. Reading accepts both shapes either way.
     /// </param>
     public ObjectArrayJsonConverter(bool alwaysArray)
@@ -89,7 +89,7 @@ public sealed class ObjectArrayJsonConverter : JsonConverter
             using var _ = enumerator as IDisposable;
             while (enumerator.MoveNext()) arrayList.Add(enumerator.Current);
 
-            if (arrayList.Count == 0)
+            if (arrayList.Count == 0 && !_alwaysArray)
             {
                 writer.WriteNull();
                 return;

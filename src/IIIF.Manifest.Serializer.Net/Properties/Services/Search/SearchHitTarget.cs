@@ -48,7 +48,7 @@ public sealed class SearchHitTarget : TrackableObject<SearchHitTarget>
     }
 
     [JsonProperty(SelectorJName)]
-    [JsonConverter(typeof(ObjectArrayJsonConverter))]
+    [JsonConverter(typeof(ObjectArrayJsonConverter), true)]
     public IReadOnlyCollection<SearchTextQuoteSelector> Selector
     {
         get => GetElementValue(x => x.Selector);

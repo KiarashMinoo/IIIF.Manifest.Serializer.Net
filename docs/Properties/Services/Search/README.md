@@ -28,6 +28,7 @@ shapes' paging fields use.
 | `SearchAnnotationCollectionRef.cs` | `SearchAnnotationCollectionRef` | 79 | Embedded "AnnotationCollection" pointer (`partOf`) - first/last page + total count. |
 | `SearchHitAnnotation.cs` | `SearchHitAnnotation` | 60 | One "contextualizing" match-context entry pointing at a search-result Annotation. |
 | `SearchHitAnnotationPage.cs` | `SearchHitAnnotationPage` | 47 | The nested "AnnotationPage" of `SearchHitAnnotation` match-context entries. |
+| `SearchHitAnnotationPageJsonConverter.cs` | `SearchHitAnnotationPageJsonConverter` | 51 | Writes `annotations` as an array with one page; reads an array or a bare page. |
 | `SearchHitTarget.cs` | `SearchHitTarget` | 50 | "SpecificResource" target of a `SearchHitAnnotation`, with one or more text selectors. |
 | `SearchResourceReference.cs` | `SearchResourceReference` | 38 | Plain `{id,type}` pointer used by `next`/`prev`/`first`/`last`. |
 | `SearchResponse.cs` | `SearchResponse` | 153 | The search-request response body - an "AnnotationPage" of matching Annotations. |
@@ -133,6 +134,8 @@ shapes' paging fields use.
 - **Constructors**: `SearchResponse(string id)`.
 - **Key methods**: `AddItem(Annotation)`, `SetAnnotations`, `SetPartOf`, `SetNext`, `SetPrev`,
   `SetStartIndex`, `AddIgnored(string)` - all fluent.
+- **JSON shape**: `items`, `ignored`, and `annotations` are always arrays. `items` is `[]` when nothing matches,
+  and `annotations` holds the one page that `Annotations` exposes.
 - **Known limitation**: `Annotation.Body` (`IBaseResource`) has no polymorphic-dispatch `JsonConverter`
   for plain `JsonConvert`/`TrackableObject.Parse` round trips - it only resolves correctly through
   `IiifSerializer`'s hand-built V3 Canvas reader. Because `SearchResponse` has no `IiifSerializer`

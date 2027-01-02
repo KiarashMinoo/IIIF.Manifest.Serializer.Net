@@ -1,6 +1,7 @@
 using System.Linq;
 using IIIF.Manifests.Serializer.Nodes.Contents.Annotation;
 using IIIF.Manifests.Serializer.Nodes.Contents.Embedded.Resource;
+using IIIF.Manifests.Serializer.Properties.Services;
 using IIIF.Manifests.Serializer.Properties.Services.Search;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -28,7 +29,7 @@ public class SearchResponseTests
 
         obj["@context"]!.ToString().Should().Be("http://iiif.io/api/search/2/context.json");
         obj["type"]!.ToString().Should().Be("AnnotationPage");
-        obj["items"]!["target"]!.ToString().Should().Be("https://example.org/canvas1#xywh=100,100,250,20");
+        obj["items"]![0]!["target"]!.ToString().Should().Be("https://example.org/canvas1#xywh=100,100,250,20");
     }
 
     [Fact]
@@ -88,6 +89,80 @@ public class SearchResponseTests
         extended.Total.Should().Be(3);
         extended.Label.Single().Value.Should().Be("biro");
         deserialized.Ignored.Should().ContainSingle("user");
+    }
+
+    [Fact]
+    public void SearchModels_SerializeOneElementCollections_WriteArrays()
+    {
+        var hit = new SearchHitAnnotation(
+            new SearchHitTarget("https://example.org/annotation/anno-bird", [new SearchTextQuoteSelector("birds")]));
+        var response = new SearchResponse("https://example.org/service/manifest/search?q=bird")
+            .AddItem(new Annotation("https://example.org/annotation/anno-bird",
+                new EmbeddedContentResource("A bird in the hand", "en"), "https://example.org/canvas1"))
+            .SetAnnotations(new SearchHitAnnotationPage([hit]))
+            .AddIgnored("user");
+        var terms = new TermPageResponse("https://example.org/service/identifier/autocomplete?q=bir")
+            .AddItem(new SearchTerm("bird")
+                .AddService(new SearchService("http://iiif.io/api/search/2/context.json",
+                    "https://example.org/service/identifier/search?q=bird", "http://iiif.io/api/search/2/search")))
+            .AddIgnored("user");
+
+        var responseJson = JObject.Parse(response.Serialize());
+        var termsJson = JObject.Parse(terms.Serialize());
+
+        responseJson["items"]!.Type.Should().Be(JTokenType.Array);
+        responseJson["ignored"]!.Type.Should().Be(JTokenType.Array);
+        responseJson["annotations"]!.Type.Should().Be(JTokenType.Array);
+        responseJson.SelectToken("annotations[0].items")!.Type.Should().Be(JTokenType.Array);
+        responseJson.SelectToken("annotations[0].items[0].target.selector")!.Type.Should().Be(JTokenType.Array);
+        termsJson["items"]!.Type.Should().Be(JTokenType.Array);
+        termsJson["ignored"]!.Type.Should().Be(JTokenType.Array);
+        termsJson.SelectToken("items[0].service")!.Type.Should().Be(JTokenType.Array);
+    }
+
+    [Fact]
+    public void SearchResponse_SerializeWithoutMatches_WritesEmptyItems()
+    {
+        var json = JObject.Parse(new SearchResponse("https://example.org/service/manifest/search?q=zzz").Serialize());
+
+        json["items"].Should().BeOfType<JArray>().Which.Should().BeEmpty();
+        json.ContainsKey("annotations").Should().BeFalse();
+        json.ContainsKey("ignored").Should().BeFalse();
+    }
+
+    [Fact]
+    public void TermPageResponse_SerializeWithoutTerms_WritesEmptyItems()
+    {
+        var json = JObject.Parse(
+            new TermPageResponse("https://example.org/service/identifier/autocomplete?q=zzz").Serialize());
+
+        json["items"].Should().BeOfType<JArray>().Which.Should().BeEmpty();
+        json.ContainsKey("ignored").Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("""[{ "type": "AnnotationPage", "items": [HIT] }]""")]
+    [InlineData("""{ "type": "AnnotationPage", "items": HIT }""")]
+    public void SearchResponse_ParseAnnotations_AcceptsSpecAndBareShapes(string annotations)
+    {
+        const string hit = """
+            {
+              "type": "Annotation",
+              "motivation": "contextualizing",
+              "target": {
+                "type": "SpecificResource",
+                "source": "https://example.org/annotation/anno-bird",
+                "selector": [{ "type": "TextQuoteSelector", "exact": "birds" }]
+              }
+            }
+            """;
+        var json = $$"""
+            { "id": "https://example.org/search?q=bird", "annotations": {{annotations.Replace("HIT", hit)}} }
+            """;
+
+        var response = TrackableObject.Parse<SearchResponse>(json);
+
+        response.Annotations!.Items.Single().Target.Selector.Single().Exact.Should().Be("birds");
     }
 
     [Fact]
