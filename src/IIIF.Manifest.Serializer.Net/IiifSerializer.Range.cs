@@ -16,7 +16,7 @@ public static partial class IiifSerializer
         };
 
         // Unlike on a Manifest, the label is optional, and clients leave unlabeled Ranges out of the navigation.
-        if (structure.Label.Count > 0) obj["label"] = BuildLabelLanguageMapToken(structure.Label);
+        WriteV3Label(obj, structure.Label);
 
         WriteV3Behavior(structure, obj);
 

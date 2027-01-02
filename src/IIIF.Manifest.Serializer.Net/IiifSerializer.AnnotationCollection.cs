@@ -15,7 +15,7 @@ public static partial class IiifSerializer
             ["type"] = "AnnotationCollection"
         };
 
-        obj["label"] = BuildLabelLanguageMapToken(annotationCollection.Label);
+        WriteV3Label(obj, annotationCollection.Label);
 
         if (annotationCollection.Total is not null) obj["total"] = annotationCollection.Total.Value;
 
@@ -28,7 +28,7 @@ public static partial class IiifSerializer
 
     private static AnnotationCollection ReadV3AnnotationCollection(JObject obj)
     {
-        var annotationCollection = new AnnotationCollection(ReadRequiredString(obj, "id"), ReadLabels(obj["label"]).FirstOrDefault() ?? new Label("Untitled"));
+        var annotationCollection = new AnnotationCollection(ReadRequiredString(obj, "id")).SetLabel(ReadLabels(obj["label"]));
 
         if ((int?)obj["total"] is { } total) annotationCollection.SetTotal(total);
 

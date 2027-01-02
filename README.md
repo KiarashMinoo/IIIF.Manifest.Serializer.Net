@@ -18,7 +18,7 @@ resources, image services, and related IIIF service payloads.
 
 ## Status
 
-- Package version: `3.0.13` from `Directory.Build.props` (core and extension packages).
+- Package version: `Directory.Build.props` (all packages share it).
 - Core target framework: `netstandard2.1`.
 - Extension target framework: `netstandard2.1`.
 - Test and example project target framework: `net10.0`.
@@ -239,7 +239,7 @@ example:
 - `Canvas.Items` holds `AnnotationPage`/`Annotation`; `Canvas.Images`, `Audios`, and `Videos` are computed legacy views.
 - `Rights`, `RequiredStatement`, `PartOf`, and `Summary` are preferred; `License`, `Attribution`, `Within`, and
   `Description` remain readable legacy views.
-- Legacy mutation APIs are marked obsolete with compile-time errors where there is a 3.0 replacement.
+- Legacy mutation APIs still work. They cause a compiler warning that names the 3.0 replacement.
 
 This lets callers read old manifests, work with the current model, and write either 2.x or 3.0 JSON.
 
@@ -359,7 +359,7 @@ packages only - demo/test harness assemblies are excluded, see
 
 ## Packaging
 
-The package version is defined in `Directory.Build.props` and is currently `3.0.13`. The core package metadata
+The package version is defined in `Directory.Build.props`. The core package metadata
 describes the package as:
 
 > Version-aware IIIF Presentation API manifest serializer using Newtonsoft.Json.

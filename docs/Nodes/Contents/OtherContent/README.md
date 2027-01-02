@@ -43,7 +43,7 @@ presents this as a computed, read-only legacy view over the 3.0-native `Canvas.A
 - **Usage Recipe** (legacy-shim construction; for new 3.0-native code use `Canvas.AddAnnotationPageReference(AnnotationPage)` instead):
   ```csharp
   var otherContentRef = new OtherContent("https://example.org/list/1");
-  // canvas.AddOtherContent(otherContentRef) is [Obsolete(error: true)] for new code -
+  // canvas.AddOtherContent(otherContentRef) is [Obsolete] for new code -
   // prefer: canvas.AddAnnotationPageReference(new AnnotationPage("https://example.org/list/1"));
   ```
 

@@ -38,10 +38,9 @@ legacy 2.x-only concept (`Sequences`, `Canvas.Images`, `ViewingHint`, `License`,
   manual mapping code required.
 - Reading old-shaped data never breaks: legacy getters (`manifest.Sequences`, `canvas.Images`, ...)
   keep working after parsing any version.
-- Writing new documents against the legacy shape is intentionally a compile error: legacy
-  mutators (`AddSequence`, `AddImage`, `SetLicense`, ...) are `[Obsolete(error: true)]`, steering
-  new code onto the 3.0-native API (`AddItem`, `AddAnnotation`, `SetRights`, ...) without deleting
-  the types existing consumers may still reference by name.
+- Writing new documents against the legacy shape still works, but causes a compiler warning: legacy
+  mutators (`AddSequence`, `AddImage`, `SetLicense`, ...) are `[Obsolete]`, and the warning names the
+  3.0-native API to use instead (`AddItem`, `AddAnnotation`, `SetRights`, ...).
 
 See [`SDK_VERSIONING_GUIDE.md`](SDK_VERSIONING_GUIDE.md) for the full architecture rationale, the
 confirmed 2.x↔3.0 property mapping table, and the session-by-session history of how the reshape was
@@ -152,7 +151,8 @@ output rather than guessing or throwing.
 
 | 3.0-native property | 2.x write behavior |
 | --- | --- |
-| `summary`, `requiredStatement`, `rights`, `partOf`, `homepage` | Always converted to `description`/`attribution`/`license`/`within`/`related` - these are computed legacy views over the same storage, so nothing is lost. |
+| `summary`, `requiredStatement`, `rights`, `partOf`, `homepage` | Always converted to `description`/`attribution`/`license`/`within`/`related` - these are computed legacy views over the same storage. Texts keep their languages (`@value` and `@language`). `attribution` has no label, so that of `requiredStatement` is omitted. |
+| Several annotation pages in the `items` of a canvas | 2.x has no pages there. The images of all of them are written to `images`. |
 | `behavior` | Converted to `viewingHint` only for the values valid in both (`paged`, `continuous`, `individuals`, `facing-pages`, `non-paged`, `multi-part`). Behavior-only values (`unordered`, `sequence`, `thumbnail-nav`, `no-nav`, `auto-advance`, `no-auto-advance`, `repeat`, `no-repeat`, `together`, `hidden`) are omitted - `viewingHint` is left unset rather than picking an arbitrary/incorrect value. |
 | `items` beyond the first `Manifest` sequence | A `Manifest` with more than one legacy `sequence` on read keeps the extra sequences on `AdditionalSequences` precisely so they round-trip back out on 2.x write - see [Round 7](SDK_VERSIONING_GUIDE.md#round-7-audit-legacy-import-normalization-sdk-phase-2). A **3.0-constructed** `Manifest` only ever has one canvas ordering (`Items`), so it always writes as a single `sequence`. |
 | `placeholderCanvas`, `accompanyingCanvas`, `start`, top-level `services` | 3.0-only, no 2.x equivalent shape at all - omitted entirely from `V2_0`/`V2_1` output. |
@@ -303,7 +303,7 @@ if (!result.IsValid)
 - **`IiifValidationResult.IsValid`** is `true` whenever no `Error`-severity finding exists -
   `Warning`/`Info` findings never make a document "invalid" on their own.
 - **Version-aware**: `IiifValidationOptions.Version` makes some rules target-version-specific - e.g.
-  flagging 3.0-only properties (`placeholderCanvas`, `accompanyingCanvas`, `start`, top-level `services`) that would be
+  flagging 3.0-only properties (`placeholderCanvas`, `accompanyingCanvas`, `start`, top-level `services`, the label of `requiredStatement`) that would be
   silently omitted if the same manifest were written as `V2_0`/`V2_1` (the same set documented in
   this README's "Downgrade limitations" table above).
 - **`Strict`**: enables additional pedantic checks (e.g. a well-formed-URI check on `rights`) that

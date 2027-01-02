@@ -16,7 +16,7 @@ public static partial class IiifSerializer
             ["type"] = "Collection"
         };
 
-        obj["label"] = BuildLabelLanguageMapToken(collection.Label);
+        WriteV3Label(obj, collection.Label);
 
         WriteV3Behavior(collection, obj);
 
@@ -64,7 +64,7 @@ public static partial class IiifSerializer
 
     private static Collection ReadV3Collection(JObject obj)
     {
-        var collection = new Collection(ReadRequiredString(obj, "id"), ReadLabelsOrUntitled(obj["label"]));
+        var collection = new Collection(ReadRequiredString(obj, "id"), ReadLabels(obj["label"]));
 
         ReadV3Behavior(obj, collection);
 
@@ -76,7 +76,7 @@ public static partial class IiifSerializer
             switch ((string?)itemObj["type"])
             {
                 case "Collection":
-                    var collectionStub = new Collection(ReadRequiredString(itemObj, "id"), ReadLabelsOrUntitled(itemObj["label"]));
+                    var collectionStub = new Collection(ReadRequiredString(itemObj, "id"), ReadLabels(itemObj["label"]));
                     ReadV3NavDate(itemObj, collectionStub);
                     collection.AddItem(collectionStub);
                     break;

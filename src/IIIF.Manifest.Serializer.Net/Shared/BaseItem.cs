@@ -85,6 +85,12 @@ public class BaseItem<TBaseItem> : TrackableObject<TBaseItem>, IBaseItem, IConte
         return (TBaseItem)this;
     }
 
+    // IDimensionSupport has no setters, and the setters of the types that implement it have no interface in common.
+    internal TBaseItem SetDimension(string name, int value)
+    {
+        return SetElementValue<int?>(value, memberName: name);
+    }
+
     //Context
 
     public TBaseItem SetContext(IReadOnlyCollection<string> context)

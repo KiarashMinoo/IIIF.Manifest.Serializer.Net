@@ -261,12 +261,8 @@ public class ServiceRoundTripTests
     }
 
     [Fact]
-    public void UnrecognizedServiceType_Should_BeSilentlyDropped_NotThrow()
+    public void UnrecognizedServiceType_Should_NotThrow()
     {
-        // ServiceJsonConverter.DetectAndDeserializeService's final fallback catches JsonException
-        // and returns null for a genuinely unrecognized service shape (no matching @type/type, no
-        // matching profile keyword, and not even parseable as the generic Image service) - a
-        // malformed/unknown embedded service must never fault the whole document's deserialization.
         const string json = """
                             {
                               "@id": "https://example.org/manifest",

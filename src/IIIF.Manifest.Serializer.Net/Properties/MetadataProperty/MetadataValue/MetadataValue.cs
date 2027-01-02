@@ -4,7 +4,7 @@ using Newtonsoft.Json;
 namespace IIIF.Manifests.Serializer.Properties.MetadataProperty.MetadataValue;
 
 [JsonConverter(typeof(ValuableItemJsonConverter<MetadataValue>))]
-public sealed class MetadataValue(string value) : ValuableItem<MetadataValue>(value)
+public sealed class MetadataValue(string value) : ValuableItem<MetadataValue>(value), ILanguageTagged
 {
     /// <summary>
     ///     Parameterless constructor for materialization by EF Core (or other reflection-based ORMs) - not for
@@ -34,5 +34,10 @@ public sealed class MetadataValue(string value) : ValuableItem<MetadataValue>(va
     public MetadataValue SetValue(string value)
     {
         return SetElementValue(a => a.Value, value);
+    }
+
+    void ILanguageTagged.ApplyLanguage(string language)
+    {
+        Language = language;
     }
 }

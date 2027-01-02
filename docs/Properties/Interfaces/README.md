@@ -27,7 +27,7 @@ shape across implementers.
 | File | Primary type(s) | LOC (approx) | Responsibility |
 | --- | --- | --- | --- |
 | `IDimensionSupport.cs` | `IDimensionSupport<TItem>` | 12 | Contract for a `BaseItem<T>` that exposes `Height`/`Width` (e.g. thumbnails, logos, image services). |
-| `IDimenssionSupportHelper.cs` | `IDimenssionSupportHelper` | 25 | Extension methods that read `height`/`width` out of a raw `JToken` and apply them via the interface's setters. |
+| `IDimenssionSupportHelper.cs` | `IDimenssionSupportHelper` | 25 | Extension methods that read `height`/`width` out of a raw `JToken` and store them in the item. |
 | `IViewingDirectionSupport.cs` | `IViewingDirectionSupport<TNode>` | 13 | Contract for a `BaseNode<T>` that exposes a fluent `ViewingDirection` getter/setter. |
 | `IViewingDirectionSupportHelper.cs` | `IViewingDirectionSupportHelper` | 19 | Extension method that reads `viewingDirection` out of a raw `JToken` and applies it via the interface's setter. |
 
@@ -57,7 +57,7 @@ shape across implementers.
 
 - **Kind / Namespace**: static class, `Properties.Interfaces`. (Note the source spelling "Dimenssion" - a pre-existing typo in the file/class name, kept as-is since it's part of the public surface.)
 - **Key methods**:
-  - `SetHeight<T>(this T item, JToken element) : T where T : BaseItem<T>, IDimensionSupport<T>` - reads `Constants.HeightJName` off `element` and calls `item.SetHeight(...)` if present; no-op otherwise.
+  - `SetHeight<T>(this T item, JToken element) : T where T : BaseItem<T>, IDimensionSupport<T>` - reads `Constants.HeightJName` off `element` and sets `Height` if present; no-op otherwise.
   - `SetWidth<T>(this T item, JToken element) : T where T : BaseItem<T>, IDimensionSupport<T>` - same for width.
 - **Usage Recipe**:
   ```csharp

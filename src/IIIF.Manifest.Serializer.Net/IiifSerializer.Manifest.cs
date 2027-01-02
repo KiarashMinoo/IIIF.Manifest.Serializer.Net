@@ -18,7 +18,7 @@ public static partial class IiifSerializer
             ["type"] = "Manifest"
         };
 
-        obj["label"] = BuildLabelLanguageMapToken(manifest.Label);
+        WriteV3Label(obj, manifest.Label);
 
         WriteV3Behavior(manifest, obj);
 
@@ -47,7 +47,7 @@ public static partial class IiifSerializer
 
     private static Manifest ReadV3Manifest(JObject obj)
     {
-        var manifest = new Manifest(ReadRequiredString(obj, "id"), ReadLabelsOrUntitled(obj["label"]));
+        var manifest = new Manifest(ReadRequiredString(obj, "id"), ReadLabels(obj["label"]));
 
         ReadV3Behavior(obj, manifest);
 

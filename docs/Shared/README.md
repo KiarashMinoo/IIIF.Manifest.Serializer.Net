@@ -130,7 +130,7 @@ Console.WriteLine(resource.Type); // Resource
 
 - **Kind / Namespace**: public class, generic (CRTP); `IIIF.Manifests.Serializer.Shared`.
 - **Inherits/Implements**: `BaseItem<TBaseNode>`.
-- **Notable attributes**: most properties carry `[PresentationAPI("2.0"/"3.0", ...)]` (from `IIIF.Manifests.Serializer.Attributes`) documenting version applicability, and `IsDeprecated`/`ReplacedBy` metadata for the 2.x→3.0 migration; several legacy setters/methods carry `[Obsolete(..., error: true)]` to hard-block callers from using a removed 2.x shape (e.g. `AddAttribution`, `AddWithin`, `SetRelated`, `SetLicense`).
+- **Notable attributes**: most properties carry `[PresentationAPI("2.0"/"3.0", ...)]` (from `IIIF.Manifests.Serializer.Attributes`) documenting version applicability, and `IsDeprecated`/`ReplacedBy` metadata for the 2.x→3.0 migration; several legacy setters/methods carry `[Obsolete(...)]` to warn callers who use a removed 2.x shape (e.g. `AddAttribution`, `AddWithin`, `SetRelated`, `SetLicense`).
 - **Key properties** (2.x-legacy view / 3.0-native pairs are related by computed get/set, not two independent stores):
   - `Label : IReadOnlyCollection<Label>` — display label; `ObjectArrayJsonConverter`.
   - `Description : IReadOnlyCollection<Description>` *(2.0, deprecated → `summary`)* — pure alias of `Summary` (rename only).
@@ -267,7 +267,7 @@ public class AuthUiText
 - **Purpose**: implements IIIF's pervasive "single value or array of values" JSON idiom generically for any `IEnumerable`-typed property (used on `Context`, `Service`, `Label`, `Description`, `Metadata`, `Attribution`, `Rendering`, `Within`, `SeeAlso`, `Homepage`, `Provider`, and more across `BaseItem<T>`/`BaseNode<T>`).
 - **Key methods**:
   - `CanConvert(Type)` — true for any `IEnumerable`-assignable type.
-  - `ReadJson(...)` — builds a `List<TElement>` (element type from the target's generic argument) via reflection; a JSON `null` yields an **empty** list (not a single null element, which would otherwise NRE downstream computed/legacy views); a JSON array reads element-by-element; a bare scalar/object reads as a single-element list.
+  - `ReadJson(...)` — builds a `List<TElement>` (element type from the target's generic argument) via reflection; a JSON `null` yields an **empty** list (not a single null element, which would otherwise NRE downstream computed/legacy views); a JSON array reads element-by-element; a bare scalar/object reads as a single-element list. Elements that read as `null`, such as an empty text, are left out.
   - `WriteJson(...)` — `null` → JSON `null`; empty collection → JSON `null`; exactly one element → serialize that element bare (no wrapping array); 2+ elements → a proper JSON array. Non-enumerable values pass straight through to the serializer.
 - **Always an array**: `[JsonConverter(typeof(ObjectArrayJsonConverter), true)]` writes an array for one element and for none, for properties whose specification requires an array. The Change Discovery and Content Search models use it.
 - **Thread-safety**: stateless; safe to reuse.
@@ -309,7 +309,7 @@ public class MyResource
     | `OrderedCollection` | `DiscoveryService` | unprefixed |
     | `ContentStateService` | `ContentStateService` | unprefixed |
 
-    If `@type`/`type` is missing or unrecognized (typical for Image/Auth 1.0 services, whose constructors never set an explicit `@type`), it falls back to substring-matching the `profile` field (case-insensitive) against `"auth"`, `"search"`, `"discovery"`, `"content-state"`, `"image"`; if that also fails, it makes a final attempt to deserialize as `Properties.Services.Service` and returns `null` on failure.
+    If `@type`/`type` is missing or unrecognized (typical for Image/Auth 1.0 services, whose constructors never set an explicit `@type`), it falls back to substring-matching the `profile` field (case-insensitive) against `"auth"`, `"search"`, `"discovery"`, `"content-state"`, `"image"`; if that also fails, it makes a final attempt to deserialize as `Properties.Services.Service`. A service that can't be read that way becomes an `UnknownService`, which keeps its JSON.
   - `private static JToken WithPrefixedIdType(JToken)` / `WithUnprefixedIdType(JToken)` — clone the `JObject` and rename `id`↔`@id` / `type`↔`@type` so `ToObject<TService>()` binds the leaf type's constructor parameters correctly, regardless of which shape the source JSON used (a V3 manifest's top-level `services` array always writes unprefixed `id`/`type`, even for leaf types that model `@id`/`@type` internally).
   - `WriteJson(...)` — delegates to `LeafSerializer.Serialize` (never the ambient `serializer`) to avoid re-entering this converter through the runtime type's own inherited `[JsonConverter]` attribute.
 - **Thread-safety**: `LeafSerializer` is a `static readonly` instance shared across all (de)serialization; `JsonSerializer` instances are safe for concurrent use once configured and not mutated afterward, which holds here.

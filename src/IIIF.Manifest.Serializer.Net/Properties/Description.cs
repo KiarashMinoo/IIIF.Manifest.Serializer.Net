@@ -4,7 +4,7 @@ using Newtonsoft.Json;
 namespace IIIF.Manifests.Serializer.Properties;
 
 [JsonConverter(typeof(ValuableItemJsonConverter<Description>))]
-public sealed class Description(string value) : ValuableItem<Description>(value)
+public sealed class Description(string value) : ValuableItem<Description>(value), ILanguageTagged
 {
     /// <summary>
     ///     Parameterless constructor for materialization by EF Core (or other reflection-based ORMs) - not for
@@ -30,5 +30,10 @@ public sealed class Description(string value) : ValuableItem<Description>(value)
     {
         Language = language;
         return this;
+    }
+
+    void ILanguageTagged.ApplyLanguage(string language)
+    {
+        Language = language;
     }
 }

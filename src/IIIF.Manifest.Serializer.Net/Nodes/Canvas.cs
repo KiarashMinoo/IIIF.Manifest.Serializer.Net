@@ -36,6 +36,15 @@ public sealed class Canvas : BaseNode<Canvas>, IDimensionSupport<Canvas>
     {
     }
 
+    // For reading JSON: the label can be several ones, or missing, which the public constructor has no way to express.
+    [JsonConstructor]
+    private Canvas(string id, IReadOnlyCollection<Label> label, int height, int width) : base(id, "sc:Canvas")
+    {
+        SetLabel(label ?? []);
+        Height = height;
+        Width = width;
+    }
+
     public Canvas(string id, Label label, int height, int width) : base(id, "sc:Canvas")
     {
         AddLabel(label);
@@ -148,8 +157,6 @@ public sealed class Canvas : BaseNode<Canvas>, IDimensionSupport<Canvas>
         private set => SetElementValue(value);
     }
 
-    private AnnotationPage? PrimaryAnnotationPage => Items.OfType<AnnotationPage>().FirstOrDefault();
-
     [PresentationAPI("2.0")]
     [JsonProperty(Constants.HeightJName)]
     public int? Height
@@ -236,8 +243,9 @@ public sealed class Canvas : BaseNode<Canvas>, IDimensionSupport<Canvas>
     }
 
     /// <summary>
-    ///     Adds a Web Annotation (e.g. painting an Image/Audio/Video resource) to this Canvas's primary
-    ///     AnnotationPage. This is the 3.0-preferred way to attach content to a Canvas.
+    ///     Adds a Web Annotation (e.g. painting an Image/Audio/Video resource) to this Canvas's first
+    ///     AnnotationPage, or puts it in place of the one with the same id, on whichever page that is.
+    ///     This is the 3.0-preferred way to attach content to a Canvas.
     /// </summary>
     public Canvas AddAnnotation(Annotation annotation)
     {
@@ -256,7 +264,7 @@ public sealed class Canvas : BaseNode<Canvas>, IDimensionSupport<Canvas>
 
     private IEnumerable<Annotation> GetPaintingAnnotations()
     {
-        return PrimaryAnnotationPage?.Items.OfType<Annotation>() ?? [];
+        return Items.OfType<AnnotationPage>().SelectMany(x => x.Items.OfType<Annotation>());
     }
 
     private void AddAnnotationCore(Annotation annotation)
@@ -266,7 +274,20 @@ public sealed class Canvas : BaseNode<Canvas>, IDimensionSupport<Canvas>
 
     private void ReplacePaintingAnnotations(Func<Annotation, bool> matches, IEnumerable<Annotation> replacements)
     {
-        var existingPage = PrimaryAnnotationPage;
+        var pages = Items.OfType<AnnotationPage>().ToList();
+        var matchingPages = pages.Where(x => x.Items.OfType<Annotation>().Any(matches)).ToList();
+
+        // The replacements all go to one page, as 2.x has no pages that could tell them apart.
+        foreach (var page in matchingPages.Skip(1))
+        {
+            var others = page.Items.OfType<Annotation>().Where(x => !matches(x)).ToList();
+            if (others.Count > 0)
+                page.SetItems(others);
+            else
+                RemoveItem(page);
+        }
+
+        var existingPage = matchingPages.FirstOrDefault() ?? pages.FirstOrDefault();
         var kept = existingPage?.Items.OfType<Annotation>().Where(x => !matches(x)) ?? [];
         var merged = kept.Concat(replacements).ToList();
 
@@ -277,10 +298,10 @@ public sealed class Canvas : BaseNode<Canvas>, IDimensionSupport<Canvas>
             return;
         }
 
-        var page = existingPage ?? new AnnotationPage($"{Id}/page");
-        page.SetItems(merged);
+        var target = existingPage ?? new AnnotationPage($"{Id}/page");
+        target.SetItems(merged);
 
-        if (existingPage is null) AddItem(page);
+        if (existingPage is null) AddItem(target);
     }
 
     private static Image ToImage(Annotation annotation)

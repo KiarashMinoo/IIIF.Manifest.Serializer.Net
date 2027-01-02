@@ -413,6 +413,20 @@ public class EditHistoryTests
     }
 
     [Fact]
+    public void AddAnnotation_Should_ReplaceAnAnnotationOnItsOwnPage()
+    {
+        var canvas = CreateCanvas("c")
+            .AddItem(new AnnotationPage("p1").AddItem(CreateImage("i1", "c")))
+            .AddItem(new AnnotationPage("p2").AddItem(CreateImage("i2", "c")));
+        var replacement = CreateImage("i2", "c");
+
+        new EditHistory().Execute(EditCommands.AddAnnotation(canvas, replacement));
+
+        canvas.Items.Cast<AnnotationPage>().Select(x => x.Items.Single().Id).Should().Equal("i1", "i2");
+        ((AnnotationPage)canvas.Items.Last()).Items.Single().Should().BeSameAs(replacement);
+    }
+
+    [Fact]
     public void Commands_Should_RejectWhatDoesNotFit()
     {
         var manifest = CreateBook();

@@ -117,9 +117,9 @@ public class BaseNode<TBaseNode> : BaseItem<TBaseNode> where TBaseNode : BaseNod
     [JsonConverter(typeof(ObjectArrayJsonConverter))]
     public IReadOnlyCollection<Attribution> Attribution
     {
-        get => (RequiredStatement?.Value ?? []).Select(x => new Attribution(x.Value)).ToList();
+        get => (RequiredStatement?.Value ?? []).Select(x => x.Language is null ? new Attribution(x.Value) : new Attribution(x.Value, x.Language)).ToList();
         private set => RequiredStatement = value is { Count: > 0 }
-            ? new RequiredStatement([new Label("Attribution")], value.Select(x => new Description(x.Value)).ToList())
+            ? new RequiredStatement([new Label("Attribution")], value.Select(x => x.Language is null ? new Description(x.Value) : new Description(x.Value).SetLanguage(x.Language)).ToList())
             : null;
     }
 

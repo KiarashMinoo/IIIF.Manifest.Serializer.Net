@@ -7,6 +7,7 @@ using IIIF.Manifests.Serializer.Nodes;
 using IIIF.Manifests.Serializer.Nodes.Contents.Annotation;
 using IIIF.Manifests.Serializer.Nodes.Contents.Image.Resource;
 using IIIF.Manifests.Serializer.Properties.MetadataProperty;
+using IIIF.Manifests.Serializer.Properties.MetadataProperty.MetadataValue;
 using IIIF.Manifests.Serializer.Shared;
 using IIIF.Manifests.Serializer.Validation;
 
@@ -100,6 +101,21 @@ public class PropertyInspectorTests
 
         document.Serialize().Should().Be(before);
         document.HasChanges.Should().BeFalse();
+    }
+
+    [Fact]
+    public void MetadataRow_Should_KeepTheLanguagesOfTheLabel()
+    {
+        var manifest = new Manifest("m", new Label("Book")).AddMetadata(new Metadata([new Label("Author", "en"), new Label("Autor", "de")], [new MetadataValue("A")]));
+        using var document = new EditorDocument(manifest);
+        using var inspector = Inspect(document);
+        var row = inspector.Metadata.Rows.Single();
+
+        row.Values.Rows[0].Text = "B";
+        row.Label = "Writer";
+
+        manifest.Metadata.Single().Labels.Select(x => (x.Value, x.Language)).Should().Equal(("Writer", "en"), ("Autor", "de"));
+        manifest.Metadata.Single().Value.Single().Value.Should().Be("B");
     }
 
     [Fact]

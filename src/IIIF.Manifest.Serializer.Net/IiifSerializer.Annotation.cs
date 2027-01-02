@@ -134,15 +134,16 @@ public static partial class IiifSerializer
         };
 
         // BaseResource<T>.Label goes through ObjectArrayJsonConverter + Label's own
-        // ValuableItemJsonConverter (bare-string shape) via the generic JObject.FromObject above,
+        // ValuableItemJsonConverter (the 2.x shape) via the generic JObject.FromObject above,
         // never the language-map shape the V3 spec requires - rebuild it the same way
         // WriteV3Manifest/WriteV3Canvas do for their own labels (cookbook recipes 0033-choice/
         // 0434-choice-av put a label on each Choice item, e.g. "Natural Light" vs "X-Ray").
         if (token["label"] is { } labelToken && labelToken.Type != JTokenType.Null)
         {
-            var values = labelToken is JArray labelArray ? labelArray.Select(v => v.ToString()) : [labelToken.ToString()];
+            var labels = (labelToken is JArray ? labelToken : new JArray(labelToken)).Select(x => x.ToObject<Label>()).OfType<Label>()
+                .Where(x => !string.IsNullOrWhiteSpace(x.Value)).ToList();
             token.Remove("label");
-            WriteLanguageMap(token, "label", values);
+            if (labels.Count > 0) token["label"] = BuildLabelLanguageMapToken(labels);
         }
 
         // Same reasoning as label above: BaseItem.Service goes through ObjectArrayJsonConverter,

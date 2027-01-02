@@ -1,3 +1,4 @@
+using IIIF.Manifests.Serializer.Properties.Services;
 using IIIF.Manifests.Serializer.Shared.Service;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -9,6 +10,9 @@ public static partial class IiifSerializer
 {
     private static JObject WriteV3Service(IBaseService service)
     {
+        // Nothing is known about its properties, not even whether "id" is the right name.
+        if (service is UnknownService unknown) return unknown.ToJson();
+
         var token = JObject.FromObject(service, JsonSerializer.Create(TrackableObject.JsonSerializerSettings));
         Rename(token, "@id", "id");
         Rename(token, "@type", "type");
@@ -24,6 +28,8 @@ public static partial class IiifSerializer
     private static JObject WriteV3EmbeddedResourceService(IBaseService service)
     {
         var token = WriteV3Service(service);
+        if (service is UnknownService) return token;
+
         token.Remove("@context");
         return token;
     }
