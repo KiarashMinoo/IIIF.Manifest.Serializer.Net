@@ -69,7 +69,7 @@ public sealed class DiscoveryService : UnprefixedBaseItem<DiscoveryService>, IBa
 
     [DiscoveryAPI("1.0")]
     [JsonProperty(SeeAlsoJName)]
-    [JsonConverter(typeof(ObjectArrayJsonConverter))]
+    [JsonConverter(typeof(ObjectArrayJsonConverter), true)]
     public IReadOnlyCollection<DiscoveryDataset> SeeAlso
     {
         get => GetElementValue(x => x.SeeAlso);
@@ -78,7 +78,7 @@ public sealed class DiscoveryService : UnprefixedBaseItem<DiscoveryService>, IBa
 
     [DiscoveryAPI("1.0")]
     [JsonProperty(PartOfJName)]
-    [JsonConverter(typeof(ObjectArrayJsonConverter))]
+    [JsonConverter(typeof(ObjectArrayJsonConverter), true)]
     public IReadOnlyCollection<DiscoveryResourceReference> PartOf
     {
         get => GetElementValue(x => x.PartOf);

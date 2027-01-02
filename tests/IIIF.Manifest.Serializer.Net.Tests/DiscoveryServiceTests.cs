@@ -124,6 +124,51 @@ public class DiscoveryServiceTests
     }
 
     [Fact]
+    public void DiscoveryModels_SerializeOneElementCollections_WriteArrays()
+    {
+        var dataset = new DiscoveryDataset("https://example.org/dataset.jsonld");
+        var activityObject = new ActivityObject("https://example.org/manifest", "Manifest")
+            .AddSeeAlso(dataset)
+            .AddProvider(new DiscoveryAgent("https://example.org/about", "Agent"));
+        var page = new DiscoveryCollectionPage("https://example.org/activity/page-0",
+            [new Activity("Create", activityObject, "2017-09-20T00:00:00Z")]);
+        var service = new DiscoveryService("https://example.org/activity/all-changes",
+                new DiscoveryResourceReference("https://example.org/activity/page-0", "OrderedCollectionPage"))
+            .AddSeeAlso(dataset)
+            .AddPartOf(new DiscoveryResourceReference("https://example.org/activity/parent", "OrderedCollection"));
+
+        var pageJson = JObject.Parse(page.Serialize());
+        var serviceJson = JObject.Parse(service.Serialize());
+
+        pageJson["orderedItems"]!.Type.Should().Be(JTokenType.Array);
+        pageJson.SelectToken("orderedItems[0].object.seeAlso")!.Type.Should().Be(JTokenType.Array);
+        pageJson.SelectToken("orderedItems[0].object.provider")!.Type.Should().Be(JTokenType.Array);
+        serviceJson["seeAlso"]!.Type.Should().Be(JTokenType.Array);
+        serviceJson["partOf"]!.Type.Should().Be(JTokenType.Array);
+    }
+
+    [Fact]
+    public void DiscoveryCollectionPage_ParseBareOrderedItem_ReadsOneActivity()
+    {
+        // The shape this library wrote for one-activity pages before the fix.
+        const string json = """
+            {
+              "id": "https://example.org/activity/page-0",
+              "type": "OrderedCollectionPage",
+              "orderedItems": {
+                "type": "Create",
+                "object": { "id": "https://example.org/manifest", "type": "Manifest" },
+                "endTime": "2017-09-20T00:00:00Z"
+              }
+            }
+            """;
+
+        var page = TrackableObject.Parse<DiscoveryCollectionPage>(json);
+
+        page.OrderedItems.Single().Object.Id.Should().Be("https://example.org/manifest");
+    }
+
+    [Fact]
     public void DiscoveryCollectionPage_Parse_Should_Throw_When_JsonIsMalformed()
     {
         var act = () => TrackableObject.Parse<DiscoveryCollectionPage>("{ this is not valid json");
