@@ -10,7 +10,7 @@ public static class IDimenssionSupportHelper
     {
         var jHeight = element.TryGetToken(Constants.HeightJName);
         if (jHeight != null)
-            item.SetHeight(jHeight.Value<int>());
+            item.SetDimension(nameof(item.Height), jHeight.Value<int>());
 
         return item;
     }
@@ -19,7 +19,7 @@ public static class IDimenssionSupportHelper
     {
         var jWidth = element.TryGetToken(Constants.WidthJName);
         if (jWidth != null)
-            item.SetWidth(jWidth.Value<int>());
+            item.SetDimension(nameof(item.Width), jWidth.Value<int>());
 
         return item;
     }

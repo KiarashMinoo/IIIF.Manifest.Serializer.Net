@@ -10,7 +10,7 @@ public static partial class IiifSerializer
     {
         return new JObject
         {
-            ["label"] = BuildLanguageMapToken([metadata.Label]),
+            ["label"] = metadata.Labels.Count > 0 ? BuildLabelLanguageMapToken(metadata.Labels) : new JObject { ["none"] = new JArray() },
             ["value"] = BuildLanguageMapValueToken(metadata.Value)
         };
     }
@@ -25,16 +25,8 @@ public static partial class IiifSerializer
 
     private static Metadata ReadV3Metadata(JObject obj)
     {
-        var label = ReadLabels(obj["label"]).FirstOrDefault()?.Value ?? string.Empty;
-        var metadata = new Metadata(label, string.Empty);
         var values = ReadMetadataValues(obj["value"]);
-        if (values.Count > 0)
-        {
-            metadata.ResetValue(values[0]);
-            foreach (var value in values.Skip(1)) metadata.AddValue(value);
-        }
-
-        return metadata;
+        return new Metadata(ReadLabels(obj["label"]), values.Count > 0 ? values : [new MetadataValue(string.Empty)]);
     }
 
     private static List<MetadataValue> ReadMetadataValues(JToken? token)

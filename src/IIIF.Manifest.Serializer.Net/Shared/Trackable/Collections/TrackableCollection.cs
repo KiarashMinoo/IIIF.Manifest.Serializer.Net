@@ -49,7 +49,7 @@ public partial class TrackableCollection :
     object? IList.this[int index]
     {
         get => GetAtIndex(index).Value;
-        set => throw new NotImplementedException();
+        set => SetAtCore(index, value);
     }
 
     public int Count => _items.Count;
@@ -227,6 +227,21 @@ public partial class TrackableCollection :
     }
 
     /// <summary>
+    ///     Replaces an item, which counts as removing it and adding the other one, for events as well as for changes.
+    /// </summary>
+    protected internal virtual void SetAtCore(int index, object? item)
+    {
+        if (IsReadOnly) throw new InvalidOperationException("Cannot replace items of read-only collection");
+        if (index < 0 || index >= Count) throw new ArgumentOutOfRangeException(nameof(index));
+
+        var current = GetAtIndex(index).Value;
+        if (ReferenceEquals(current, item) || (item is string or ValueType && item.Equals(current))) return;
+
+        RemoveAtCore(index);
+        InsertCore(index, item);
+    }
+
+    /// <summary>
     ///     Moves an item, which raises a single <see cref="CollectionChangeType.Changed" /> event with its new index.
     /// </summary>
     protected internal virtual void MoveCore(int fromIndex, int toIndex)
@@ -330,13 +345,13 @@ public partial class TrackableCollection<T> :
     object? IList.this[int index]
     {
         get => _trackableCollection.GetAtIndex(index).Value;
-        set => throw new NotImplementedException();
+        set => _trackableCollection.SetAtCore(index, TypedItem(value));
     }
 
     T IList<T>.this[int index]
     {
         get => TypedItem(_trackableCollection.GetAtIndex(index).Value);
-        set => throw new NotImplementedException();
+        set => _trackableCollection.SetAtCore(index, value);
     }
 
     public int Count => _trackableCollection.Count;

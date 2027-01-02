@@ -83,10 +83,10 @@ paint onto a `Canvas` live one level down, in [`Contents`](Contents/README.md).
   - `AccompanyingCanvas : Canvas?` (`accompanyingCanvas`) - 3.0-only; a canvas to show along with this one, e.g. the score for a recording
     (cookbook recipe 0014-accompanyingcanvas). `Manifest`, `Collection`, and `Structure` have it too.
 - **Key methods**:
-  - `AddAnnotation(Annotation)` - **the 3.0-preferred way** to paint content onto a Canvas; superseded predecessor of `AddImage`/`AddAudio`/`AddVideo`.
+  - `AddAnnotation(Annotation)` - **the 3.0-preferred way** to paint content onto a Canvas. Adds to the first annotation page, or replaces the annotation with the same id on its own page; superseded predecessor of `AddImage`/`AddAudio`/`AddVideo`.
   - `AddAnnotationPageReference(AnnotationPage)` - 3.0 replacement for `AddOtherContent`.
   - `SetDuration(double)`, `SetPlaceholderCanvas(Canvas)`, `SetAccompanyingCanvas(Canvas)`.
-  - `[Obsolete(error: true)]` **AddImage**, **AddAudio**, **AddVideo**, **AddOtherContent** - all superseded by `AddAnnotation`/`AddAnnotationPageReference`.
+  - `[Obsolete]` **AddImage**, **AddAudio**, **AddVideo**, **AddOtherContent** - all superseded by `AddAnnotation`/`AddAnnotationPageReference`.
 - **Constructors**: `Canvas(string id, Label label, int height, int width)`.
 - **Usage Recipe**:
   ```csharp
@@ -120,7 +120,7 @@ paint onto a `Canvas` live one level down, in [`Contents`](Contents/README.md).
 - **Key methods**:
   - `AddManifestReference(string manifestId)` - **non-obsolete** 3.0-preferred replacement for `AddManifest`, constructs a minimal internal `Manifest` stub.
   - `SetViewingDirection`, `SetTotal`, `SetFirst`, `SetLast`, `SetNext`, `SetPrev`, `SetStartIndex`.
-  - `[Obsolete(error: true)]` **AddCollection**/**RemoveCollection**/**AddManifest**/**RemoveManifest**/**AddMember**/**RemoveMember** - all superseded by `AddItem`/`AddManifestReference`.
+  - `[Obsolete]` **AddCollection**/**RemoveCollection**/**AddManifest**/**RemoveManifest**/**AddMember**/**RemoveMember** - all superseded by `AddItem`/`AddManifestReference`.
 - **Constructors**: `[JsonConstructor] internal Collection(string id)`; `Collection(string id, Label label)`; `Collection(string id, IReadOnlyCollection<Label> labels)`.
 - **Usage Recipe**:
   ```csharp
@@ -160,7 +160,7 @@ paint onto a `Canvas` live one level down, in [`Contents`](Contents/README.md).
   - `SetSequenceId(string)` - legacy-JSON-shaping affordance only, **not** obsolete (no deprecated concept of its own).
   - `AddTopLevelService<TService>(TService)`/`RemoveTopLevelService<TService>(TService)` - distinct from inherited `AddService`/`RemoveService` (inline vs. centralized).
   - `AddStructure(Structure)`/`InsertStructure(int, Structure)`/`MoveStructure(int, int)`/`RemoveStructure(Structure)`.
-  - `[Obsolete(error: true)]` **AddSequence**/**RemoveSequence** - superseded by `Items`/`AddItem`.
+  - `[Obsolete]` **AddSequence**/**RemoveSequence** - superseded by `Items`/`AddItem`.
 - **Constructors**: `[JsonConstructor] internal Manifest(string id)`; `Manifest(string id, IReadOnlyCollection<Label> labels)`; `Manifest(string id, Label label)`.
 - **Usage Recipe**:
   ```csharp
@@ -212,7 +212,7 @@ paint onto a `Canvas` live one level down, in [`Contents`](Contents/README.md).
   - `AddCanvasReference(string)`/`RemoveCanvasReference(string)` - 3.0-preferred replacement for `AddCanvas(string)`.
   - `AddRangeReference(string)`/`RemoveRangeReference(string)` - 3.0-preferred replacement for `AddRange(string)`; to embed a full nested `Structure` instead, use inherited `AddItem`.
   - `SetStartCanvas(string)`, `SetViewingDirection`.
-  - `[Obsolete(error: true)]` **AddCanvas(string)**/**RemoveCanvas(string)**/**AddRange(string)**/**RemoveRange(string)**/**AddMember**/**RemoveMember**.
+  - `[Obsolete]` **AddCanvas(string)**/**RemoveCanvas(string)**/**AddRange(string)**/**RemoveRange(string)**/**AddMember**/**RemoveMember**.
 - **Constructors**: `Structure(string id)`; `Structure(string id, Label label)`.
 - **Usage Recipe**:
   ```csharp

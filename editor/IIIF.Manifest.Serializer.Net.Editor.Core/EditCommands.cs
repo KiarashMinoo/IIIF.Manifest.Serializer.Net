@@ -247,7 +247,9 @@ public static class EditCommands
     // Not with Canvas.AddAnnotation, which replaces the list of the page. Change tracking couldn't match the two lists after that.
     private static IEnumerable<IEditCommand> AddAnnotationSteps(Canvas canvas, Annotation annotation)
     {
-        if (canvas.Items.OfType<AnnotationPage>().FirstOrDefault() is not { } page)
+        // An annotation with the same id is replaced on its own page.
+        var pages = canvas.Items.OfType<AnnotationPage>().ToList();
+        if ((pages.Find(x => x.Items.OfType<Annotation>().Any(y => y.Id == annotation.Id)) ?? pages.FirstOrDefault()) is not { } page)
         {
             yield return ListEdit<IBaseItem>.Insert(() => canvas.Items, new AnnotationPage($"{canvas.Id}/page").AddItem(annotation));
             yield break;

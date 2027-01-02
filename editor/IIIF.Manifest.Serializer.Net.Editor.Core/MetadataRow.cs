@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using IIIF.Manifests.Serializer.Properties;
 using IIIF.Manifests.Serializer.Properties.MetadataProperty;
 using IIIF.Manifests.Serializer.Properties.MetadataProperty.MetadataValue;
 
@@ -24,7 +25,7 @@ public sealed class MetadataRow : INotifyPropertyChanged
     /// <inheritdoc />
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    /// <summary>The label. The library keeps only one, without its language.</summary>
+    /// <summary>The label, in its first language. Changing it keeps the language, and the label in the other languages.</summary>
     public string Label
     {
         get => _label;
@@ -50,9 +51,14 @@ public sealed class MetadataRow : INotifyPropertyChanged
         var values = Values.Values.Select(x => x.Language is null ? new MetadataValue(x.Text) : new MetadataValue(x.Text, x.Language)).ToList();
         if (values.Count == 0 && !TextList.HasText(_label)) return null;
 
-        var entry = new Metadata(_label, values.FirstOrDefault() ?? new MetadataValue(""));
-        foreach (var value in values.Skip(1)) entry.AddValue(value);
-        return entry;
+        return new Metadata(CreateLabels(), values.Count > 0 ? values : [new MetadataValue("")]);
+    }
+
+    private List<Label> CreateLabels()
+    {
+        var labels = Entry?.Labels.ToList() ?? [];
+        var label = labels.FirstOrDefault() is { Language: { } language } ? new Label(_label, language) : new Label(_label);
+        return [label, .. labels.Skip(1)];
     }
 
     internal void Update(Metadata entry)

@@ -14,12 +14,6 @@ namespace IIIF.Manifests.Serializer;
 /// </summary>
 public static partial class IiifSerializer
 {
-    private static JToken BuildLanguageMapToken(IEnumerable<string> values)
-    {
-        var list = values.Where(x => !string.IsNullOrWhiteSpace(x)).ToList();
-        return new JObject { ["none"] = new JArray(list) };
-    }
-
     private static JToken BuildDescriptionLanguageMapToken(IEnumerable<Description> descriptions)
     {
         var map = new JObject();
@@ -73,10 +67,10 @@ public static partial class IiifSerializer
         return string.IsNullOrWhiteSpace(value) ? [] : [new Label(value)];
     }
 
-    private static IReadOnlyCollection<Label> ReadLabelsOrUntitled(JToken? token)
+    // A missing label stays missing, so that saving doesn't invent one. IiifValidator reports it where it is required.
+    private static void WriteV3Label(JObject obj, IReadOnlyCollection<Label> labels)
     {
-        var labels = ReadLabels(token);
-        return labels.Count > 0 ? labels : [new Label("Untitled")];
+        if (labels.Count > 0) obj["label"] = BuildLabelLanguageMapToken(labels);
     }
 
     private static IEnumerable<string> ReadStringArray(JToken? token)

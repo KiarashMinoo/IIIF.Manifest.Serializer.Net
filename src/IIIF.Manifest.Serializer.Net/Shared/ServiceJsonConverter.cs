@@ -11,7 +11,8 @@ namespace IIIF.Manifests.Serializer.Shared;
 /// <summary>
 ///     JSON converter for deserializing IIIF service objects.
 ///     Supports multiple service types including Image API, Auth API, Search API, Discovery API, and Content State API.
-///     Automatically detects service type based on @type field or profile property.
+///     Automatically detects service type based on @type field or profile property. A service that can't be read as any of
+///     them becomes an <see cref="UnknownService" />.
 /// </summary>
 public sealed class ServiceJsonConverter : JsonConverter<IBaseService>
 {
@@ -47,7 +48,7 @@ public sealed class ServiceJsonConverter : JsonConverter<IBaseService>
         IBaseService? service = null;
 
         // Load the JSON token
-        var jToken = JToken.Load(reader);
+        var jToken = LoadToken(reader);
 
         if (jToken is JArray jArray)
             // Handle array of services - take the first valid one
@@ -72,6 +73,7 @@ public sealed class ServiceJsonConverter : JsonConverter<IBaseService>
     ///     1. Check @type field for exact service type match
     ///     2. If @type is not recognized, check profile field for pattern matching
     ///     3. Fallback to ImageService if detection fails
+    ///     4. Keep the JSON in an <see cref="UnknownService" /> if it isn't one
     /// </summary>
     /// <param name="serviceToken">The JSON token representing a service.</param>
     /// <returns>A deserialized service object, or null if the service type cannot be determined.</returns>
@@ -116,6 +118,34 @@ public sealed class ServiceJsonConverter : JsonConverter<IBaseService>
         // constructors in this SDK never set an explicit @type - unlike Auth 2.0, whose 4 real
         // service types above always populate their own literal `type`, and so always resolve via
         // the switch and never reach this fallback in practice) - detect by profile/context.
+        // Since that is only a guess, a service that doesn't fit is kept as it is.
+        try
+        {
+            return DeserializeByProfile(serviceToken);
+        }
+        catch (JsonException)
+        {
+            return serviceToken is JObject json ? new UnknownService(json) : null;
+        }
+    }
+
+    // The JSON of an unknown service must stay as it is, also a text that looks like a date.
+    private static JToken LoadToken(JsonReader reader)
+    {
+        var dateParseHandling = reader.DateParseHandling;
+        reader.DateParseHandling = DateParseHandling.None;
+        try
+        {
+            return JToken.Load(reader);
+        }
+        finally
+        {
+            reader.DateParseHandling = dateParseHandling;
+        }
+    }
+
+    private static IBaseService? DeserializeByProfile(JToken serviceToken)
+    {
         var jProfile = serviceToken.TryGetToken(ProfileJName);
         if (jProfile != null)
         {
@@ -139,15 +169,7 @@ public sealed class ServiceJsonConverter : JsonConverter<IBaseService>
         }
 
         // Fallback: try to deserialize as the most common service type (ImageService)
-        try
-        {
-            return ReadImageService(serviceToken);
-        }
-        catch (JsonException)
-        {
-            // If deserialization fails, return null (unknown service type)
-            return null;
-        }
+        return ReadImageService(serviceToken);
     }
 
     /// <summary>
@@ -249,6 +271,12 @@ public sealed class ServiceJsonConverter : JsonConverter<IBaseService>
             return;
         }
 
+        if (value is UnknownService unknown)
+        {
+            unknown.ToJson().WriteTo(writer);
+            return;
+        }
+
         // value's runtime type (e.g. Service) also inherits this converter via the IBaseService attribute, so
         // serializer.Serialize(writer, value) would re-enter this method. Use LeafSerializer to write the
         // concrete object's own properties instead of recursing back into this converter.
@@ -267,8 +295,8 @@ public sealed class ServiceJsonConverter : JsonConverter<IBaseService>
             // *other* services polymorphically (e.g. AuthProbeService2.Service holding
             // AuthAccessService2), so when objectType is the interface itself, the converter must
             // stay active to dispatch to the right concrete type - otherwise Newtonsoft tries to
-            // instantiate IBaseService directly and throws.
-            return converter is ServiceJsonConverter && objectType != typeof(IBaseService) ? null : converter;
+            // instantiate IBaseService directly and throws. An UnknownService is written by the converter itself.
+            return converter is ServiceJsonConverter && objectType != typeof(IBaseService) && objectType != typeof(UnknownService) ? null : converter;
         }
     }
 }

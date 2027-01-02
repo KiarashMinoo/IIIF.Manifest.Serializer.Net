@@ -62,14 +62,13 @@ public sealed class ObjectArrayJsonConverter : JsonConverter
             {
                 if (reader.TokenType == JsonToken.EndArray) break;
 
-                var item = serializer.Deserialize(reader, elementType);
-                list.Add(item!);
+                // Null is not a value either, and neither is an empty text, which its converter reads as null.
+                if (serializer.Deserialize(reader, elementType) is { } item) list.Add(item);
             }
         }
         else
         {
-            var item = serializer.Deserialize(reader, elementType);
-            list.Add(item!);
+            if (serializer.Deserialize(reader, elementType) is { } item) list.Add(item);
         }
 
         return list;

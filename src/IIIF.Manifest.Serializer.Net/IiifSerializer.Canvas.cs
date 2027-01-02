@@ -15,7 +15,7 @@ public static partial class IiifSerializer
             ["type"] = "Canvas"
         };
 
-        obj["label"] = BuildLabelLanguageMapToken(canvas.Label);
+        WriteV3Label(obj, canvas.Label);
 
         WriteV3Behavior(canvas, obj);
 
@@ -44,8 +44,10 @@ public static partial class IiifSerializer
     {
         var height = (int?)obj["height"] ?? 1;
         var width = (int?)obj["width"] ?? 1;
-        var labels = ReadLabelsOrUntitled(obj["label"]);
-        var canvas = new Canvas(ReadRequiredString(obj, "id"), labels.First(), height, width).SetLabel(labels);
+        var labels = ReadLabels(obj["label"]);
+
+        // The constructor requires a label, which SetLabel replaces, also by none.
+        var canvas = new Canvas(ReadRequiredString(obj, "id"), labels.FirstOrDefault() ?? new Label(string.Empty), height, width).SetLabel(labels);
 
         ReadV3Behavior(obj, canvas);
 
@@ -55,9 +57,19 @@ public static partial class IiifSerializer
 
         if (obj["accompanyingCanvas"] is JObject accompanyingObj) canvas.SetAccompanyingCanvas(ReadV3Canvas(accompanyingObj));
 
-        foreach (var annotationObj in obj["items"]?.OfType<JObject>().SelectMany(x => x["items"]?.OfType<JObject>() ?? Enumerable.Empty<JObject>()) ?? Enumerable.Empty<JObject>())
-            if (ReadV3Annotation(canvas, annotationObj) is { } annotation)
-                canvas.AddAnnotation(annotation);
+        var pageNumber = 0;
+        foreach (var pageObj in obj["items"]?.OfType<JObject>() ?? Enumerable.Empty<JObject>())
+        {
+            pageNumber++;
+
+            // The id is required, but a document without it was always readable.
+            var page = new AnnotationPage((string?)pageObj["id"] ?? (pageNumber == 1 ? $"{canvas.Id}/page" : $"{canvas.Id}/page/{pageNumber}"));
+            foreach (var annotationObj in pageObj["items"]?.OfType<JObject>() ?? Enumerable.Empty<JObject>())
+                if (ReadV3Annotation(canvas, annotationObj) is { } annotation)
+                    page.AddItem(annotation);
+
+            canvas.AddItem(page);
+        }
 
         foreach (var annotationsRef in obj["annotations"]?.OfType<JObject>() ?? Enumerable.Empty<JObject>()) canvas.AddAnnotationPageReference(ReadV3AnnotationPageReference(annotationsRef, canvas));
 

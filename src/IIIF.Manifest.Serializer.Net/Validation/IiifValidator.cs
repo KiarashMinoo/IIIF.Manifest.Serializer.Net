@@ -181,6 +181,11 @@ public static class IiifValidator
             errors.Add(new IiifValidationError("v2-downgrade-loses-accompanyingcanvas", IiifValidationSeverity.Warning,
                 "accompanyingCanvas has no Presentation 2.x equivalent and will be omitted when writing this version.", "$.accompanyingCanvas"));
 
+        if (manifest.RequiredStatement?.Label.Any(x => x.Value != "Attribution") == true)
+            errors.Add(new IiifValidationError("v2-downgrade-loses-requiredstatement-label", IiifValidationSeverity.Warning,
+                "attribution, the Presentation 2.x equivalent of requiredStatement, has no label, so that of requiredStatement will be omitted when writing this version.",
+                "$.requiredStatement.label"));
+
         if (manifest.Start is not null)
             errors.Add(new IiifValidationError("v2-downgrade-loses-start", IiifValidationSeverity.Warning, "start has no Presentation 2.x equivalent and will be omitted when writing this version.",
                 "$.start"));

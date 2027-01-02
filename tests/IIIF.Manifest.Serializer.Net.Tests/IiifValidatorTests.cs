@@ -226,6 +226,19 @@ public class IiifValidatorTests
         IiifValidator.ValidateManifest(manifest).Errors.Should().ContainSingle(x => x.Path!.StartsWith("$.structures[0].items[1]"));
     }
 
+    [Theory]
+    [InlineData("Held by", true)]
+    [InlineData("Attribution", false)]
+    public void ValidateManifest_Should_WarnThatV2LosesTheLabelOfARequiredStatement(string label, bool expected)
+    {
+        var manifest = new Manifest("https://example.org/m", new Label("Test"))
+            .SetRequiredStatement(new RequiredStatement(new Label(label), new Description("A library")));
+
+        IiifValidator.ValidateManifest(manifest, new IiifValidationOptions(IiifPresentationVersion.V2_1)).Errors
+            .Any(x => x.RuleId == "v2-downgrade-loses-requiredstatement-label").Should().Be(expected);
+        IiifValidator.ValidateManifest(manifest).Errors.Should().NotContain(x => x.RuleId == "v2-downgrade-loses-requiredstatement-label");
+    }
+
     [Fact]
     public void GetValidBehaviors_Should_OnlyReturnOnesThatAreValidForTheType()
     {

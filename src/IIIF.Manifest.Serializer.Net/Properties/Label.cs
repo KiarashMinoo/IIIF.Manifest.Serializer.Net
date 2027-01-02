@@ -6,14 +6,11 @@ namespace IIIF.Manifests.Serializer.Properties;
 /// <summary>
 ///     A single label value, optionally language-tagged (cookbook recipes 0006/0010/0011 and many
 ///     others carry a label in more than one language, e.g. <c>{"en":["..."],"fr":["..."]}</c>).
-///     <see cref="Language" /> is not touched by <see cref="ValuableItemJsonConverter{Label}" /> (it
-///     only ever reads/writes the bare string) - it exists purely so IiifSerializer's own
-///     language-map grouping logic (label is otherwise a hand-rolled "@context"-free JSON shape,
-///     not generically reflected) can group entries by language instead of dumping everything
-///     under "none".
+///     In 3.0, IiifSerializer groups the labels by <see cref="Language" /> in a language map. In 2.x,
+///     <see cref="ValuableItemJsonConverter{Label}" /> writes an object with <c>@value</c> and <c>@language</c>.
 /// </summary>
 [JsonConverter(typeof(ValuableItemJsonConverter<Label>))]
-public sealed class Label : ValuableItem<Label>
+public sealed class Label : ValuableItem<Label>, ILanguageTagged
 {
     /// <summary>
     ///     Parameterless constructor for materialization by EF Core (or other reflection-based ORMs) - not for
@@ -42,5 +39,10 @@ public sealed class Label : ValuableItem<Label>
     {
         Language = language;
         return this;
+    }
+
+    void ILanguageTagged.ApplyLanguage(string language)
+    {
+        Language = language;
     }
 }

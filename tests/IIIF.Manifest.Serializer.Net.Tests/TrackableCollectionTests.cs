@@ -55,6 +55,65 @@ public class TrackableCollectionTests
     }
 
     [Fact]
+    public void Indexer_Should_ReplaceTheItem_ThroughEveryInterface()
+    {
+        var collection = new TrackableCollection<string>(["a", "b", "c"]);
+
+        ((IList<string>)collection)[0] = "x";
+        ((System.Collections.IList)collection)[2] = "z";
+        System.Collections.IList untyped = new TrackableCollection { };
+        untyped.Add("a");
+        untyped[0] = "y";
+
+        collection.Should().Equal("x", "b", "z");
+        untyped[0].Should().Be("y");
+    }
+
+    [Fact]
+    public void Indexer_Should_TrackTheReplacementAndItsReversal()
+    {
+        object original = new(), replacement = new();
+        var collection = new TrackableCollection<object>([new(), original]);
+        IList<object> list = collection;
+
+        list[1] = original;
+        collection.HasChanges.Should().BeFalse();
+
+        list[1] = replacement;
+        collection.GetChanges().Select(x => (x.Path, x.Kind)).Should()
+            .BeEquivalentTo([("[1]", IiifChangeKind.CollectionItemAdded), ("[1]", IiifChangeKind.CollectionItemRemoved)]);
+
+        list[1] = original;
+        collection.HasChanges.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Indexer_Should_FollowTheNewItemInsteadOfTheOldOne()
+    {
+        NotifyingItem old = new(), current = new();
+        var collection = new TrackableCollection<NotifyingItem>([old]);
+        ((IList<NotifyingItem>)collection)[0] = current;
+        var changes = 0;
+        collection.CollectionChanged += (_, _) => changes++;
+
+        old.ChangeValue();
+        changes.Should().Be(0);
+        current.ChangeValue();
+        changes.Should().Be(1);
+    }
+
+    [Fact]
+    public void Indexer_Should_RejectInvalidIndicesAndTypes_AndLeaveTheItems()
+    {
+        var collection = new TrackableCollection<string>(["a"]);
+
+        ((IList<string>)collection).Invoking(x => x[1] = "b").Should().Throw<ArgumentOutOfRangeException>();
+        ((System.Collections.IList)collection).Invoking(x => x[0] = 5).Should().Throw<ArgumentException>();
+
+        collection.Should().Equal("a");
+    }
+
+    [Fact]
     public void Remove_Should_RaiseCollectionChanged_WithRemovedType()
     {
         var item = new NotifyingItem();

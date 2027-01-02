@@ -65,7 +65,7 @@ metadata pairs, and embedded service descriptors, respectively.
 
 | Type | Kind | Summary | Inherits/Implements | Key Members |
 | --- | --- | --- | --- | --- |
-| `Attribution` | class | Legacy attribution string | `ValuableItem<Attribution>` | (value only, via base) |
+| `Attribution` | class | Legacy attribution string | `ValuableItem<Attribution>` | `Language : string?` |
 | `Behavior` | class | 3.0 behavior vocabulary | `ValuableItem<Behavior>` | `Paged`, `Continuous`, `Individuals`, `Unordered`, `FacingPages`, `NonPaged`, `Sequence`, `ThumbnailNav`, `NoNav`, `AutoAdvance`, `NoAutoAdvance`, `Repeat`, `NoRepeat`, `MultiPart`, `Together`, `Hidden` |
 | `Context` | class | `@context` URL value object | `ValuableItem<Context>` | `Presentation2/3`, `Image2/3`, `Auth1/2`, `Search1/2`, `Discovery1`, `ContentState1`, `WebAnnotation` |
 | `Description` | class | Language-tagged description string | `ValuableItem<Description>` | `Language : string?`, `SetLanguage(string)` |
@@ -99,10 +99,10 @@ metadata pairs, and embedded service descriptors, respectively.
 ### Attribution
 
 - **Kind / Namespace**: class, `Properties`. `[PresentationAPI("2.0")]`, `[JsonConverter(typeof(ValuableItemJsonConverter<Attribution>))]`.
-- **Inherits**: `ValuableItem<Attribution>` - a bare string value, no label/language structure.
+- **Inherits**: `ValuableItem<Attribution>` - a text with an optional `Language : string?`, but without a label.
 - **Superseded by**: `RequiredStatement` in 3.0 (structural change, not a rename - see
   [`SDK_VERSIONING_GUIDE.md`](../SDK_VERSIONING_GUIDE.md) §5). `BaseNode.Attribution` is a
-  computed, read-only legacy view in the wider model; its mutators are `[Obsolete(error: true)]`.
+  computed, read-only legacy view in the wider model; its mutators are `[Obsolete]`.
 - **Usage Recipe**:
   ```csharp
   // Legacy-only: reading a 2.x document synthesizes BaseNode.Attribution automatically.
@@ -210,7 +210,7 @@ metadata pairs, and embedded service descriptors, respectively.
 
 - **Kind / Namespace**: class, `Properties`. `[PresentationAPI("2.0")]`, `[JsonConverter(typeof(ValuableItemJsonConverter<License>))]`.
 - **Inherits**: `ValuableItem<License>`.
-- **Superseded by**: `Rights` in 3.0 (rename, plus the value is constrained to a single URI string rather than an array). `BaseNode.License` is a computed legacy getter; `SetLicense` is `[Obsolete(error: true)]`.
+- **Superseded by**: `Rights` in 3.0 (rename, plus the value is constrained to a single URI string rather than an array). `BaseNode.License` is a computed legacy getter; `SetLicense` is `[Obsolete]`.
 - **Usage Recipe**:
   ```csharp
   var legacyLicense = new License("http://creativecommons.org/licenses/by/4.0/");
@@ -398,7 +398,7 @@ metadata pairs, and embedded service descriptors, respectively.
 - **Kind / Namespace**: class, `Properties`. `[PresentationAPI("2.0", "2.1", IsDeprecated = true, DeprecatedInVersion = "3.0", ReplacedBy = "behavior", Notes = "viewingHint renamed to behavior in API 3.0")]`.
 - **Inherits**: `ValuableItem<ViewingHint>`.
 - **Key static members**: `Paged`, `Continuous`, `Individuals`, `FacingPages`, `NonPaged`, `Top`, `MultiPart` (each with an XML-doc note on which resource type it applies to).
-- **Superseded by**: `Behavior` - `BaseNode.ViewingHint` is the computed legacy getter (untagged, reads cleanly); `SetViewingHint` is `[Obsolete(error: true)]`. This is the SDK's reference implementation for the obsolete-tagging pattern applied to every other 2.x→3.0 pair in this folder.
+- **Superseded by**: `Behavior` - `BaseNode.ViewingHint` is the computed legacy getter (untagged, reads cleanly); `SetViewingHint` is `[Obsolete]`. This is the SDK's reference implementation for the obsolete-tagging pattern applied to every other 2.x→3.0 pair in this folder.
 - **Usage Recipe**:
   ```csharp
   // Legacy read-only view - reflects whatever Behavior values were parsed/set.

@@ -28,7 +28,7 @@ more language-taggable [`MetadataValue`](MetadataValue/README.md) instances.
 
 | Type | Kind | Summary | Inherits/Implements | Key Members |
 | --- | --- | --- | --- | --- |
-| `Metadata` | class | A single label/value(s) metadata pair | `TrackableObject<Metadata>` | `Label : string`, `Value : IReadOnlyCollection<MetadataValue>`, `AddValue(...)`, `ResetValue(...)` |
+| `Metadata` | class | A single label/value(s) metadata pair | `TrackableObject<Metadata>` | `Label : string`, `Labels : IReadOnlyCollection<Label>`, `AddLabel(...)`, `Value : IReadOnlyCollection<MetadataValue>`, `AddValue(...)`, `ResetValue(...)` |
 
 ### Metadata
 
@@ -36,16 +36,19 @@ more language-taggable [`MetadataValue`](MetadataValue/README.md) instances.
 - **Inherits**: `TrackableObject<Metadata>` directly (no id/type of its own - a metadata entry is a
   plain object, not an identified resource).
 - **Key properties**:
-  - `Label : string` (`[JsonProperty("label")]`, required, non-nullable).
+  - `Label : string` - the text of the first label.
+  - `Labels : IReadOnlyCollection<Label>` (`[JsonProperty("label")]`) - the label in all its languages.
   - `Value : IReadOnlyCollection<MetadataValue.MetadataValue>` (`[JsonProperty("value")]`,
     `[JsonConverter(typeof(ObjectArrayJsonConverter))]`, defaults to `[]`) - see
     [`MetadataValue`](MetadataValue/README.md).
 - **Constructors**:
-  - `[JsonConstructor] private Metadata(string label)` - used by the JSON reader; leaves `Value` empty until populated.
+  - `[JsonConstructor] private Metadata(IReadOnlyCollection<Label> label)` - used by the JSON reader; leaves `Value` empty until populated.
   - `Metadata(string label, MetadataValue.MetadataValue value)` - single value.
   - `Metadata(string label, string value)` - convenience overload, wraps `value` in a new `MetadataValue`.
-  - `Metadata(string label, string value, string language)` - convenience overload with a language tag.
+  - `Metadata(string label, string value, string language)` - convenience overload with a language tag for the value.
+  - `Metadata(IReadOnlyCollection<Label> labels, IReadOnlyCollection<MetadataValue> values)` - labels with languages, and several values.
 - **Key methods**:
+  - `AddLabel(Label label) : Metadata` - adds the label in another language.
   - `AddValue(MetadataValue.MetadataValue value) : Metadata` / `AddValue(string value, string language) : Metadata` / `AddValue(string value) : Metadata` - appends another value to the existing collection (a metadata entry may carry multiple values, e.g. per-language variants).
   - `ResetValue(MetadataValue.MetadataValue value) : Metadata` / `ResetValue(string value, string language) : Metadata` / `ResetValue(string value) : Metadata` - replaces the entire `Value` collection with a single new value.
 - **Usage Recipe**:

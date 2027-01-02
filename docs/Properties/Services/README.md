@@ -40,6 +40,7 @@ response bodies) that outgrew a single flat class.
 | `DiscoveryService.cs` | `DiscoveryService` | 121 | Change Discovery API 1.0 top-level "OrderedCollection" (points at pages via `first`/`last`). |
 | `SearchService.cs` | `SearchService` | 75 | Content Search API 2.0 search service descriptor; wraps nested `AutoCompleteService`s. |
 | `Service.cs` | `Service` | 220 | Embedded Image API service descriptor (2.x and 3.0), plus a standalone `info.json` conversion. |
+| `UnknownService.cs` | `UnknownService` | 50 | A service that the library can't read, kept as JSON. |
 
 ## Types & Members
 
@@ -54,6 +55,7 @@ response bodies) that outgrew a single flat class.
 | `DiscoveryService` | class | Discovery API 1.0 OrderedCollection | `UnprefixedBaseItem<DiscoveryService>`, `IBaseService` | `First`/`Last : DiscoveryResourceReference`, `TotalItems`, `SeeAlso`, `PartOf`, `Rights` |
 | `SearchService` | class | Search API 2.0 search service | `UnprefixedBaseItem<SearchService>`, `IBaseService` | `Profile`, `Services : IReadOnlyCollection<AutoCompleteService>`, `AddService`/`RemoveService` |
 | `Service` | class | Embedded Image API service descriptor | `BaseItem<Service>`, `IDimensionSupport<Service>`, `IBaseService` | `Protocol`, `Profile`, `Height`/`Width`, `Tiles`, `Sizes`, `MaxWidth`/`MaxHeight`/`MaxArea`, `Rights`, `PreferredFormats`/`ExtraFormats`/`ExtraQualities`/`ExtraFeatures`, `AsImageService2/3`, `ToInfoJson()` |
+| `UnknownService` | class | A service that the library can't read | `IBaseService` | `Id`, `Type`, `Profile`, `ToJson()` |
 
 ### Activity
 
@@ -212,6 +214,15 @@ response bodies) that outgrew a single flat class.
 
   string infoJson = imageService.ToInfoJson(); // standalone info.json shape
   ```
+
+[↑ Back to top](#contents)
+
+### UnknownService
+
+- **Kind / Namespace**: sealed class, `Properties.Services`. **Implements**: `IBaseService`.
+- **Purpose**: keeps the JSON of a service of an unknown type that doesn't fit `Service`, and writes it back unchanged in every
+  version. An unknown service that does fit is still read as `Service`, with its other properties.
+- **Key members**: `Id`, `Type` (both with or without `@` in the JSON), `Profile` (empty if missing), `ToJson()` (a copy).
 
 [↑ Back to top](#contents)
 
