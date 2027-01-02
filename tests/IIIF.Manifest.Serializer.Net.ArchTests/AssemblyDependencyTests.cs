@@ -29,6 +29,7 @@ public class AssemblyDependencyTests
     private static readonly Assembly PhysicalDimensionsAssembly = typeof(PhysicalDimensionsService).Assembly;
     private static readonly Assembly ScaleBarAssembly = typeof(ScaleBar).Assembly;
     private static readonly Assembly AnnotationOverlayAssembly = typeof(AnnotationOverlay).Assembly;
+    private static readonly Assembly AnnotationDrawingAssembly = typeof(AnnotationDrawing).Assembly;
     private static readonly Assembly RegionLinkAssembly = typeof(ContentLink).Assembly;
     private static readonly Assembly ViewerCoreAssembly = typeof(ImageTileSource).Assembly;
     private static readonly Assembly ViewerSkiaAssembly = typeof(ImageRenderer).Assembly;
@@ -78,7 +79,7 @@ public class AssemblyDependencyTests
         ReferencedNames(PhysicalDimensionsAssembly).Should().BeSubsetOf(["netstandard", "Newtonsoft.Json", "IIIF.Manifest.Serializer.Net"]);
     }
 
-    /// <summary>The scale bar, the annotation overlay, and the region links are plug-ins: they know the viewers, and the viewers don't know them.</summary>
+    /// <summary>The scale bar, the annotation overlay, the region links, and the annotation drawing are plug-ins: they know the viewers or the editor, which don't know them.</summary>
     [Fact]
     public void ViewerAssemblies_Should_NotReferenceThePlugIns()
     {
@@ -101,6 +102,13 @@ public class AssemblyDependencyTests
     {
         ReferencedNames(AnnotationOverlayAssembly).Should().BeSubsetOf(
             ["netstandard", "IIIF.Manifest.Serializer.Net", "IIIF.Manifest.Serializer.Net.Viewer.Core", "IIIF.Manifest.Serializer.Net.Viewer.Skia", "SkiaSharp"]);
+    }
+
+    [Fact]
+    public void AnnotationDrawingAssembly_Should_NotReferenceAnyUiFramework()
+    {
+        ReferencedNames(AnnotationDrawingAssembly).Should().BeSubsetOf(
+            ["netstandard", "IIIF.Manifest.Serializer.Net", "IIIF.Manifest.Serializer.Net.Viewer.Core", "IIIF.Manifest.Serializer.Net.Viewer.Skia", "IIIF.Manifest.Serializer.Net.Editor.Core", "SkiaSharp"]);
     }
 
     [Fact]

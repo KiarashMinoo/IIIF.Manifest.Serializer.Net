@@ -62,6 +62,7 @@ dotnet add package IIIF.Manifest.Serializer.Net.PhysicalDimensions
 dotnet add package IIIF.Manifest.Serializer.Net.PhysicalDimensions.Viewer
 dotnet add package IIIF.Manifest.Serializer.Net.Annotations.Viewer
 dotnet add package IIIF.Manifest.Serializer.Net.ContentState.Viewer
+dotnet add package IIIF.Manifest.Serializer.Net.Annotations.Editor
 ```
 
 For a viewer that requests image tiles (see [Viewer.Core](Viewer/Core/README.md)), to have them drawn with
@@ -202,6 +203,7 @@ extensions/                           Separately published extension packages
   IIIF.Manifest.Serializer.Net.PhysicalDimensions.Viewer  Scale bar, a plug-in for the viewers
   IIIF.Manifest.Serializer.Net.Annotations.Viewer         Annotation overlay, a plug-in for the viewers
   IIIF.Manifest.Serializer.Net.ContentState.Viewer        Links to a part of a page, a plug-in for the viewers
+  IIIF.Manifest.Serializer.Net.Annotations.Editor         Drawing annotations, a plug-in for the editors
 viewer/                               Viewer packages
   IIIF.Manifest.Serializer.Net.Viewer.Core       UI-independent tile sources, canvas paging, table of contents, and sign-in
   IIIF.Manifest.Serializer.Net.Viewer.Skia       SkiaSharp rendering engine: pan/zoom, tile loading, tile cache
@@ -361,6 +363,7 @@ specifically does rely on a small, targeted preservation step in core (see
 - **PhysicalDimensions.Viewer** - a scale bar that applications add to the `Overlays` of a viewer.
 - **Annotations.Viewer** - marks the annotations of a canvas, added to the `Overlays` in the same way.
 - **ContentState.Viewer** - lets the user select a part of a page, and gives and opens links to it.
+- **Annotations.Editor** - lets the user draw rectangles and polygons with a text in the editors.
 
 The first three explicitly expose an idempotent `Register()` (`NavPlaceExtensions.Register()`,
 `GeoreferenceExtensions.Register()`, `TextGranularityExtensions.Register()`) for callers who want a
@@ -474,7 +477,7 @@ subfolders, `Properties/Services` has 4).
 
 - [Attributes](Attributes/README.md) `Types:10` `Files:10` `Diagrams:✓`
 - [ChangeTracking](ChangeTracking/README.md) `Types:4` `Files:4` `Diagrams:✓`
-- [Extensions](Extensions/README.md) `Types:30` `Files:33` `Diagrams:✓`
+- [Extensions](Extensions/README.md) `Types:32` `Files:36` `Diagrams:✓`
   - [NavPlace](Extensions/NavPlace/README.md) `Types:9` `Files:10` `Diagrams:✓`
   - [Georeference](Extensions/Georeference/README.md) `Types:11` `Files:11` `Diagrams:✓`
   - [TextGranularity](Extensions/TextGranularity/README.md) `Types:2` `Files:2` `Diagrams:✓`
@@ -482,6 +485,7 @@ subfolders, `Properties/Services` has 4).
   - [PhysicalDimensions.Viewer](Extensions/PhysicalDimensions.Viewer/README.md) `Types:2` `Files:2` `Diagrams:✓`
   - [Annotations.Viewer](Extensions/Annotations.Viewer/README.md) `Types:2` `Files:4` `Diagrams:✓`
   - [ContentState.Viewer](Extensions/ContentState.Viewer/README.md) `Types:4` `Files:4` `Diagrams:✓`
+  - [Annotations.Editor](Extensions/Annotations.Editor/README.md) `Types:2` `Files:3` `Diagrams:✓`
 - [Helpers](Helpers/README.md) `Types:6` `Files:6` `Diagrams:✓`
 - [Nodes](Nodes/README.md) `Types:34` `Files:34` `Diagrams:✓`
   - [Contents](Nodes/Contents/README.md) `Types:0` `Files:0` `Diagrams:✓` *(pure grouping folder - 10 further content-type subfolders)*

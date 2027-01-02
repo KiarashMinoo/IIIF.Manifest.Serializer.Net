@@ -141,7 +141,7 @@ public partial class IiifManifestViewer : UserControl
     /// <summary>
     ///     Shows what has changed inside the <see cref="Manifest" />, which the viewer doesn't notice by itself: canvases that
     ///     were added, removed, moved, or resized, and the images on them. The current canvas stays, and if its size did too,
-    ///     also the zoom. Does nothing if there is no such change, so it can be called after every one.
+    ///     also the zoom. Without such a change, it only draws the overlays again, so it can be called after every one.
     /// </summary>
     public void Refresh()
     {
@@ -170,6 +170,7 @@ public partial class IiifManifestViewer : UserControl
 
         _view = navigator.CurrentView;
         SynchronizeCurrent();
+        Surface.InvalidateVisual(); // overlays can show more than the images, e.g. annotations
         var paintedImages = ViewContent.GetPaintedImages(_view);
         var hasSameIndices = oldPlacements.Zip(placements).All(x => x.First.Index == x.Second.Index);
         if (hasSameIndices && paintedImages.SequenceEqual(_paintedImages)) return;

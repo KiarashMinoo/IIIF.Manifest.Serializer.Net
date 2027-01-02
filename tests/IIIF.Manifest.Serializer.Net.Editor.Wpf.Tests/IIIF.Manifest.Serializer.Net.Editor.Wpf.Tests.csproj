@@ -26,6 +26,8 @@
 
     <ItemGroup>
         <ProjectReference Include="..\..\editor\IIIF.Manifest.Serializer.Net.Editor.Wpf\IIIF.Manifest.Serializer.Net.Editor.Wpf.csproj"/>
+        <ProjectReference Include="..\..\extensions\IIIF.Manifest.Serializer.Net.Annotations.Editor\IIIF.Manifest.Serializer.Net.Annotations.Editor.csproj"/>
+        <ProjectReference Include="..\..\extensions\IIIF.Manifest.Serializer.Net.Annotations.Viewer\IIIF.Manifest.Serializer.Net.Annotations.Viewer.csproj"/>
     </ItemGroup>
 
 </Project>

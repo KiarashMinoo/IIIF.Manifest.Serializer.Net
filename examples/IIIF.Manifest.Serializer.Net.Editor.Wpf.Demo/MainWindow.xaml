@@ -11,6 +11,9 @@
         <DockPanel DockPanel.Dock="Top" Margin="8">
             <TextBlock Text="Manifest" VerticalAlignment="Center" Margin="0,0,8,0" />
             <Button DockPanel.Dock="Right" Content="Remove canvas" Padding="12,4" Margin="8,0,0,0" Click="OnRemoveCanvas" />
+            <!-- Drag for a rectangle. Click the corners of a polygon, and the first one again or Enter to finish it. -->
+            <ToggleButton x:Name="Polygon" DockPanel.Dock="Right" Content="Draw polygon" Padding="12,4" Margin="8,0,0,0" Click="OnToolClick" />
+            <ToggleButton x:Name="Rectangle" DockPanel.Dock="Right" Content="Draw rectangle" Padding="12,4" Margin="8,0,0,0" Click="OnToolClick" />
             <Button DockPanel.Dock="Right" Content="Open file…" Padding="12,4" Margin="8,0,0,0" Command="{Binding OpenFileCommand}" />
             <Button DockPanel.Dock="Right" Content="Open address" Padding="12,4" Margin="8,0,0,0" Command="{Binding OpenCommand}" />
             <TextBox Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center">

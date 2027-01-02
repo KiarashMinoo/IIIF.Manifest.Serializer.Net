@@ -71,8 +71,23 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public string Message
     {
         get;
-        private set => Set(ref field, value);
+        set => Set(ref field, value);
     } = string.Empty;
+
+    /// <summary>Annotations can only be saved in 3.0. Asks the user before a 2.x document becomes one.</summary>
+    /// <returns>Whether the document can have annotations now.</returns>
+    public async Task<bool> UseVersionWithAnnotationsAsync()
+    {
+        if (Document is not { } document) return false;
+        if (document.Version == IiifPresentationVersion.V3_0) return true;
+        if (!await ConfirmAsync("Annotations can only be saved in version 3.0. Convert this 2.x document?") || Document != document) return false;
+
+        document.Version = IiifPresentationVersion.V3_0;
+        // Not over the original.
+        _path = null;
+        UpdateState();
+        return true;
+    }
 
     private async Task OpenAddressAsync()
     {

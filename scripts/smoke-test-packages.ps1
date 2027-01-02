@@ -63,6 +63,7 @@ if (-not $SkipPack) {
         "extensions/IIIF.Manifest.Serializer.Net.PhysicalDimensions.Viewer/IIIF.Manifest.Serializer.Net.PhysicalDimensions.Viewer.csproj",
         "extensions/IIIF.Manifest.Serializer.Net.Annotations.Viewer/IIIF.Manifest.Serializer.Net.Annotations.Viewer.csproj",
         "extensions/IIIF.Manifest.Serializer.Net.ContentState.Viewer/IIIF.Manifest.Serializer.Net.ContentState.Viewer.csproj",
+        "extensions/IIIF.Manifest.Serializer.Net.Annotations.Editor/IIIF.Manifest.Serializer.Net.Annotations.Editor.csproj",
         "viewer/IIIF.Manifest.Serializer.Net.Viewer.Core/IIIF.Manifest.Serializer.Net.Viewer.Core.csproj",
         "viewer/IIIF.Manifest.Serializer.Net.Viewer.Skia/IIIF.Manifest.Serializer.Net.Viewer.Skia.csproj",
         "viewer/IIIF.Manifest.Serializer.Net.Viewer.Wpf/IIIF.Manifest.Serializer.Net.Viewer.Wpf.csproj",
@@ -106,6 +107,7 @@ $physicalDimensionsVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.Phy
 $scaleBarVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.PhysicalDimensions.Viewer"
 $annotationOverlayVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.Annotations.Viewer"
 $regionLinkVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.ContentState.Viewer"
+$annotationDrawingVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.Annotations.Editor"
 $viewerCoreVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.Viewer.Core"
 $viewerSkiaVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.Viewer.Skia"
 $viewerWpfVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.Viewer.Wpf"
@@ -122,6 +124,7 @@ Write-Host "PhysicalDimensions package version: $physicalDimensionsVersion" -For
 Write-Host "PhysicalDimensions.Viewer package version: $scaleBarVersion" -ForegroundColor Cyan
 Write-Host "Annotations.Viewer package version: $annotationOverlayVersion" -ForegroundColor Cyan
 Write-Host "ContentState.Viewer package version: $regionLinkVersion" -ForegroundColor Cyan
+Write-Host "Annotations.Editor package version: $annotationDrawingVersion" -ForegroundColor Cyan
 Write-Host "Viewer.Core package version: $viewerCoreVersion" -ForegroundColor Cyan
 Write-Host "Viewer.Skia package version: $viewerSkiaVersion" -ForegroundColor Cyan
 Write-Host "Viewer.Wpf package version: $viewerWpfVersion" -ForegroundColor Cyan
@@ -195,6 +198,7 @@ try {
             "IIIF.Manifest.Serializer.Net.PhysicalDimensions.Viewer" = $scaleBarVersion
             "IIIF.Manifest.Serializer.Net.Annotations.Viewer" = $annotationOverlayVersion
             "IIIF.Manifest.Serializer.Net.ContentState.Viewer" = $regionLinkVersion
+            "IIIF.Manifest.Serializer.Net.Annotations.Editor" = $annotationDrawingVersion
             "IIIF.Manifest.Serializer.Net.Viewer.Core"     = $viewerCoreVersion
             "IIIF.Manifest.Serializer.Net.Viewer.Skia"     = $viewerSkiaVersion
             "IIIF.Manifest.Serializer.Net.Editor.Core"     = $editorCoreVersion
@@ -293,6 +297,13 @@ await document.SaveAsync();
 if (saved?.Contains(Rights.CcBy.Value) != true || document.HasChanges) throw new InvalidOperationException("Smoke test FAILED: the edited manifest was not saved.");
 document.History.Undo();
 if (roundTripped.Rights is not null) throw new InvalidOperationException("Smoke test FAILED: the edit was not undone.");
+
+// Annotations.Editor: a rectangle that the user draws becomes an annotation.
+IInteractiveOverlay drawing = new AnnotationDrawing(() => document, _ => Task.FromResult<string?>("Drawn")) { Tool = AnnotationTool.Rectangle };
+var context = new OverlayContext(navigator.CurrentView, panZoom.Viewport, 1);
+drawing.BeginDrag(context, 200, 200);
+drawing.EndDrag(context, 300, 300);
+if (new AnnotationOverlay().HitTest(navigator.CurrentView, new ContentPoint(500, 500)).SingleOrDefault()?.GetText() != "Drawn") throw new InvalidOperationException("Smoke test FAILED: the drawn annotation is missing.");
 
 Console.WriteLine("PACKAGE SMOKE TEST PASSED");
 Console.WriteLine(json);
@@ -422,4 +433,4 @@ finally {
     Remove-Item -Recurse -Force $smokeDir -ErrorAction SilentlyContinue
 }
 
-Write-Host "`nPackage smoke test PASSED for core ($coreVersion), NavPlace ($navPlaceVersion), Georeference ($georeferenceVersion), TextGranularity ($textGranularityVersion), PhysicalDimensions ($physicalDimensionsVersion), PhysicalDimensions.Viewer ($scaleBarVersion), Annotations.Viewer ($annotationOverlayVersion), ContentState.Viewer ($regionLinkVersion), Viewer.Core ($viewerCoreVersion), Viewer.Skia ($viewerSkiaVersion), Viewer.Wpf ($viewerWpfVersion), Viewer.Maui ($viewerMauiVersion), Editor.Core ($editorCoreVersion), Editor.Wpf ($editorWpfVersion), Editor.Maui ($editorMauiVersion)." -ForegroundColor Green
+Write-Host "`nPackage smoke test PASSED for core ($coreVersion), NavPlace ($navPlaceVersion), Georeference ($georeferenceVersion), TextGranularity ($textGranularityVersion), PhysicalDimensions ($physicalDimensionsVersion), PhysicalDimensions.Viewer ($scaleBarVersion), Annotations.Viewer ($annotationOverlayVersion), ContentState.Viewer ($regionLinkVersion), Annotations.Editor ($annotationDrawingVersion), Viewer.Core ($viewerCoreVersion), Viewer.Skia ($viewerSkiaVersion), Viewer.Wpf ($viewerWpfVersion), Viewer.Maui ($viewerMauiVersion), Editor.Core ($editorCoreVersion), Editor.Wpf ($editorWpfVersion), Editor.Maui ($editorMauiVersion)." -ForegroundColor Green

@@ -17,6 +17,7 @@
         <Project Path="extensions/IIIF.Manifest.Serializer.Net.PhysicalDimensions.Viewer/IIIF.Manifest.Serializer.Net.PhysicalDimensions.Viewer.csproj" />
         <Project Path="extensions/IIIF.Manifest.Serializer.Net.Annotations.Viewer/IIIF.Manifest.Serializer.Net.Annotations.Viewer.csproj" />
         <Project Path="extensions/IIIF.Manifest.Serializer.Net.ContentState.Viewer/IIIF.Manifest.Serializer.Net.ContentState.Viewer.csproj" />
+        <Project Path="extensions/IIIF.Manifest.Serializer.Net.Annotations.Editor/IIIF.Manifest.Serializer.Net.Annotations.Editor.csproj" />
         <Project Path="extensions/IIIF.Manifest.Serializer.Net.TextGranularity/IIIF.Manifest.Serializer.Net.TextGranularity.csproj" />
     </Folder>
     <Folder Name="/Solution Items/">

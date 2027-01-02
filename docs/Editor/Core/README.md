@@ -146,6 +146,7 @@ position after the move.
 | --- | --- |
 | Canvases, and the items of collections, canvases, and annotation pages | `Insert`, `Remove`, `Move` |
 | Images and other annotations of a canvas | `AddAnnotation` |
+| Annotation pages beside the items of a canvas, e.g. with comments | `InsertAnnotationPage`, and `Remove` and `Move` |
 | Behavior | `AddBehavior`, `RemoveBehavior` |
 | Metadata | `InsertMetadata`, `RemoveMetadata`, `MoveMetadata`, `ReplaceMetadata` |
 | Properties | `SetLabel`, `SetSummary`, `SetRights`, `SetRequiredStatement`, and `Set` for others whose setter can restore the old value |

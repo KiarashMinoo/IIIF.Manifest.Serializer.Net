@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <PackageId>IIIF.Manifest.Serializer.Net.Annotations.Editor</PackageId>
+        <Title>IIIF Manifest Serializer .NET Annotation Drawing</Title>
+        <Description>Lets the user draw a rectangle or a polygon on a page in the IIIF editors for WPF and .NET MAUI, and saves it with a text as an annotation in the manifest. Can be undone like every other edit. A plug-in: the editors don't depend on it.</Description>
+        <PackageTags>iiif;editor;annotation;web-annotation;comments;drawing;polygon;svg;wpf;maui;skiasharp</PackageTags>
+    </PropertyGroup>
+    <ItemGroup>
+        <Compile Include="..\..\viewer\IIIF.Manifest.Serializer.Net.Viewer.Core\IsExternalInit.cs" Link="IsExternalInit.cs"/>
+        <ProjectReference Include="..\..\editor\IIIF.Manifest.Serializer.Net.Editor.Core\IIIF.Manifest.Serializer.Net.Editor.Core.csproj"/>
+        <ProjectReference Include="..\..\viewer\IIIF.Manifest.Serializer.Net.Viewer.Skia\IIIF.Manifest.Serializer.Net.Viewer.Skia.csproj"/>
+    </ItemGroup>
+</Project>

@@ -196,6 +196,28 @@ public class EditHistoryTests
     }
 
     [Fact]
+    public void InsertAnnotationPage_Should_AddItBesideTheItems()
+    {
+        var canvas = CreateCanvas("c");
+        var last = new AnnotationPage("last");
+        canvas.AddAnnotationPageReference(last);
+        canvas.AcceptChanges();
+        var items = canvas.Items.ToList();
+        var (first, end) = (new AnnotationPage("first"), new AnnotationPage("end"));
+        var history = new EditHistory();
+
+        history.Execute(EditCommands.InsertAnnotationPage(canvas, first, 0));
+        history.Execute(EditCommands.InsertAnnotationPage(canvas, end));
+        canvas.Annotations.Should().Equal(first, last, end);
+        canvas.Items.Should().Equal(items);
+
+        history.Undo();
+        history.Undo();
+        canvas.Annotations.Should().Equal(last);
+        canvas.HasChanges.Should().BeFalse();
+    }
+
+    [Fact]
     public void Undo_Should_KeepFollowingAValueThatWasRemoved()
     {
         var statement = new RequiredStatement(new Label("l"), new Description("v"));

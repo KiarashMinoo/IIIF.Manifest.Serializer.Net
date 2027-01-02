@@ -191,6 +191,8 @@ if (editor.Document is { Resource: Manifest manifest } document && editor.Select
 ```
 
 `EditCommands.Group` makes one step of several commands, and `IEditCommand` is for changes that `EditCommands` has no method for.
+
+To let the user draw annotations on a page, add the plug-in [Annotations.Editor](../Extensions/Annotations.Editor/README.md).
 [Editor.Core](./Core/README.md#undo-and-redo) lists all commands and rules.
 
 [↑ Back to top](#contents)
@@ -209,7 +211,7 @@ Export writes a copy and leaves `HasChanges` as it is. What the library can't re
 
 ## Sample applications
 
-Both samples open a manifest by address or from a file, save it, and have a button of their own that removes a canvas. Their view
+Both samples open a manifest by address or from a file, save it, draw annotations on it, and have a button of their own that removes a canvas. Their view
 models also ask for a file name, warn before changes are lost, and replace the file only after all of it was written.
 
 | Sample | Needs | Command |

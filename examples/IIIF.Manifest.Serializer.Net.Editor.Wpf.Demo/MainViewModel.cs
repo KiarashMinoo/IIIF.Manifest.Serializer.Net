@@ -57,7 +57,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     public string Message
     {
         get;
-        private set => Set(ref field, value);
+        set => Set(ref field, value);
     } = string.Empty;
 
     public void Dispose()
@@ -70,6 +70,21 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     public bool CanDiscardChanges()
     {
         return Document is not { HasChanges: true } || MessageBox.Show("Discard the changes?", "IIIF Editor", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes;
+    }
+
+    /// <summary>Annotations can only be saved in 3.0. Asks the user before a 2.x document becomes one.</summary>
+    /// <returns>Whether the document can have annotations now.</returns>
+    public bool UseVersionWithAnnotations()
+    {
+        if (Document is not { } document) return false;
+        if (document.Version == IiifPresentationVersion.V3_0) return true;
+        if (MessageBox.Show("Annotations can only be saved in version 3.0. Convert this 2.x document?", "IIIF Editor", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return false;
+
+        document.Version = IiifPresentationVersion.V3_0;
+        // Not over the original.
+        _path = null;
+        UpdateState();
+        return true;
     }
 
     private async Task OpenFileAsync()
