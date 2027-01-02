@@ -23,6 +23,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\..\viewer\IIIF.Manifest.Serializer.Net.Viewer.Maui\IIIF.Manifest.Serializer.Net.Viewer.Maui.csproj"/>
+        <ProjectReference Include="..\..\extensions\IIIF.Manifest.Serializer.Net.PhysicalDimensions.Viewer\IIIF.Manifest.Serializer.Net.PhysicalDimensions.Viewer.csproj"/>
     </ItemGroup>
 
 </Project>

@@ -14,11 +14,11 @@ workflow YAML.
 
 ## Packaging
 
-- [ ] Root `Directory.Build.props`'s `<Version>` reflects the intended version for all 11 packages; the `Directory.Build.props` files under `extensions/`, `viewer/`, and `editor/` import it and do not define a separate package version.
+- [ ] Root `Directory.Build.props`'s `<Version>` reflects the intended version for all 13 packages; the `Directory.Build.props` files under `extensions/`, `viewer/`, and `editor/` import it and do not define a separate package version.
 - [ ] Package metadata verified: `Authors`/`Company`/`Product`/license expression/repository URL in `Directory.Build.props` are current and match this repository (see "License metadata" below).
 - [ ] `dotnet test tests/IIIF.Manifest.Serializer.Net.Viewer.Wpf.Tests` and then `dotnet test tests/IIIF.Manifest.Serializer.Net.Editor.Wpf.Tests` pass on a Windows computer. Don't run them together, since both need the focus. The workflows only build these tests.
 - [ ] The `maui` job of `ci.yml` passes, and `examples/IIIF.Manifest.Serializer.Net.Viewer.Maui.Demo` and `examples/IIIF.Manifest.Serializer.Net.Editor.Maui.Demo` were tried on a device of each platform if the controls have changed. Input, sign-in, pickers, and sharing on a device have no automated tests.
-- [ ] `./scripts/smoke-test-packages.ps1` passes locally - packs all 11 packages, installs them into a throwaway clean console app, and the WPF and MAUI packages into apps of their own, from the packed files (never a `ProjectReference`), and confirms a Manifest with a navPlace extension actually builds/serializes/round-trips through the *published artifact*, not just the in-repo project. This also runs automatically in `publish-nuget.yml`'s `release` job, before packages are uploaded/published - a failure there blocks the `publish-nuget-oidc` job entirely.
+- [ ] `./scripts/smoke-test-packages.ps1` passes locally - packs all 13 packages, installs them into a throwaway clean console app, and the WPF and MAUI packages into apps of their own, from the packed files (never a `ProjectReference`), and confirms a Manifest with a navPlace extension actually builds/serializes/round-trips through the *published artifact*, not just the in-repo project. This also runs automatically in `publish-nuget.yml`'s `release` job, before packages are uploaded/published - a failure there blocks the `publish-nuget-oidc` job entirely.
 - [ ] README install example (`docs/README.md`'s "Install" section) matches the actual package IDs and current version.
 
 ## License

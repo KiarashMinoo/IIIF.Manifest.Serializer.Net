@@ -1,7 +1,9 @@
 using System.Collections.Concurrent;
+using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Media;
 using IIIF.Manifests.Serializer.Nodes;
+using IIIF.Manifests.Serializer.Viewer.Skia;
 
 namespace IIIF.Manifests.Serializer.Viewer.Wpf;
 
@@ -146,6 +148,12 @@ public partial class IiifManifestViewer
         get => (Color)GetValue(HighlightColorProperty);
         set => SetValue(HighlightColorProperty, value);
     }
+
+    /// <summary>
+    ///     What is drawn above the images and <see cref="Highlights" />, in this order, e.g. the scale bar of an extension
+    ///     package. Empty by default. If an overlay changes its looks, add it again or wait until the view moves.
+    /// </summary>
+    public ObservableCollection<IViewerOverlay> Overlays { get; } = [];
 
     /// <summary>
     ///     Image files that the viewer shows instead of downloading them, by URL, e.g. because they aren't published yet.

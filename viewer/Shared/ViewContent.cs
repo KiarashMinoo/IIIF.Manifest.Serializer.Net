@@ -52,4 +52,24 @@ internal static class ViewContent
                 else surface.DrawRect(rect, paint);
             }
     }
+
+    /// <summary>Draws what other packages or the application have added to the viewer.</summary>
+    public static void PaintOverlays(SKCanvas surface, CanvasView? view, Viewport viewport, IReadOnlyCollection<IViewerOverlay> overlays, double density)
+    {
+        if (view is null || viewport.IsEmpty || overlays.Count == 0) return;
+
+        var context = new OverlayContext(view, viewport, density);
+        foreach (var overlay in overlays)
+        {
+            var saved = surface.Save();
+            try
+            {
+                overlay.Paint(surface, context);
+            }
+            finally
+            {
+                surface.RestoreToCount(saved);
+            }
+        }
+    }
 }

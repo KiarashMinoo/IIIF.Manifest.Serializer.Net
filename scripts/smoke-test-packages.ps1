@@ -59,6 +59,8 @@ if (-not $SkipPack) {
         "extensions/IIIF.Manifest.Serializer.Net.NavPlace/IIIF.Manifest.Serializer.Net.NavPlace.csproj",
         "extensions/IIIF.Manifest.Serializer.Net.Georeference/IIIF.Manifest.Serializer.Net.Georeference.csproj",
         "extensions/IIIF.Manifest.Serializer.Net.TextGranularity/IIIF.Manifest.Serializer.Net.TextGranularity.csproj",
+        "extensions/IIIF.Manifest.Serializer.Net.PhysicalDimensions/IIIF.Manifest.Serializer.Net.PhysicalDimensions.csproj",
+        "extensions/IIIF.Manifest.Serializer.Net.PhysicalDimensions.Viewer/IIIF.Manifest.Serializer.Net.PhysicalDimensions.Viewer.csproj",
         "viewer/IIIF.Manifest.Serializer.Net.Viewer.Core/IIIF.Manifest.Serializer.Net.Viewer.Core.csproj",
         "viewer/IIIF.Manifest.Serializer.Net.Viewer.Skia/IIIF.Manifest.Serializer.Net.Viewer.Skia.csproj",
         "viewer/IIIF.Manifest.Serializer.Net.Viewer.Wpf/IIIF.Manifest.Serializer.Net.Viewer.Wpf.csproj",
@@ -98,6 +100,8 @@ $coreVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net"
 $navPlaceVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.NavPlace"
 $georeferenceVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.Georeference"
 $textGranularityVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.TextGranularity"
+$physicalDimensionsVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.PhysicalDimensions"
+$scaleBarVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.PhysicalDimensions.Viewer"
 $viewerCoreVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.Viewer.Core"
 $viewerSkiaVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.Viewer.Skia"
 $viewerWpfVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.Viewer.Wpf"
@@ -110,6 +114,8 @@ Write-Host "Core package version: $coreVersion" -ForegroundColor Cyan
 Write-Host "NavPlace package version: $navPlaceVersion" -ForegroundColor Cyan
 Write-Host "Georeference package version: $georeferenceVersion" -ForegroundColor Cyan
 Write-Host "TextGranularity package version: $textGranularityVersion" -ForegroundColor Cyan
+Write-Host "PhysicalDimensions package version: $physicalDimensionsVersion" -ForegroundColor Cyan
+Write-Host "PhysicalDimensions.Viewer package version: $scaleBarVersion" -ForegroundColor Cyan
 Write-Host "Viewer.Core package version: $viewerCoreVersion" -ForegroundColor Cyan
 Write-Host "Viewer.Skia package version: $viewerSkiaVersion" -ForegroundColor Cyan
 Write-Host "Viewer.Wpf package version: $viewerWpfVersion" -ForegroundColor Cyan
@@ -179,6 +185,8 @@ try {
             "IIIF.Manifest.Serializer.Net.NavPlace"        = $navPlaceVersion
             "IIIF.Manifest.Serializer.Net.Georeference"    = $georeferenceVersion
             "IIIF.Manifest.Serializer.Net.TextGranularity" = $textGranularityVersion
+            "IIIF.Manifest.Serializer.Net.PhysicalDimensions" = $physicalDimensionsVersion
+            "IIIF.Manifest.Serializer.Net.PhysicalDimensions.Viewer" = $scaleBarVersion
             "IIIF.Manifest.Serializer.Net.Viewer.Core"     = $viewerCoreVersion
             "IIIF.Manifest.Serializer.Net.Viewer.Skia"     = $viewerSkiaVersion
             "IIIF.Manifest.Serializer.Net.Editor.Core"     = $editorCoreVersion
@@ -215,12 +223,16 @@ manifest.SetNavPlace(new NavPlace("https://example.org/iiif/navplace")
     .AddFeature(new Feature("https://example.org/iiif/feature/1")
         .SetGeometry(new Geometry(GeometryType.Point).AddCoordinate(new CoordinateItem(-73.9857, 40.7484)))));
 
+// Physical Dimensions extension: 800 x 1000 units of 0.25 mm.
+canvas.SetPhysicalDimensions(0.25, PhysicalUnit.Millimeter);
+
 var json = IiifSerializer.Serialize(manifest);
 var roundTripped = IiifSerializer.DeserializeManifest(json);
 
 if (roundTripped.Id != manifest.Id) throw new InvalidOperationException("Smoke test FAILED: manifest id did not round-trip.");
 if (roundTripped.Items.Count != 1) throw new InvalidOperationException("Smoke test FAILED: canvas item did not round-trip.");
 if (roundTripped.NavPlace is null) throw new InvalidOperationException("Smoke test FAILED: navPlace extension did not round-trip.");
+if (roundTripped.Items.OfType<Canvas>().Single().PhysicalSize is not { Width: 200, Height: 250 }) throw new InvalidOperationException("Smoke test FAILED: the physical size did not round-trip.");
 if (!json.Contains("\"type\": \"Manifest\"")) throw new InvalidOperationException("Smoke test FAILED: unexpected V3 output shape.");
 
 // Viewer.Core: turn an info.json document into a tile URL.
@@ -240,6 +252,10 @@ var panZoom = new PanZoomController();
 panZoom.SetContentSize(800, 1000);
 panZoom.SetViewSize(400, 500);
 if (panZoom.Viewport.Scale != 0.5) throw new InvalidOperationException($"Smoke test FAILED: unexpected scale {panZoom.Viewport.Scale}.");
+
+// PhysicalDimensions.Viewer: 160 pixels are 80 mm at this zoom, so the bar is 5 cm long.
+var scale = new ScaleBar().Measure(new OverlayContext(navigator.CurrentView, panZoom.Viewport, 1));
+if (scale is not { Value: 5, Unit: "cm", Pixels: 100 }) throw new InvalidOperationException($"Smoke test FAILED: unexpected scale bar {scale}.");
 
 // Editor.Core: change the manifest, save it, and take the change back.
 string? saved = null;
@@ -385,4 +401,4 @@ finally {
     Remove-Item -Recurse -Force $smokeDir -ErrorAction SilentlyContinue
 }
 
-Write-Host "`nPackage smoke test PASSED for core ($coreVersion), NavPlace ($navPlaceVersion), Georeference ($georeferenceVersion), TextGranularity ($textGranularityVersion), Viewer.Core ($viewerCoreVersion), Viewer.Skia ($viewerSkiaVersion), Viewer.Wpf ($viewerWpfVersion), Viewer.Maui ($viewerMauiVersion), Editor.Core ($editorCoreVersion), Editor.Wpf ($editorWpfVersion), Editor.Maui ($editorMauiVersion)." -ForegroundColor Green
+Write-Host "`nPackage smoke test PASSED for core ($coreVersion), NavPlace ($navPlaceVersion), Georeference ($georeferenceVersion), TextGranularity ($textGranularityVersion), PhysicalDimensions ($physicalDimensionsVersion), PhysicalDimensions.Viewer ($scaleBarVersion), Viewer.Core ($viewerCoreVersion), Viewer.Skia ($viewerSkiaVersion), Viewer.Wpf ($viewerWpfVersion), Viewer.Maui ($viewerMauiVersion), Editor.Core ($editorCoreVersion), Editor.Wpf ($editorWpfVersion), Editor.Maui ($editorMauiVersion)." -ForegroundColor Green

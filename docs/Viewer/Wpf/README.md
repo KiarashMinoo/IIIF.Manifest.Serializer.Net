@@ -85,6 +85,7 @@ There are no pinch gestures. [Viewer.Maui](../Maui/README.md) has them.
 - The control doesn't notice changes inside a manifest that is already shown. Call `Refresh()` afterwards. It keeps the current canvas,
   the zoom, and the images that are still the same.
 - `Highlights` outlines canvases or parts of them, in `HighlightColor`.
+- `Overlays` draws your own or another package's `IViewerOverlay` above the images, e.g. the [scale bar](../../Extensions/PhysicalDimensions.Viewer/README.md).
 - `LocalImages` maps the addresses of images to files in memory, which are shown instead of downloading anything. Editors need this
   for images that aren't published yet.
 - To open an entry of the table of contents, call `GoTo(entry.Target)`. This also zooms to the part of the canvas that
@@ -131,7 +132,7 @@ handler, and pass the parts to the constructor of `ViewerConnection`.
 
 | Type | Kind | Summary | Key Members |
 | --- | --- | --- | --- |
-| `IiifManifestViewer` | control | Shows a manifest. | `Manifest`, `CurrentIndex`, `CurrentCanvas`, `CanvasCount`, `LayoutMode`, `Connection`, `ShowMessages`, `Texts`, `RestrictedImages`, `LoadError`, `Highlights`, `HighlightColor`, `LocalImages`, `ContentClicked`, `GoToNext`, `GoToPrevious`, `GoTo`, `ZoomBy`, `FitToView`, `Refresh`, `Retry` |
+| `IiifManifestViewer` | control | Shows a manifest. | `Manifest`, `CurrentIndex`, `CurrentCanvas`, `CanvasCount`, `LayoutMode`, `Connection`, `ShowMessages`, `Texts`, `RestrictedImages`, `LoadError`, `Highlights`, `HighlightColor`, `LocalImages`, `Overlays`, `ContentClicked`, `GoToNext`, `GoToPrevious`, `GoTo`, `ZoomBy`, `FitToView`, `Refresh`, `Retry` |
 | `ContentClickedEventArgs` | class | Where the user clicked. | `View`, `Point`, `Scale` |
 | `ViewerConnection` | class | How images are loaded, and whether users can sign in. | `CreateWithSignIn`, `FromHttpClient`, `ImageLoader`, `DataProvider`, `Authenticator`, `AuthenticationHost`, `Dispose` |
 | `ViewerTexts` | record | The control's own texts. | `SignIn`, `SignInFailed`, `Restricted`, `LoadFailed`, `Retry` |

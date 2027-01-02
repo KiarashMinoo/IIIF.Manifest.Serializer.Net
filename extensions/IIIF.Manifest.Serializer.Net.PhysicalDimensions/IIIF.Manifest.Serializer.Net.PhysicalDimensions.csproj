@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <PackageId>IIIF.Manifest.Serializer.Net.PhysicalDimensions</PackageId>
+        <Title>IIIF Manifest Serializer .NET Physical Dimensions Extension</Title>
+        <Description>Physical Dimensions service for IIIF Presentation API manifests: the real-world size of the object that a canvas shows, in millimeters, centimeters, or inches.</Description>
+        <PackageTags>iiif;manifest;presentation-api;physical-dimensions;physdim;ruler;scale</PackageTags>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="Newtonsoft.Json"/>
+    </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\..\src\IIIF.Manifest.Serializer.Net\IIIF.Manifest.Serializer.Net.csproj"/>
+    </ItemGroup>
+</Project>

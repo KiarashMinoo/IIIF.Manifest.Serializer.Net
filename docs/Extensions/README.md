@@ -1,6 +1,6 @@
 # Extensions
 
-3 independently-published NuGet packages that currently share the repository version and each add **3.0-only,
+5 independently-published NuGet packages that currently share the repository version and each add **3.0-only,
 spec-defined data** to any `BaseNode<T>` (the core SDK's shared descriptive-property base) via the
 core SDK's "additional properties" / extension-data mechanism. None of these packages need to
 modify the core SDK to work, and each ships as its own assembly and package.
@@ -10,8 +10,10 @@ modify the core SDK to work, and each ships as its own assembly and package.
 | navPlace | `IIIF.Manifest.Serializer.Net.NavPlace` | GeoJSON-shaped geolocation (`Point`/`LineString`/`Polygon`/`GeometryCollection`) attachable to `Collection`/`Manifest`/`Range`/`Canvas` | [./NavPlace/README.md](./NavPlace/README.md) |
 | Georeference | `IIIF.Manifest.Serializer.Net.Georeference` | The Georeference extension's map-registration Annotation (`motivation: "georeferencing"`), pixel-space `resourceCoords`, and the two allowed transformation algorithms | [./Georeference/README.md](./Georeference/README.md) |
 | Text Granularity | `IIIF.Manifest.Serializer.Net.TextGranularity` | The `page`/`block`/`paragraph`/`line`/`word`/`glyph` transcription-granularity vocabulary attachable to Annotations | [./TextGranularity/README.md](./TextGranularity/README.md) |
+| Physical Dimensions | `IIIF.Manifest.Serializer.Net.PhysicalDimensions` | The real size of what a canvas shows, as a service of the canvas | [./PhysicalDimensions/README.md](./PhysicalDimensions/README.md) |
+| Scale bar | `IIIF.Manifest.Serializer.Net.PhysicalDimensions.Viewer` | A plug-in for the viewers that shows the scale | [./PhysicalDimensions.Viewer/README.md](./PhysicalDimensions.Viewer/README.md) |
 
-All three share the C# root namespace `IIIF.Manifests.Serializer.Extensions` (with `.ResourceCoords`
+All of them share the C# root namespace `IIIF.Manifests.Serializer.Extensions` (with `.ResourceCoords`
 and `.Transformations` sub-namespaces inside the Georeference package) - the namespace does **not**
 distinguish which physical package/assembly a type ships in. Each package's own README states this
 explicitly and names the assembly in its Overview.
@@ -19,9 +21,10 @@ explicitly and names the assembly in its Overview.
 Georeference depends on navPlace (`ProjectReference` to
 `IIIF.Manifest.Serializer.Net.NavPlace.csproj`) because its Annotation body reuses navPlace's
 `NavPlace`/`Feature` FeatureCollection shape directly. navPlace and Text Granularity have no
-dependency on each other or on Georeference. All three depend on the core
+dependency on each other or on Georeference. PhysicalDimensions depends on no other extension, and
+PhysicalDimensions.Viewer on PhysicalDimensions and Viewer.Skia. The first four depend on the core
 `IIIF.Manifest.Serializer.Net` SDK project and on `Newtonsoft.Json`.
 
 See [`../README.md`](../README.md) for the core SDK overview and
 [`../SDK_VERSIONING_GUIDE.md`](../SDK_VERSIONING_GUIDE.md) for the milestone history behind these
-three extensions (Milestones 15-17 in particular).
+extensions (Milestones 15-17 and Round 35 in particular).

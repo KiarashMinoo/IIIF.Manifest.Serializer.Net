@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <PackageId>IIIF.Manifest.Serializer.Net.PhysicalDimensions.Viewer</PackageId>
+        <Title>IIIF Manifest Serializer .NET Physical Dimensions Scale Bar</Title>
+        <Description>Scale bar for the IIIF viewers for WPF and .NET MAUI, drawn from the Physical Dimensions service of the canvases. A plug-in: the viewers don't depend on it.</Description>
+        <PackageTags>iiif;viewer;physical-dimensions;physdim;ruler;scale-bar;wpf;maui;skiasharp</PackageTags>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\IIIF.Manifest.Serializer.Net.PhysicalDimensions\IIIF.Manifest.Serializer.Net.PhysicalDimensions.csproj"/>
+        <ProjectReference Include="..\..\viewer\IIIF.Manifest.Serializer.Net.Viewer.Skia\IIIF.Manifest.Serializer.Net.Viewer.Skia.csproj"/>
+    </ItemGroup>
+</Project>

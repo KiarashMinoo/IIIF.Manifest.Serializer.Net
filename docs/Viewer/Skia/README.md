@@ -111,6 +111,8 @@ the images.
 | `ImageLoadFailedEventArgs` | class | Describes a failed load. | `Source`, `Url`, `Exception` |
 | `IImageDataProvider` | interface | Fetches encoded images. | `GetImageDataAsync` |
 | `HttpImageDataProvider` | class | `IImageDataProvider` over a caller-owned `HttpClient`. | `GetImageDataAsync` |
+| `IViewerOverlay` | interface | Draws something above the images; the controls have a list of them. | `Paint` |
+| `OverlayContext` | record | What an overlay is drawn above. | `View`, `Viewport`, `Density` |
 
 Internal: `ImagePieceCache` (the LRU cache), `ImagePiece` and `ImagePieceKey` (a tile or rendition).
 

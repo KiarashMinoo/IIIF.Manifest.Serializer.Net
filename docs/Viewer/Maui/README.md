@@ -100,6 +100,7 @@ The control takes all touches, so it can't be scrolled as part of a `ScrollView`
 - To open an entry of the table of contents, call `GoTo(entry.Target)`. This also zooms to the part of the canvas that
   the entry refers to.
 - `Highlights` outlines canvases or parts of them, e.g. a selection, in the `HighlightColor`.
+- `Overlays` draws your own or another package's `IViewerOverlay` above the images, e.g. the [scale bar](../../Extensions/PhysicalDimensions.Viewer/README.md).
 - In a continuous scroll, the control only loads canvases that are visible.
 - The control frees its images when it is unloaded, e.g. because another page is shown, and loads them again afterwards.
 
@@ -145,7 +146,7 @@ from its `CreateHandler`, and pass the parts to the constructor of `ViewerConnec
 | Type | Kind | Summary | Key Members |
 | --- | --- | --- | --- |
 | `AppBuilderExtensions` | static class | Registers the control. | `UseIiifViewer` |
-| `IiifManifestViewer` | control | Shows a manifest. | `Manifest`, `CurrentIndex`, `CurrentCanvas`, `CanvasCount`, `LayoutMode`, `Connection`, `ShowMessages`, `Texts`, `RestrictedImages`, `LoadError`, `NextCommand`, `PreviousCommand`, `ZoomInCommand`, `ZoomOutCommand`, `GoToNext`, `GoToPrevious`, `GoTo`, `ZoomBy`, `FitToView`, `Retry`, `Refresh`, `LocalImages`, `Highlights`, `HighlightColor`, `MessageMargin`, `ContentTapped` |
+| `IiifManifestViewer` | control | Shows a manifest. | `Manifest`, `CurrentIndex`, `CurrentCanvas`, `CanvasCount`, `LayoutMode`, `Connection`, `ShowMessages`, `Texts`, `RestrictedImages`, `LoadError`, `NextCommand`, `PreviousCommand`, `ZoomInCommand`, `ZoomOutCommand`, `GoToNext`, `GoToPrevious`, `GoTo`, `ZoomBy`, `FitToView`, `Retry`, `Refresh`, `LocalImages`, `Overlays`, `Highlights`, `HighlightColor`, `MessageMargin`, `ContentTapped` |
 | `ContentTappedEventArgs` | class | A tap or click on the canvases. | `View`, `Point`, `Scale`, `Handled` |
 | `ViewerConnection` | class | How images are loaded, and whether users can sign in. | `CreateWithSignIn`, `FromHttpClient`, `ImageLoader`, `DataProvider`, `Authenticator`, `AuthenticationHost`, `Dispose` |
 | `ViewerTexts` | record | The control's own texts. | `SignIn`, `SignInFailed`, `Restricted`, `LoadFailed`, `Retry` |

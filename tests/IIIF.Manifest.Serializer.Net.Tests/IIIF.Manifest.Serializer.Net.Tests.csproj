@@ -29,10 +29,12 @@
         <ProjectReference Include="..\..\editor\IIIF.Manifest.Serializer.Net.Editor.Core\IIIF.Manifest.Serializer.Net.Editor.Core.csproj"/>
         <ProjectReference Include="..\..\extensions\IIIF.Manifest.Serializer.Net.Georeference\IIIF.Manifest.Serializer.Net.Georeference.csproj"/>
         <ProjectReference Include="..\..\extensions\IIIF.Manifest.Serializer.Net.NavPlace\IIIF.Manifest.Serializer.Net.NavPlace.csproj"/>
+        <ProjectReference Include="..\..\extensions\IIIF.Manifest.Serializer.Net.PhysicalDimensions\IIIF.Manifest.Serializer.Net.PhysicalDimensions.csproj"/>
         <ProjectReference Include="..\..\extensions\IIIF.Manifest.Serializer.Net.TextGranularity\IIIF.Manifest.Serializer.Net.TextGranularity.csproj"/>
         <ProjectReference Include="..\..\src\IIIF.Manifest.Serializer.Net\IIIF.Manifest.Serializer.Net.csproj"/>
         <ProjectReference Include="..\..\viewer\IIIF.Manifest.Serializer.Net.Viewer.Core\IIIF.Manifest.Serializer.Net.Viewer.Core.csproj"/>
         <ProjectReference Include="..\..\viewer\IIIF.Manifest.Serializer.Net.Viewer.Skia\IIIF.Manifest.Serializer.Net.Viewer.Skia.csproj"/>
+        <ProjectReference Include="..\..\extensions\IIIF.Manifest.Serializer.Net.PhysicalDimensions.Viewer\IIIF.Manifest.Serializer.Net.PhysicalDimensions.Viewer.csproj"/>
     </ItemGroup>
 
 </Project>

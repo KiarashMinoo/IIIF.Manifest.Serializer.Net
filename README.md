@@ -48,7 +48,7 @@ resources, image services, and related IIIF service payloads.
 - IIIF Content State 1.0 objects and `iiif-content` base64url encode/decode helpers.
 - Opt-in, version-aware validation for manifests, collections, and manifest JSON.
 - Recursive object-graph change tracking, including collection changes and manifest delta envelopes.
-- Extension packages for navPlace, Georeference, and Text Granularity.
+- Extension packages for navPlace, Georeference, Text Granularity, and Physical Dimensions, and a scale bar as a plug-in for the viewers.
 - A UI-independent viewer package that turns Image API 2.x/3.0 services into zoom levels, tile grids, and image URLs,
   lays out canvases as pages, spreads, or a scroll, builds a table of contents from the ranges, and handles IIIF Auth
   1.0/2.0 sign-in for restricted images.
@@ -77,7 +77,7 @@ resources, image services, and related IIIF service payloads.
 | Content Search API   | Search/autocomplete services and response/result models.                                                                                                         |
 | Change Discovery API | Ordered collections, ordered collection pages, activities, actors, targets, datasets, rights, and paging.                                                        |
 | Content State API    | Content-state annotation objects, targets, point selectors, and `iiif-content` codec helpers.                                                                    |
-| Extensions           | navPlace, Georeference, and Text Granularity packages.                                                                                                           |
+| Extensions           | navPlace, Georeference, Text Granularity, and Physical Dimensions packages.                                                                                       |
 
 ## Projects
 
@@ -87,6 +87,8 @@ resources, image services, and related IIIF service payloads.
 | `extensions/IIIF.Manifest.Serializer.Net.NavPlace`        | navPlace / GeoJSON-LD extension types.                                                                                                                               |
 | `extensions/IIIF.Manifest.Serializer.Net.Georeference`    | Georeference annotation, target, selector, and transformation types.                                                                                                 |
 | `extensions/IIIF.Manifest.Serializer.Net.TextGranularity` | Text Granularity extension values and helpers.                                                                                                                       |
+| `extensions/IIIF.Manifest.Serializer.Net.PhysicalDimensions` | Physical Dimensions service: the real size of what a canvas shows. |
+| `extensions/IIIF.Manifest.Serializer.Net.PhysicalDimensions.Viewer` | Scale bar for the viewers, as a plug-in. |
 | `viewer/IIIF.Manifest.Serializer.Net.Viewer.Core`         | Tile sources, canvas paging, table of contents, and sign-in for viewers, without any UI dependency.                                                                                       |
 | `viewer/IIIF.Manifest.Serializer.Net.Viewer.Skia`         | SkiaSharp rendering engine for viewers: pan/zoom, tile loading, and tile cache.                                                                                      |
 | `viewer/IIIF.Manifest.Serializer.Net.Viewer.Wpf`          | WPF viewer control with paging, input, data binding, and sign-in through WebView2.                                                                                   |
@@ -146,6 +148,8 @@ Install only the extension packages your application uses:
 dotnet add package IIIF.Manifest.Serializer.Net.NavPlace
 dotnet add package IIIF.Manifest.Serializer.Net.Georeference
 dotnet add package IIIF.Manifest.Serializer.Net.TextGranularity
+dotnet add package IIIF.Manifest.Serializer.Net.PhysicalDimensions
+dotnet add package IIIF.Manifest.Serializer.Net.PhysicalDimensions.Viewer
 ```
 
 For a viewer that requests image tiles, add the viewer core package. To have them drawn as well, add the SkiaSharp
@@ -285,8 +289,9 @@ The extension projects add spec-specific types and fluent helpers:
 - Georeference: georeferencing annotations, SVG selectors, targets, resource coordinates, and
   polynomial/thin-plate-spline transformations.
 - Text Granularity: `page`, `block`, `paragraph`, `line`, `word`, and `glyph`.
+- Physical Dimensions: `PhysicalDimensions`, `PhysicalSize`, and `SetPhysicalDimensions` for canvases, and a `ScaleBar` for the viewers.
 
-All three extension projects target `netstandard2.1` and reference the core package.
+All extension projects target `netstandard2.1` and reference the core package. The core package and the viewers never reference them.
 
 ## Cookbook Examples
 
@@ -362,6 +367,8 @@ describes the package as:
 | `IIIF.Manifest.Serializer.Net.NavPlace` | [navPlace package](https://www.nuget.org/packages/IIIF.Manifest.Serializer.Net.NavPlace) | [navPlace API](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Extensions/NavPlace/README.md) |
 | `IIIF.Manifest.Serializer.Net.Georeference` | [Georeference package](https://www.nuget.org/packages/IIIF.Manifest.Serializer.Net.Georeference) | [Georeference API](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Extensions/Georeference/README.md) |
 | `IIIF.Manifest.Serializer.Net.TextGranularity` | [Text Granularity package](https://www.nuget.org/packages/IIIF.Manifest.Serializer.Net.TextGranularity) | [Text Granularity API](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Extensions/TextGranularity/README.md) |
+| `IIIF.Manifest.Serializer.Net.PhysicalDimensions` | [Physical Dimensions package](https://www.nuget.org/packages/IIIF.Manifest.Serializer.Net.PhysicalDimensions) | [Physical Dimensions API](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Extensions/PhysicalDimensions/README.md) |
+| `IIIF.Manifest.Serializer.Net.PhysicalDimensions.Viewer` | [Scale bar package](https://www.nuget.org/packages/IIIF.Manifest.Serializer.Net.PhysicalDimensions.Viewer) | [Scale bar API](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Extensions/PhysicalDimensions.Viewer/README.md) |
 | `IIIF.Manifest.Serializer.Net.Viewer.Core` | [Viewer core package](https://www.nuget.org/packages/IIIF.Manifest.Serializer.Net.Viewer.Core) | [Viewer core API](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Viewer/Core/README.md) |
 | `IIIF.Manifest.Serializer.Net.Viewer.Skia` | [Viewer Skia package](https://www.nuget.org/packages/IIIF.Manifest.Serializer.Net.Viewer.Skia) | [Viewer Skia API](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Viewer/Skia/README.md) |
 | `IIIF.Manifest.Serializer.Net.Viewer.Wpf` | [Viewer WPF package](https://www.nuget.org/packages/IIIF.Manifest.Serializer.Net.Viewer.Wpf) | [Viewer WPF API](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Viewer/Wpf/README.md) |
@@ -407,6 +414,8 @@ locally before tagging.
   | &nbsp;&nbsp;[NavPlace](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Extensions/NavPlace/README.md) | 9 | 10 | ✓ |
   | &nbsp;&nbsp;[Georeference](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Extensions/Georeference/README.md) | 11 | 11 | ✓ |
   | &nbsp;&nbsp;[TextGranularity](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Extensions/TextGranularity/README.md) | 2 | 2 | ✓ |
+  | &nbsp;&nbsp;[PhysicalDimensions](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Extensions/PhysicalDimensions/README.md) | 4 | 4 | ✓ |
+  | &nbsp;&nbsp;[PhysicalDimensions.Viewer](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Extensions/PhysicalDimensions.Viewer/README.md) | 2 | 2 | ✓ |
   | [Helpers](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Helpers/README.md) | 6 | 6 | ✓ |
   | [Nodes](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Nodes/README.md) | 34 | 34 | ✓ |
   | [Properties](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Properties/README.md) | 65 | 65 | ✓ |

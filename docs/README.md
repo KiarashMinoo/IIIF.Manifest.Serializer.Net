@@ -59,6 +59,8 @@ Optional extension packages, each shipped independently but currently sharing th
 dotnet add package IIIF.Manifest.Serializer.Net.NavPlace
 dotnet add package IIIF.Manifest.Serializer.Net.Georeference
 dotnet add package IIIF.Manifest.Serializer.Net.TextGranularity
+dotnet add package IIIF.Manifest.Serializer.Net.PhysicalDimensions
+dotnet add package IIIF.Manifest.Serializer.Net.PhysicalDimensions.Viewer
 ```
 
 For a viewer that requests image tiles (see [Viewer.Core](Viewer/Core/README.md)), to have them drawn with
@@ -194,6 +196,8 @@ extensions/                           Separately published extension packages
   IIIF.Manifest.Serializer.Net.NavPlace          navPlace geolocation extension
   IIIF.Manifest.Serializer.Net.Georeference      Georeference (image-to-map) extension
   IIIF.Manifest.Serializer.Net.TextGranularity   Text Granularity extension
+  IIIF.Manifest.Serializer.Net.PhysicalDimensions         Physical Dimensions service
+  IIIF.Manifest.Serializer.Net.PhysicalDimensions.Viewer  Scale bar, a plug-in for the viewers
 viewer/                               Viewer packages
   IIIF.Manifest.Serializer.Net.Viewer.Core       UI-independent tile sources, canvas paging, table of contents, and sign-in
   IIIF.Manifest.Serializer.Net.Viewer.Skia       SkiaSharp rendering engine: pan/zoom, tile loading, tile cache
@@ -349,8 +353,10 @@ specifically does rely on a small, targeted preservation step in core (see
   polynomial/thin-plate-spline transformations and resource-coordinate pixel targets.
 - **TextGranularity** - the `page`/`block`/`paragraph`/`line`/`word`/`glyph` transcription-granularity
   vocabulary, attached to an Annotation.
+- **PhysicalDimensions** - the real size of what a canvas shows, as a service of the canvas.
+- **PhysicalDimensions.Viewer** - a scale bar that applications add to the `Overlays` of a viewer.
 
-All three explicitly expose an idempotent `Register()` (`NavPlaceExtensions.Register()`,
+The first three explicitly expose an idempotent `Register()` (`NavPlaceExtensions.Register()`,
 `GeoreferenceExtensions.Register()`, `TextGranularityExtensions.Register()`) for callers who want a
 deliberate bootstrap step; a static-constructor fallback (`Feature`'s, for the Annotation-body-dispatch
 case) means most usage works without ever calling it explicitly.
@@ -462,10 +468,12 @@ subfolders, `Properties/Services` has 4).
 
 - [Attributes](Attributes/README.md) `Types:10` `Files:10` `Diagrams:✓`
 - [ChangeTracking](ChangeTracking/README.md) `Types:4` `Files:4` `Diagrams:✓`
-- [Extensions](Extensions/README.md) `Types:22` `Files:23` `Diagrams:✓`
+- [Extensions](Extensions/README.md) `Types:28` `Files:29` `Diagrams:✓`
   - [NavPlace](Extensions/NavPlace/README.md) `Types:9` `Files:10` `Diagrams:✓`
   - [Georeference](Extensions/Georeference/README.md) `Types:11` `Files:11` `Diagrams:✓`
   - [TextGranularity](Extensions/TextGranularity/README.md) `Types:2` `Files:2` `Diagrams:✓`
+  - [PhysicalDimensions](Extensions/PhysicalDimensions/README.md) `Types:4` `Files:4` `Diagrams:✓`
+  - [PhysicalDimensions.Viewer](Extensions/PhysicalDimensions.Viewer/README.md) `Types:2` `Files:2` `Diagrams:✓`
 - [Helpers](Helpers/README.md) `Types:6` `Files:6` `Diagrams:✓`
 - [Nodes](Nodes/README.md) `Types:34` `Files:34` `Diagrams:✓`
   - [Contents](Nodes/Contents/README.md) `Types:0` `Files:0` `Diagrams:✓` *(pure grouping folder - 10 further content-type subfolders)*
