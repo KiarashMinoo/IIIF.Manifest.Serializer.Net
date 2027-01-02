@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <PackageId>IIIF.Manifest.Serializer.Net.ImageServer</PackageId>
+        <Title>IIIF Manifest Serializer .NET Image Server</Title>
+        <Description>Serves the images of an ASP.NET Core application through the IIIF Image API 3.0 and 2.1 (level 2), so that viewers can zoom into them by tiles.</Description>
+        <PackageTags>iiif;image-api;image-server;aspnetcore;tiles;deep-zoom;info-json;skiasharp</PackageTags>
+    </PropertyGroup>
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.AspNetCore.App"/>
+        <PackageReference Include="SkiaSharp"/>
+        <!-- SkiaSharp itself brings the native library only for Windows and macOS, and servers often run Linux. -->
+        <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies"/>
+        <InternalsVisibleTo Include="IIIF.Manifest.Serializer.Net.Tests"/>
+    </ItemGroup>
+</Project>

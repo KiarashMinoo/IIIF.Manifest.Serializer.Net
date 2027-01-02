@@ -93,6 +93,8 @@ was to reshape it into a **version-aware** SDK:
   both editors compile. See [`docs/Editor/Wpf/README.md`](docs/Editor/Wpf/README.md).
 - `mcp/IIIF.Manifest.Serializer.Net.Mcp` - an MCP server for AI assistants: validate, convert, and compare. A .NET tool that nothing references. What it
   may load is limited on purpose. See [`docs/Mcp/README.md`](docs/Mcp/README.md).
+- `server/IIIF.Manifest.Serializer.Net.ImageServer` - serves the images of an ASP.NET Core application through the Image API 3.0 and 2.1. It references no other package
+  of the SDK, and none references it. See [`docs/ImageServer/README.md`](docs/ImageServer/README.md).
 - `IIIF.Manifests.Serializer.Validation` - an opt-in, version-aware validation layer
   (`IiifValidator.ValidateManifest`/`ValidateCollection`/`ValidateJson`) separate from parsing,
   which stays tolerant by design. See [`docs/README.md`](docs/README.md#validation).

@@ -38,6 +38,7 @@
         <ProjectReference Include="..\..\extensions\IIIF.Manifest.Serializer.Net.Annotations.Viewer\IIIF.Manifest.Serializer.Net.Annotations.Viewer.csproj"/>
         <ProjectReference Include="..\..\extensions\IIIF.Manifest.Serializer.Net.ContentState.Viewer\IIIF.Manifest.Serializer.Net.ContentState.Viewer.csproj"/>
         <ProjectReference Include="..\..\mcp\IIIF.Manifest.Serializer.Net.Mcp\IIIF.Manifest.Serializer.Net.Mcp.csproj"/>
+        <ProjectReference Include="..\..\server\IIIF.Manifest.Serializer.Net.ImageServer\IIIF.Manifest.Serializer.Net.ImageServer.csproj"/>
     </ItemGroup>
 
 </Project>
