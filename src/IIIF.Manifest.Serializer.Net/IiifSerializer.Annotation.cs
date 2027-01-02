@@ -213,9 +213,9 @@ public static partial class IiifSerializer
     {
         var resource = BuildV3AnnotationResource(body, canvas);
         if (resource is TrackableObject node)
-            foreach (var key in ProvenanceProperties.Append("purpose"))
-                // A type from the registry may have read the property itself.
-                if (!node.ElementDescriptors.ContainsKey(key)) ReadV3AdditionalProperty(body, node, key);
+            // A type from the registry may have read the property itself.
+            foreach (var key in ProvenanceProperties.Append("purpose").Where(key => !node.ElementDescriptors.ContainsKey(key)))
+                ReadV3AdditionalProperty(body, node, key);
 
         return resource;
     }

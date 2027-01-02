@@ -105,7 +105,6 @@ public class IiifManifestViewerTests
         });
     }
 
-    // Like the example in docs/Viewer/README.md.
     [Fact]
     public Task Xaml_Should_ShowAManifestFromJson_AndBindToTheViewModel()
     {

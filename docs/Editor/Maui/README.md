@@ -177,7 +177,7 @@ Save runs `EditorDocument.SaveCommand`, and the editor shows a message if it fai
 | `EditorToolbarTexts` | record | Texts of the buttons. | `Undo`, `Redo`, `AddImage`, `Validate`, `Export`, `Save`, `More`, `Cancel` |
 
 Internal: `TreeList` and `TreeRow` (a tree as an indented list, since MAUI has no tree view), `IssueList`,
-`EditorDialogs` (pickers, questions, and sharing; tests replace it), `Theme`, and `IconButton`.
+`EditorDialogs` (pickers, questions, and sharing; tests replace it), `Theme`, and `IconButton` (its source is in Viewer.Maui).
 
 [↑ Back to top](#contents)
 

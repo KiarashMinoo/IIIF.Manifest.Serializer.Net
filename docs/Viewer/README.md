@@ -57,6 +57,9 @@ public sealed class BookViewModel : INotifyPropertyChanged
 
 `DeserializeManifest` reads Presentation API 2.0, 2.1, and 3.0, and the controls show all of them.
 
+Both packages also have a `ViewerToolbar`, which puts buttons for paging and zooming and the table of contents around the viewer. It is
+optional: the viewer works without it, and has commands for buttons of your own.
+
 [↑ Back to top](#contents)
 
 ## WPF
@@ -72,12 +75,10 @@ The project has to target `net10.0-windows10.0.19041.0` or later.
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:iiif="clr-namespace:IIIF.Manifests.Serializer.Viewer.Wpf;assembly=IIIF.Manifest.Serializer.Net.Viewer.Wpf">
-    <DockPanel>
-        <Button DockPanel.Dock="Bottom" Content="Next" Command="NavigationCommands.NextPage"
-                CommandTarget="{Binding ElementName=Viewer}" />
-        <iiif:IiifManifestViewer x:Name="Viewer" Background="#202020"
+    <iiif:ViewerToolbar>
+        <iiif:IiifManifestViewer Background="#202020"
                                  Manifest="{Binding Manifest}" CurrentIndex="{Binding CurrentIndex}" />
-    </DockPanel>
+    </iiif:ViewerToolbar>
 </Window>
 ```
 
@@ -117,11 +118,10 @@ builder.UseMauiApp<App>().UseIiifViewer();
              xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:iiif="clr-namespace:IIIF.Manifests.Serializer.Viewer.Maui;assembly=IIIF.Manifest.Serializer.Net.Viewer.Maui">
-    <Grid RowDefinitions="*,Auto">
-        <iiif:IiifManifestViewer x:Name="Viewer" BackgroundColor="#202020"
+    <iiif:ViewerToolbar>
+        <iiif:IiifManifestViewer BackgroundColor="#202020"
                                  Manifest="{Binding Manifest}" CurrentIndex="{Binding CurrentIndex}" />
-        <Button Grid.Row="1" Text="Next" Command="{Binding NextCommand, Source={x:Reference Viewer}}" />
-    </Grid>
+    </iiif:ViewerToolbar>
 </ContentPage>
 ```
 
@@ -164,4 +164,4 @@ models also show how to report errors.
 ## See Also
 
 - [`../README.md`](../README.md) for reading, writing, and validating manifests
-- [`../SDK_VERSIONING_GUIDE.md`](../SDK_VERSIONING_GUIDE.md), Rounds 20 to 26, for the design decisions
+- [`../SDK_VERSIONING_GUIDE.md`](../SDK_VERSIONING_GUIDE.md), Rounds 20 to 26 and 36, for the design decisions

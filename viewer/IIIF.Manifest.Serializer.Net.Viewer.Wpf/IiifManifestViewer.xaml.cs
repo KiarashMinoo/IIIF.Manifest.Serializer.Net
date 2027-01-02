@@ -16,11 +16,15 @@ namespace IIIF.Manifests.Serializer.Viewer.Wpf;
 /// </summary>
 /// <remarks>
 ///     Handles the commands <see cref="NavigationCommands.NextPage" />, <see cref="NavigationCommands.PreviousPage" />,
-///     <see cref="NavigationCommands.IncreaseZoom" />, and <see cref="NavigationCommands.DecreaseZoom" />, so buttons only
-///     need this control as their command target. Memory is released while the control isn't loaded, e.g. on a hidden tab.
+///     <see cref="NavigationCommands.IncreaseZoom" />, <see cref="NavigationCommands.DecreaseZoom" />, and
+///     <see cref="FitToViewCommand" />, so buttons only need this control as their command target. <see cref="ViewerToolbar" /> has such buttons.
+///     Memory is released while the control isn't loaded, e.g. on a hidden tab.
 /// </remarks>
 public partial class IiifManifestViewer : UserControl
 {
+    /// <summary>Calls <see cref="FitToView" /> of the viewer that is the command target.</summary>
+    public static readonly RoutedUICommand FitToViewCommand = new("Fit whole page", "FitToView", typeof(IiifManifestViewer));
+
     private readonly PanZoomController _panZoom = new();
     private readonly HashSet<int> _requested = [];
     private readonly SortedDictionary<int, LoadedImages> _images = [];
@@ -56,6 +60,7 @@ public partial class IiifManifestViewer : UserControl
         AddCommand(NavigationCommands.PreviousPage, () => GoToPrevious(), () => _navigator?.CanGoToPrevious == true);
         AddCommand(NavigationCommands.IncreaseZoom, () => ZoomBy(ZoomStep), () => _navigator is not null);
         AddCommand(NavigationCommands.DecreaseZoom, () => ZoomBy(1 / ZoomStep), () => _navigator is not null);
+        AddCommand(FitToViewCommand, FitToView, () => _navigator?.CurrentCanvas is not null);
     }
 
     /// <summary>
@@ -63,6 +68,11 @@ public partial class IiifManifestViewer : UserControl
     ///     glides doesn't count.
     /// </summary>
     public event EventHandler<ContentClickedEventArgs>? ContentClicked;
+
+    /// <summary>Raised when another canvas is current or <see cref="Navigator" /> was replaced. Both are up to date then, while bound properties may not be.</summary>
+    internal event EventHandler? PositionChanged;
+
+    internal CanvasNavigator? Navigator => _navigator;
 
     /// <summary>What part of the current canvases is on screen, in device pixels.</summary>
     internal Viewport Viewport => _panZoom.Viewport;
@@ -241,6 +251,7 @@ public partial class IiifManifestViewer : UserControl
         }
 
         CommandManager.InvalidateRequerySuggested();
+        PositionChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void ShowView()
