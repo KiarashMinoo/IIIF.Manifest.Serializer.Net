@@ -8,9 +8,6 @@
         <!-- There is no platform code here, so one library fits all platforms and needs no workload. -->
         <TargetFramework>net10.0</TargetFramework>
         <SkipValidateMauiImplicitPackageReferences>true</SkipValidateMauiImplicitPackageReferences>
-        <!-- Not published before issue #43, which finishes the editor and adds it to the release. -->
-        <IsPackable>false</IsPackable>
-        <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="Microsoft.Maui.Controls"/>

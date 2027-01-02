@@ -81,10 +81,14 @@ jobs:
         viewer/IIIF.Manifest.Serializer.Net.Viewer.Skia/IIIF.Manifest.Serializer.Net.Viewer.Skia.csproj
         viewer/IIIF.Manifest.Serializer.Net.Viewer.Wpf/IIIF.Manifest.Serializer.Net.Viewer.Wpf.csproj
         viewer/IIIF.Manifest.Serializer.Net.Viewer.Maui/IIIF.Manifest.Serializer.Net.Viewer.Maui.csproj
+        editor/IIIF.Manifest.Serializer.Net.Editor.Core/IIIF.Manifest.Serializer.Net.Editor.Core.csproj
+        editor/IIIF.Manifest.Serializer.Net.Editor.Wpf/IIIF.Manifest.Serializer.Net.Editor.Wpf.csproj
+        editor/IIIF.Manifest.Serializer.Net.Editor.Maui/IIIF.Manifest.Serializer.Net.Editor.Maui.csproj
       test-command: |
         dotnet test tests/IIIF.Manifest.Serializer.Net.Tests/IIIF.Manifest.Serializer.Net.Tests.csproj --configuration Release --no-build
         dotnet test tests/IIIF.Manifest.Serializer.Net.ArchTests/IIIF.Manifest.Serializer.Net.ArchTests.csproj --configuration Release --no-build
         dotnet test tests/IIIF.Manifest.Serializer.Net.Viewer.Maui.Tests/IIIF.Manifest.Serializer.Net.Viewer.Maui.Tests.csproj --configuration Release --no-build
+        dotnet test tests/IIIF.Manifest.Serializer.Net.Editor.Maui.Tests/IIIF.Manifest.Serializer.Net.Editor.Maui.Tests.csproj --configuration Release --no-build
       # pack-solution.ps1 (used by reusable-ci.yml's Pack step) writes to artifacts/pkg, not
       # smoke-test-packages.ps1's own default (artifacts/packages) -- point it at the right dir.
       post-pack-command: pwsh ./scripts/smoke-test-packages.ps1 -SkipPack -PackagesDir artifacts/pkg -RequireAllPlatforms

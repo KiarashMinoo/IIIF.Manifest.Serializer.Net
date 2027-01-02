@@ -10,9 +10,6 @@
         <UseWPF>true</UseWPF>
         <!-- Lets the solution build on Linux, where CI runs. -->
         <EnableWindowsTargeting>true</EnableWindowsTargeting>
-        <!-- Not published before issue #43, which finishes the editor and adds it to the release. -->
-        <IsPackable>false</IsPackable>
-        <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
     </PropertyGroup>
     <ItemGroup>
         <ProjectReference Include="..\..\viewer\IIIF.Manifest.Serializer.Net.Viewer.Wpf\IIIF.Manifest.Serializer.Net.Viewer.Wpf.csproj"/>

@@ -54,11 +54,11 @@ resources, image services, and related IIIF service payloads.
   1.0/2.0 sign-in for restricted images.
 - A SkiaSharp rendering engine for viewers: pan, zoom, inertia, on-demand tile loading, and a tile cache.
 - A WPF control that shows manifests, with mouse and keyboard input, data binding, and a sign-in window.
-- A UI-independent editor package (not published yet): finds annotations on a canvas, shares a selection between views, and has
+- A UI-independent editor package: finds annotations on a canvas, shares a selection between views, and has
   tree view models for the document and its ranges, undo and redo, a property inspector, and saving with validation.
-- .NET MAUI controls for an editor (not published yet): images and structure with one selection, and a toolbar, for phones and
+- .NET MAUI controls for an editor: images and structure with one selection, and a toolbar, for phones and
   wide windows.
-- WPF controls for an editor (not published yet): tree, images, and properties side by side, a toolbar, and keyboard shortcuts.
+- WPF controls for an editor: tree, images, and properties side by side, a toolbar, and keyboard shortcuts.
 - A .NET MAUI control for Android, iOS, macOS, and Windows, with touch input, data binding, and a sign-in page.
 - A cookbook example project with faithful C# reconstructions of 71 real IIIF Cookbook recipes.
 - `System.Text.Json` interop for `Manifest`/`Collection`/`AnnotationCollection`/`ContentState`: each
@@ -91,13 +91,15 @@ resources, image services, and related IIIF service payloads.
 | `viewer/IIIF.Manifest.Serializer.Net.Viewer.Skia`         | SkiaSharp rendering engine for viewers: pan/zoom, tile loading, and tile cache.                                                                                      |
 | `viewer/IIIF.Manifest.Serializer.Net.Viewer.Wpf`          | WPF viewer control with paging, input, data binding, and sign-in through WebView2.                                                                                   |
 | `viewer/IIIF.Manifest.Serializer.Net.Viewer.Maui`         | .NET MAUI viewer control with touch input, data binding, and sign-in through the browser of the platform.                                                            |
-| `editor/IIIF.Manifest.Serializer.Net.Editor.Core`         | Hit testing, selection, tree view models, undo/redo, a property inspector, and saving for manifest editors, without any UI dependency. Not published yet.            |
-| `editor/IIIF.Manifest.Serializer.Net.Editor.Maui`         | .NET MAUI controls for manifest editors: canvas, tree, and properties with one selection, and a toolbar. Not published yet.                                           |
-| `editor/IIIF.Manifest.Serializer.Net.Editor.Wpf`          | WPF controls for manifest editors: tree, canvas, and properties side by side, a toolbar, and keyboard shortcuts. Not published yet.                                  |
+| `editor/IIIF.Manifest.Serializer.Net.Editor.Core`         | Hit testing, selection, tree view models, undo/redo, a property inspector, and saving for manifest editors, without any UI dependency.                               |
+| `editor/IIIF.Manifest.Serializer.Net.Editor.Maui`         | .NET MAUI controls for manifest editors: canvas, tree, and properties with one selection, and a toolbar.                                                              |
+| `editor/IIIF.Manifest.Serializer.Net.Editor.Wpf`          | WPF controls for manifest editors: tree, canvas, and properties side by side, a toolbar, and keyboard shortcuts.                                                     |
 | `examples/IIIF.Manifest.Serializer.Net.Cookbook`          | IIIF Cookbook recipe builders.                                                                                                                                       |
 | `examples/IIIF.Manifest.Serializer.Net.Examples`          | Smaller demo catalog.                                                                                                                                                |
 | `examples/IIIF.Manifest.Serializer.Net.Viewer.Wpf.Demo`   | Small WPF viewer application (Windows only).                                                                                                                         |
 | `examples/IIIF.Manifest.Serializer.Net.Viewer.Maui.Demo`  | Small .NET MAUI viewer application. It needs the MAUI workload, so it is not in the solution.                                                                        |
+| `examples/IIIF.Manifest.Serializer.Net.Editor.Wpf.Demo`   | Small WPF editor application (Windows only).                                                                                                                         |
+| `examples/IIIF.Manifest.Serializer.Net.Editor.Maui.Demo`  | Small .NET MAUI editor application. It needs the MAUI workload, so it is not in the solution.                                                                        |
 | `tests/IIIF.Manifest.Serializer.Net.Tests`                | xUnit coverage for serializers, compatibility views, services, extensions, and examples.                                                                             |
 | `tests/IIIF.Manifest.Serializer.Net.ArchTests`            | NetArchTest.Rules checks enforcing namespace layering (e.g. `Shared`/`Properties` must not depend on `Nodes`) and conventions (e.g. `Helpers` types must be static). |
 | `tests/IIIF.Manifest.Serializer.Net.Viewer.Wpf.Tests`     | Tests of the WPF control. They need Windows, so the workflows only build them.                                                                                       |
@@ -157,8 +159,17 @@ dotnet add package IIIF.Manifest.Serializer.Net.Viewer.Wpf
 dotnet add package IIIF.Manifest.Serializer.Net.Viewer.Maui
 ```
 
-All eight packages use the version in `Directory.Build.props`; the extension and viewer packages reference the
-matching core package version when packed.
+To let users edit manifests, add one of the editor packages instead. The WPF and .NET MAUI ones include the viewer, and the core one is
+for an editor with your own controls. The [editor guide](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Editor/README.md) has a first example for both:
+
+```powershell
+dotnet add package IIIF.Manifest.Serializer.Net.Editor.Core
+dotnet add package IIIF.Manifest.Serializer.Net.Editor.Wpf
+dotnet add package IIIF.Manifest.Serializer.Net.Editor.Maui
+```
+
+All eleven packages use the version in `Directory.Build.props`; the extension, viewer, and editor packages reference the
+matching versions of the packages they need when packed.
 
 ```csharp
 using IIIF.Manifests.Serializer;
@@ -355,8 +366,11 @@ describes the package as:
 | `IIIF.Manifest.Serializer.Net.Viewer.Skia` | [Viewer Skia package](https://www.nuget.org/packages/IIIF.Manifest.Serializer.Net.Viewer.Skia) | [Viewer Skia API](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Viewer/Skia/README.md) |
 | `IIIF.Manifest.Serializer.Net.Viewer.Wpf` | [Viewer WPF package](https://www.nuget.org/packages/IIIF.Manifest.Serializer.Net.Viewer.Wpf) | [Viewer WPF API](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Viewer/Wpf/README.md) |
 | `IIIF.Manifest.Serializer.Net.Viewer.Maui` | [Viewer MAUI package](https://www.nuget.org/packages/IIIF.Manifest.Serializer.Net.Viewer.Maui) | [Viewer MAUI API](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Viewer/Maui/README.md) |
+| `IIIF.Manifest.Serializer.Net.Editor.Core` | [Editor core package](https://www.nuget.org/packages/IIIF.Manifest.Serializer.Net.Editor.Core) | [Editor core API](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Editor/Core/README.md) |
+| `IIIF.Manifest.Serializer.Net.Editor.Wpf` | [Editor WPF package](https://www.nuget.org/packages/IIIF.Manifest.Serializer.Net.Editor.Wpf) | [Editor WPF API](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Editor/Wpf/README.md) |
+| `IIIF.Manifest.Serializer.Net.Editor.Maui` | [Editor MAUI package](https://www.nuget.org/packages/IIIF.Manifest.Serializer.Net.Editor.Maui) | [Editor MAUI API](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Editor/Maui/README.md) |
 
-All eight packages are consumed straight from [nuget.org](https://www.nuget.org) - there is no
+All eleven packages are consumed straight from [nuget.org](https://www.nuget.org) - there is no
 `NuGet.Config` in this repository and no private/custom feed to configure.
 
 This repository's package version is managed by the root `Directory.Build.props`. Folder-scoped
@@ -404,6 +418,7 @@ locally before tagging.
   | [Viewer.Skia](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Viewer/Skia/README.md) | 12 | 11 | ✓ |
   | [Viewer.Wpf](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Viewer/Wpf/README.md) | 8 | 10 | ✓ |
   | [Viewer.Maui](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Viewer/Maui/README.md) | 21 | 27 | ✓ |
+  | [Editor](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Editor/README.md) (index, first example) | – | – | ✗ |
   | [Editor.Core](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Editor/Core/README.md) | 21 | 27 | ✓ |
   | [Editor.Maui](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Editor/Maui/README.md) | 13 | 14 | ✓ |
   | [Editor.Wpf](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Editor/Wpf/README.md) | 15 | 15 | ✓ |

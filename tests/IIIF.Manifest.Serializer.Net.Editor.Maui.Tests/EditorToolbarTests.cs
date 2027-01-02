@@ -82,6 +82,17 @@ public class EditorToolbarTests
             undo.ChangeCanExecute();
             toolbar.Undo.Button.IsEnabled.Should().BeTrue();
             toolbar.Undo.IconOpacity.Should().Be(1);
+
+            var canSave = false;
+            var save = new Command(() => { }, () => canSave);
+            toolbar.SaveCommand = save;
+            toolbar.Save.IsEnabled.Should().BeFalse();
+            toolbar.Save.Opacity.Should().BeLessThan(1);
+
+            canSave = true;
+            save.ChangeCanExecute();
+            toolbar.Save.IsEnabled.Should().BeTrue();
+            toolbar.Save.Opacity.Should().Be(1);
             return Task.CompletedTask;
         });
     }

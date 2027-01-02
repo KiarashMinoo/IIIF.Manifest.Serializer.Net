@@ -72,6 +72,16 @@ dotnet add package IIIF.Manifest.Serializer.Net.Viewer.Wpf
 dotnet add package IIIF.Manifest.Serializer.Net.Viewer.Maui
 ```
 
+To edit manifests, add a finished control for WPF (see [Editor.Wpf](Editor/Wpf/README.md)) or .NET MAUI (see
+[Editor.Maui](Editor/Maui/README.md)), or only the parts without a UI (see [Editor.Core](Editor/Core/README.md)). [Editor](Editor/README.md)
+has a first example for both controls:
+
+```powershell
+dotnet add package IIIF.Manifest.Serializer.Net.Editor.Core
+dotnet add package IIIF.Manifest.Serializer.Net.Editor.Wpf
+dotnet add package IIIF.Manifest.Serializer.Net.Editor.Maui
+```
+
 ## Quick start
 
 ```csharp
@@ -190,7 +200,7 @@ viewer/                               Viewer packages
   IIIF.Manifest.Serializer.Net.Viewer.Wpf        WPF control: input, data binding, sign-in window
   IIIF.Manifest.Serializer.Net.Viewer.Maui       .NET MAUI control: touch input, data binding, sign-in page
   Shared                                         Source files that both controls compile
-editor/                               Editor packages, not published yet
+editor/                               Editor packages
   IIIF.Manifest.Serializer.Net.Editor.Core       UI-independent hit testing, selection, trees, undo/redo, property inspector, and saving
   IIIF.Manifest.Serializer.Net.Editor.Maui       .NET MAUI controls: canvas, tree, and properties with one selection, toolbar
   IIIF.Manifest.Serializer.Net.Editor.Wpf        WPF controls: tree, canvas, and properties side by side, toolbar, shortcuts
@@ -200,6 +210,8 @@ examples/
   IIIF.Manifest.Serializer.Net.Cookbook          Every github.com/IIIF/cookbook-recipes recipe, runnable
   IIIF.Manifest.Serializer.Net.Viewer.Wpf.Demo   Small WPF viewer application (Windows only)
   IIIF.Manifest.Serializer.Net.Viewer.Maui.Demo  Small .NET MAUI viewer application (not in the solution, needs the MAUI workload)
+  IIIF.Manifest.Serializer.Net.Editor.Wpf.Demo   Small WPF editor application (Windows only)
+  IIIF.Manifest.Serializer.Net.Editor.Maui.Demo  Small .NET MAUI editor application (not in the solution, needs the MAUI workload)
 tests/
   IIIF.Manifest.Serializer.Net.Tests             xUnit + AwesomeAssertions test suite
   IIIF.Manifest.Serializer.Net.ArchTests         NetArchTest.Rules namespace-layering checks
@@ -480,6 +492,7 @@ subfolders, `Properties/Services` has 4).
 - [Viewer.Skia](Viewer/Skia/README.md) `Types:12` `Files:11` `Diagrams:✓`
 - [Viewer.Wpf](Viewer/Wpf/README.md) `Types:8` `Files:10` `Diagrams:✓`
 - [Viewer.Maui](Viewer/Maui/README.md) `Types:21` `Files:27` `Diagrams:✓`
+- [Editor](Editor/README.md) *(index, with a first example for WPF and .NET MAUI)*
 - [Editor.Core](Editor/Core/README.md) `Types:21` `Files:27` `Diagrams:✓`
 - [Editor.Maui](Editor/Maui/README.md) `Types:13` `Files:14` `Diagrams:✓`
 - [Editor.Wpf](Editor/Wpf/README.md) `Types:15` `Files:15` `Diagrams:✓`
@@ -517,10 +530,10 @@ they are consumer/demo and test code rather than package API surface.
 
 ## Release hygiene
 
-- **Versioning**: all eight package versions live in the root [`Directory.Build.props`](../Directory.Build.props)
-  (`<Version>`). `extensions/Directory.Build.props` and `viewer/Directory.Build.props` import that value and do not override it.
+- **Versioning**: all eleven package versions live in the root [`Directory.Build.props`](../Directory.Build.props)
+  (`<Version>`). The `Directory.Build.props` files under `extensions/`, `viewer/`, and `editor/` import that value and do not override it.
   Bump the root version, not individual `.csproj` files - `Directory.Packages.props` under `src/`, `extensions/`,
-  `viewer/`, `examples/`, and `tests/` centralizes third-party package *versions*, not this project's own.
+  `viewer/`, `editor/`, `examples/`, and `tests/` centralizes third-party package *versions*, not this project's own.
 - **License**: the repository ships under **MIT** ([`LICENSE`](../LICENSE)). `PackageLicenseExpression`
   (root `Directory.Build.props`) and the README license badge must always agree with the `LICENSE`
   file - if one ever changes, update all three in the same commit.
@@ -528,7 +541,7 @@ they are consumer/demo and test code rather than package API surface.
   `ArchTests`, `Viewer.Maui.Tests`, and `Editor.Maui.Tests` in Release, then re-runs `Tests` in Debug with coverage
   collection (Release strips PDBs, so coverage needs a Debug build to instrument against) and
   publishes the coverage summary to the job summary plus an artifact. A second job on Windows builds
-  Viewer.Maui for all platforms, and its demo.
+  Viewer.Maui for all platforms, and the demos of both MAUI packages for Windows.
 - **SAST** (`.github/workflows/sast.yml`): CodeQL (`security-extended`+`security-and-quality`) runs
   on push/PR/weekly schedule. By default this is **informational only** - `fail-on-findings` is
   `false` unless explicitly set `true` on a manual `workflow_dispatch` run. A separate
@@ -544,12 +557,12 @@ they are consumer/demo and test code rather than package API surface.
   auto-opened issue instead of blocking anything.
 - **Publishing** (`.github/workflows/publish-nuget.yml`): started by hand (`workflow_dispatch`), and only
   releases from `main`. Increments the patch version, writes the changelog, tags, creates the GitHub release, builds, runs the
-  three cross-platform test projects, packs all 8 packages (core, 3 extensions, Viewer.Core, Viewer.Skia, Viewer.Wpf, and Viewer.Maui), and pushes every `.nupkg` to nuget.org
+  four cross-platform test projects, packs all 11 packages (core, 3 extensions, 4 viewer, and 3 editor packages), and pushes every `.nupkg` to nuget.org
   with `--skip-duplicate`. All workflows pin the .NET SDK via `global-json-file: global.json` -
   never hardcode a different SDK version in a workflow. The release runs on Windows, because
   Viewer.Maui contains Windows, iOS, and macOS libraries, which can't be built on Linux.
-- **Package smoke test** (`scripts/smoke-test-packages.ps1`, issue #13): packs all 8 packages,
-  installs them into a throwaway clean console app, and Viewer.Wpf and Viewer.Maui into apps of their own, from the packed files (never a `ProjectReference`),
+- **Package smoke test** (`scripts/smoke-test-packages.ps1`, issue #13): packs all 11 packages,
+  installs them into a throwaway clean console app, and the WPF and MAUI packages into apps of their own, from the packed files (never a `ProjectReference`),
   and confirms a Manifest with a navPlace extension actually builds/serializes/round-trips through
   the *published artifact* - catching packaging problems CI's `--no-build` steps wouldn't surface
   (e.g. a missing content file, a dependency that doesn't resolve outside the solution's own

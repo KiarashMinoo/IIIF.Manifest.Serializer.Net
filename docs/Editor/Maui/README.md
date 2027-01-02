@@ -26,7 +26,8 @@ commands around it. They connect the [MAUI viewer](../../Viewer/Maui/README.md) 
 [Editor.Core](../Core/README.md). Source: `editor/IIIF.Manifest.Serializer.Net.Editor.Maui`, namespace
 `IIIF.Manifests.Serializer.Editor.Maui`.
 
-The package isn't published yet.
+[Editor](../README.md) has a complete first example, and
+[Editor.Maui.Demo](../../../examples/IIIF.Manifest.Serializer.Net.Editor.Maui.Demo) is a small application that opens, edits, and saves files.
 
 [↑ Back to top](#contents)
 
@@ -143,7 +144,7 @@ file until the document is closed, through [`LocalImages`](../../Viewer/Maui/REA
 JPEG, PNG, GIF, WebP, and TIFF files are accepted. HEIC files aren't, and most viewers on the web couldn't show them either. On iOS,
 photos from the photo library are converted to JPEG (PNG files stay PNG) in full size, without their metadata.
 
-The pickers need the platform setup that MAUI describes for the
+The pickers need [platform setup](../README.md#net-maui), which MAUI describes in detail for the
 [media picker](https://learn.microsoft.com/dotnet/maui/platform-integration/device-media/picker) and the
 [file picker](https://learn.microsoft.com/dotnet/maui/platform-integration/storage/file-picker).
 

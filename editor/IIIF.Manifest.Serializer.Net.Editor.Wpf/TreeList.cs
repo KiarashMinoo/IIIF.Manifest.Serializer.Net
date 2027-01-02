@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
@@ -31,11 +32,13 @@ internal sealed class TreeList : TreeView
 
         var text = new FrameworkElementFactory(typeof(TextBlock));
         text.SetValue(MarginProperty, new Thickness(2));
-        text.SetBinding(TextBlock.TextProperty, new MultiBinding { Converter = new TextConverter(), Bindings = { new Binding(nameof(ResourceNode.Label)), new Binding(nameof(ResourceNode.Item)) } });
+        text.SetBinding(TextBlock.TextProperty, CreateTextBinding());
         ItemTemplate = new HierarchicalDataTemplate(typeof(ResourceNode)) { ItemsSource = new Binding(nameof(ResourceNode.Children)), VisualTree = text };
 
         var style = new Style(typeof(TreeViewItem), (Style?)TryFindResource(typeof(TreeViewItem)));
         style.Setters.Add(new Setter(TreeViewItem.IsExpandedProperty, new Binding(nameof(ResourceNode.IsExpanded)) { Mode = BindingMode.TwoWay }));
+        // Screen readers would otherwise read the name of the class.
+        style.Setters.Add(new Setter(AutomationProperties.NameProperty, CreateTextBinding()));
         // IsSelected itself isn't bound. The control also selects rows by itself, e.g. the parent of one that is removed, which
         // must not get into the document's selection, and after that a one-way binding misses changes.
         style.Setters.Add(new Setter(IsNodeSelectedProperty, new Binding(nameof(ResourceNode.IsSelected)) { Mode = BindingMode.OneWay }));
@@ -90,6 +93,11 @@ internal sealed class TreeList : TreeView
         var source = e.OriginalSource as DependencyObject;
         while (source is not null and not TreeViewItem) source = source is Visual ? VisualTreeHelper.GetParent(source) : LogicalTreeHelper.GetParent(source);
         if (source is TreeViewItem { DataContext: ResourceNode { IsSelected: true } node }) NodeSelected?.Invoke(this, node);
+    }
+
+    private static MultiBinding CreateTextBinding()
+    {
+        return new MultiBinding { Converter = new TextConverter(), Bindings = { new Binding(nameof(ResourceNode.Label)), new Binding(nameof(ResourceNode.Item)) } };
     }
 
     private bool IsAttached(ResourceNode node)
