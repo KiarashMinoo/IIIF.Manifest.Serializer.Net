@@ -5,7 +5,7 @@ using Newtonsoft.Json;
 namespace IIIF.Manifests.Serializer.Properties;
 
 [PresentationAPI("2.0")]
-public sealed class SeeAlso : FormattableItem<SeeAlso>
+public sealed class SeeAlso : LabeledLink<SeeAlso>
 {
     public const string ProfileJName = "profile";
     public const string LabelJName = "label";
@@ -30,11 +30,18 @@ public sealed class SeeAlso : FormattableItem<SeeAlso>
         private set => SetElementValue(value);
     }
 
-    [JsonProperty(LabelJName)]
+    /// <summary>The text of the first label. <see cref="LabeledLink{TLink}.Labels" /> has all of them, with their languages.</summary>
+    [JsonIgnore]
     public string? Label
     {
         get => GetElementValue(x => x.Label);
         private set => SetElementValue(value);
+    }
+
+    private protected override string? FirstLabel
+    {
+        get => Label;
+        set => Label = value;
     }
 
     public SeeAlso SetProfile(string profile)
@@ -43,10 +50,10 @@ public sealed class SeeAlso : FormattableItem<SeeAlso>
         return this;
     }
 
+    /// <summary>Replaces the label, in all its languages, with a text without a language.</summary>
     public SeeAlso SetLabel(string label)
     {
-        Label = label;
-        return this;
+        return SetLabels(string.IsNullOrEmpty(label) ? [] : [new Label(label)]);
     }
 
     /// <summary>

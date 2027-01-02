@@ -42,12 +42,7 @@ public static partial class IiifSerializer
 
     private static Canvas ReadV3Canvas(JObject obj)
     {
-        var height = (int?)obj["height"] ?? 1;
-        var width = (int?)obj["width"] ?? 1;
-        var labels = ReadLabels(obj["label"]);
-
-        // The constructor requires a label, which SetLabel replaces, also by none.
-        var canvas = new Canvas(ReadRequiredString(obj, "id"), labels.FirstOrDefault() ?? new Label(string.Empty), height, width).SetLabel(labels);
+        var canvas = new Canvas(ReadRequiredString(obj, "id"), ReadLabels(obj["label"]), (int?)obj["height"], (int?)obj["width"]);
 
         ReadV3Behavior(obj, canvas);
 

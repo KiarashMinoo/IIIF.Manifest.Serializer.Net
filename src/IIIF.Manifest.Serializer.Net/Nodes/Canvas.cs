@@ -36,13 +36,14 @@ public sealed class Canvas : BaseNode<Canvas>, IDimensionSupport<Canvas>
     {
     }
 
-    // For reading JSON: the label can be several ones, or missing, which the public constructor has no way to express.
+    // For reading JSON: the label can be several ones, and it or the size can be missing, which the public constructor has
+    // no way to express.
     [JsonConstructor]
-    private Canvas(string id, IReadOnlyCollection<Label> label, int height, int width) : base(id, "sc:Canvas")
+    internal Canvas(string id, IReadOnlyCollection<Label> label, int? height, int? width) : base(id, "sc:Canvas")
     {
         SetLabel(label ?? []);
-        Height = height;
-        Width = width;
+        if (height is not null) Height = height;
+        if (width is not null) Width = width;
     }
 
     public Canvas(string id, Label label, int height, int width) : base(id, "sc:Canvas")

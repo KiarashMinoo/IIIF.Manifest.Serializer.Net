@@ -28,7 +28,7 @@ public static partial class IiifSerializer
     private static JObject WriteV3EmbeddedResourceService(IBaseService service)
     {
         var token = WriteV3Service(service);
-        if (service is UnknownService) return token;
+        if (service is UnknownService or Service { IsUnidentified: true }) return token;
 
         token.Remove("@context");
         return token;

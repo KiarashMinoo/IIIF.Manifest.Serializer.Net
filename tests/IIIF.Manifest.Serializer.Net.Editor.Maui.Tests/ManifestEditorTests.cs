@@ -13,6 +13,7 @@ using IIIF.Manifests.Serializer.Viewer.Tests;
 using Microsoft.Maui;
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Controls.Xaml;
+using Newtonsoft.Json.Linq;
 using SkiaSharp;
 using Xunit;
 using Behavior = IIIF.Manifests.Serializer.Properties.Behavior;
@@ -264,6 +265,28 @@ public class ManifestEditorTests
             var document = new EditorDocument(new Collection("https://example.org/collection", new Label("c")));
             new ManifestEditor { Document = document }.Document.Should().BeNull();
             return Task.CompletedTask;
+        });
+    }
+
+    [Fact]
+    public Task DocumentWithoutLabels_Should_BeShownWithIds_AndStayWithoutLabels()
+    {
+        return UiThread.RunAsync(async () =>
+        {
+            var json = JObject.Parse(IiifSerializer.Serialize(_manifest));
+            foreach (var label in json.Descendants().OfType<JProperty>().Where(x => x.Name == "label").ToList()) label.Remove();
+            var manifest = IiifSerializer.DeserializeManifest(json.ToString());
+            var editor = Create();
+            editor.Document = new EditorDocument(manifest);
+            using var screen = await Screen.ShowAsync(editor.Viewer);
+
+            editor.Selection.Select(manifest.Items.First());
+            await screen.WaitUntilIdleAsync();
+
+            GetRows(editor).Should().NotBeEmpty().And.NotContain(string.Empty);
+            editor.Viewer.CurrentCanvas.Should().BeSameAs(manifest.Items.First());
+            editor.Document.HasChanges.Should().BeFalse();
+            editor.Document.Serialize().Should().NotContain("\"label\"");
         });
     }
 

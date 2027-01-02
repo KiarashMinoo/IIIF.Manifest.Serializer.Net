@@ -41,6 +41,12 @@ public sealed class Service : BaseItem<Service>, IDimensionSupport<Service>, IBa
     }
 
     /// <summary>
+    ///     Whether the JSON that this was read from doesn't look like the Image API, so that saving must not claim it. It
+    ///     is a <see cref="Service" /> only because its properties fit.
+    /// </summary>
+    internal bool IsUnidentified { get; private set; }
+
+    /// <summary>
     ///     Creates an Image API service descriptor. Defaults to <c>type: "ImageService3"</c> -
     ///     call <see cref="AsImageService2" /> when authoring a 2.x-oriented document, since this
     ///     class's <c>type</c> is genuinely version-dependent (unlike other services, which map to
@@ -53,11 +59,12 @@ public sealed class Service : BaseItem<Service>, IDimensionSupport<Service>, IBa
 
     /// <summary>
     ///     Fixed per spec (both 2.x and 3.0). Read-only - a service that isn't compliant with the
-    ///     Image API protocol has no reason to carry this descriptor at all.
+    ///     Image API protocol has no reason to carry this descriptor at all. Empty, and not written, if this was read from
+    ///     the JSON of a service that this library doesn't know.
     /// </summary>
     [ImageAPI("2.0")]
     [JsonProperty(ProtocolJName)]
-    public string Protocol => "http://iiif.io/api/image";
+    public string Protocol => IsUnidentified ? string.Empty : "http://iiif.io/api/image";
 
     [ImageAPI("2.0")]
     [JsonProperty(TilesJName)]
@@ -164,12 +171,23 @@ public sealed class Service : BaseItem<Service>, IDimensionSupport<Service>, IBa
 
     public Service AsImageService2()
     {
+        IsUnidentified = false;
         return SetType("ImageService2");
     }
 
     public Service AsImageService3()
     {
+        IsUnidentified = false;
         return SetType("ImageService3");
+    }
+
+    // The constructor sets a type and a context, which the JSON may not have.
+    internal Service MarkUnidentified(bool hasType, bool hasContext)
+    {
+        IsUnidentified = true;
+        if (!hasType) SetElementValue(x => x.Type, (string?)null);
+        if (!hasContext) SetContext([]);
+        return this;
     }
 
     public Service SetHeight(int height)

@@ -191,7 +191,8 @@ response bodies) that outgrew a single flat class.
   [`Interfaces`](../Interfaces/README.md)), `IBaseService`. Genuinely spans *two* spec versions in
   one class (unlike Auth2/Search/Discovery's classes, each of which maps to exactly one spec
   version) - `type` is version-dependent and can't be inferred from context.
-- **Key properties**: `Protocol : string` (read-only, always `"http://iiif.io/api/image"`),
+- **Key properties**: `Protocol : string` (read-only, `"http://iiif.io/api/image"`; empty and not written if the JSON it was read from
+  doesn't look like an image service),
   `Profile : string`, `Height`/`Width : int?`, `Tiles : IReadOnlyCollection<Tile>`,
   `Sizes : IReadOnlyCollection<Size>`, `MaxWidth`/`MaxHeight : int?` and `MaxArea : long?` (3.0-only),
   `Rights : Rights?` (3.0-only), `PreferredFormats : IReadOnlyCollection<ImageFormat>` (3.0-only),
@@ -221,7 +222,8 @@ response bodies) that outgrew a single flat class.
 
 - **Kind / Namespace**: sealed class, `Properties.Services`. **Implements**: `IBaseService`.
 - **Purpose**: keeps the JSON of a service of an unknown type that doesn't fit `Service`, and writes it back unchanged in every
-  version. An unknown service that does fit is still read as `Service`, with its other properties.
+  version. An unknown service that does fit is still read as `Service`, with its other properties, but saved without the `protocol`,
+  type, or context of an image service.
 - **Key members**: `Id`, `Type` (both with or without `@` in the JSON), `Profile` (empty if missing), `ToJson()` (a copy).
 
 [↑ Back to top](#contents)
