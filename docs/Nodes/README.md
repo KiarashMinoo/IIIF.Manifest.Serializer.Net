@@ -75,7 +75,7 @@ paint onto a `Canvas` live one level down, in [`Contents`](Contents/README.md).
 - **Key properties**:
   - `Height`, `Width : int?` (`height`/`width`) - always present per spec.
   - `Duration : double?` (`duration`) - A/V support, added in 2.1, also valid in 3.0.
-  - `Images : IReadOnlyCollection<Image>` (`images`) - **legacy view**, `[PresentationAPI(IsDeprecated = true, ReplacedBy = "items")]`. Computed by filtering `Items`' `AnnotationPage.Items` for `Annotation`s whose body is `ImageResource`. Superseded by `AddAnnotation`/`Items`.
+  - `Images : IReadOnlyCollection<Image>` (`images`) - **legacy view**, `[PresentationAPI(IsDeprecated = true, ReplacedBy = "items")]`. Computed by filtering `Items`' `AnnotationPage.Items` for `Annotation`s whose body is an `ImageResource`, a part of one (`SpecificResource`, here `oa:SpecificResource`), or a `Choice` with one (here `oa:Choice`). Superseded by `AddAnnotation`/`Items`.
   - `Audios`/`Videos : IReadOnlyCollection<Audio>/<Video>` - same computed-view pattern for audio/video bodies (not tagged `[PresentationAPI(IsDeprecated)]` themselves, but exist for the same 2.x-shim reason).
   - `Annotations : IReadOnlyCollection<AnnotationPage>` (`annotations`) - 3.0-native replacement for `otherContent`.
   - `OtherContents : IReadOnlyCollection<OtherContent>` (`otherContent`) - **legacy view** over `Annotations`, `[PresentationAPI(IsDeprecated = true, ReplacedBy = "annotations")]`.

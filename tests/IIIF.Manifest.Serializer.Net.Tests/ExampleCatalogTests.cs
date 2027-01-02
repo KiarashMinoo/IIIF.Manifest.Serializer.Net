@@ -59,6 +59,23 @@ public class ExampleCatalogTests
         AssertRoundTrips(example.Title, example.Build());
     }
 
+    [Theory]
+    [MemberData(nameof(CookbookExamples))]
+    public void Cookbook_images_should_survive_writing_2x(ExampleDefinition example)
+    {
+        if (example.Build() is not Manifest manifest) return;
+
+        var back = IiifSerializer.DeserializeManifest(IiifSerializer.Serialize(manifest, new IiifSerializerOptions(IiifPresentationVersion.V2_1)));
+
+        PaintedImages(back).Should().Equal(PaintedImages(manifest));
+    }
+
+    private static List<string> PaintedImages(Manifest manifest)
+    {
+        return JObject.Parse(IiifSerializer.Serialize(manifest)).SelectTokens("items[*].items[*].items[*].body").OfType<JObject>()
+            .SelectMany(body => body.DescendantsAndSelf().OfType<JObject>()).Where(x => (string?)x["type"] == "Image").Select(x => (string)x["id"]!).ToList();
+    }
+
     private static void AssertRoundTrips(string title, object value)
     {
         title.Should().NotBeNullOrWhiteSpace();
