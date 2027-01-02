@@ -48,6 +48,7 @@ public partial class IiifManifestViewer : UserControl
     {
         InitializeComponent();
         _panZoom.ViewportChanged += OnViewportChanged;
+        Overlays.CollectionChanged += (_, _) => Surface.InvalidateVisual();
         Loaded += (_, _) => Attach();
         Unloaded += (_, _) => Detach();
 
@@ -430,7 +431,9 @@ public partial class IiifManifestViewer : UserControl
             e.Surface.Canvas.Clear(SKColors.Transparent); // leaves the background to WPF
             _renderer?.Render(e.Surface.Canvas, _panZoom.Viewport);
             var color = HighlightColor;
-            ViewContent.PaintHighlights(e.Surface.Canvas, _view, _panZoom.Viewport, Highlights, new SKColor(color.R, color.G, color.B, color.A), VisualTreeHelper.GetDpi(Surface).DpiScaleX);
+            var density = VisualTreeHelper.GetDpi(Surface).DpiScaleX;
+            ViewContent.PaintHighlights(e.Surface.Canvas, _view, _panZoom.Viewport, Highlights, new SKColor(color.R, color.G, color.B, color.A), density);
+            ViewContent.PaintOverlays(e.Surface.Canvas, _view, _panZoom.Viewport, Overlays, density);
         }
         finally
         {

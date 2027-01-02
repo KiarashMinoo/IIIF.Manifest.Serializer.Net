@@ -4,6 +4,7 @@ using System.Linq;
 using System.Net.Http;
 using System.Threading.Tasks;
 using AwesomeAssertions;
+using IIIF.Manifests.Serializer.Extensions;
 using IIIF.Manifests.Serializer.Nodes.Contents.Annotation;
 using IIIF.Manifests.Serializer.Nodes.Contents.Image.Resource;
 using IIIF.Manifests.Serializer.Properties;
@@ -457,5 +458,29 @@ public class IiifManifestViewerTests
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Manifest)));
             }
         }
+    }
+
+    [Fact]
+    public Task Overlays_Should_BeDrawnAboveTheImages()
+    {
+        return UiThread.RunAsync(async () =>
+        {
+            var manifest = FakeImages.CreateManifest(1);
+            manifest.Items.OfType<Canvas>().Single().SetPhysicalDimensions(0.5, PhysicalUnit.Millimeter);
+            var viewer = CreateViewer(manifest);
+            using var screen = await Screen.ShowAsync(viewer);
+            screen.GetColor(0.5, 0.5).Should().Be(SKColors.Red);
+
+            var scaleBar = new ScaleBar { Margin = 130, Color = SKColors.Blue };
+            viewer.Overlays.Add(scaleBar);
+            screen.Paint();
+
+            // The bottom line of the bar is 130 + 8 pixels above the edge of the screen, which is 300 pixels high.
+            screen.GetColor(0.5, 161.0 / 300).Should().Be(SKColors.Blue);
+
+            viewer.Overlays.Clear();
+            screen.Paint();
+            screen.GetColor(0.5, 161.0 / 300).Should().Be(SKColors.Red);
+        });
     }
 }

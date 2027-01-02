@@ -13,6 +13,8 @@
     <Folder Name="/extensions/">
         <Project Path="extensions/IIIF.Manifest.Serializer.Net.Georeference/IIIF.Manifest.Serializer.Net.Georeference.csproj" />
         <Project Path="extensions/IIIF.Manifest.Serializer.Net.NavPlace/IIIF.Manifest.Serializer.Net.NavPlace.csproj" />
+        <Project Path="extensions/IIIF.Manifest.Serializer.Net.PhysicalDimensions/IIIF.Manifest.Serializer.Net.PhysicalDimensions.csproj" />
+        <Project Path="extensions/IIIF.Manifest.Serializer.Net.PhysicalDimensions.Viewer/IIIF.Manifest.Serializer.Net.PhysicalDimensions.Viewer.csproj" />
         <Project Path="extensions/IIIF.Manifest.Serializer.Net.TextGranularity/IIIF.Manifest.Serializer.Net.TextGranularity.csproj" />
     </Folder>
     <Folder Name="/Solution Items/">

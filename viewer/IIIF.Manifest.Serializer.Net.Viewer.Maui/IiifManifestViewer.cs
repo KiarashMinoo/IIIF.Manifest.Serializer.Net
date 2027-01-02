@@ -62,6 +62,7 @@ public partial class IiifManifestViewer : ContentView
         Content = new Grid { Children = { Surface, MessageBar } };
 
         _panZoom.ViewportChanged += OnViewportChanged;
+        Overlays.CollectionChanged += (_, _) => Surface.InvalidateSurface();
         Loaded += (_, _) => Attach();
         Unloaded += (_, _) => Detach();
     }
@@ -446,7 +447,7 @@ public partial class IiifManifestViewer : ContentView
 
             canvas.Clear(SKColors.Transparent); // leaves the background to MAUI
             _renderer?.Render(canvas, _panZoom.Viewport);
-            PaintHighlights(canvas);
+            PaintAbove(canvas);
         }
         finally
         {
@@ -454,10 +455,11 @@ public partial class IiifManifestViewer : ContentView
         }
     }
 
-    private void PaintHighlights(SKCanvas canvas)
+    private void PaintAbove(SKCanvas canvas)
     {
         var density = Surface.Width > 0 && Surface.CanvasSize.Width > 0 ? Surface.CanvasSize.Width / Surface.Width : 1;
         ViewContent.PaintHighlights(canvas, _view, _panZoom.Viewport, Highlights, HighlightColor.ToSKColor(), density);
+        ViewContent.PaintOverlays(canvas, _view, _panZoom.Viewport, Overlays, density);
     }
 
     // ---- Messages

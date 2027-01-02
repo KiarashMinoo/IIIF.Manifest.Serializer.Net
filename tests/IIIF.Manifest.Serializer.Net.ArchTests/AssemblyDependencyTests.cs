@@ -12,7 +12,7 @@ namespace IIIF.Manifests.Serializer.ArchTests;
 
 /// <summary>
 ///     Guards the solution's known-good assembly reference graph: the core SDK never depends on any
-///     extension, and the 3 extension packages only depend on each other in the one direction they
+///     extension, and the extension packages only depend on each other in the one direction they
 ///     actually need (Georeference reuses navPlace's <c>NavPlace</c>/<c>Feature</c> FeatureCollection
 ///     shape for its Annotation body, so Georeference -&gt; NavPlace is expected and allowed; nothing
 ///     else cross-references). A `dotnet build` would already refuse a genuine circular
@@ -26,6 +26,8 @@ public class AssemblyDependencyTests
     private static readonly Assembly NavPlaceAssembly = typeof(NavPlace).Assembly;
     private static readonly Assembly GeoreferenceAssembly = typeof(GeoreferenceAnnotation).Assembly;
     private static readonly Assembly TextGranularityAssembly = typeof(TextGranularity).Assembly;
+    private static readonly Assembly PhysicalDimensionsAssembly = typeof(PhysicalDimensionsService).Assembly;
+    private static readonly Assembly ScaleBarAssembly = typeof(ScaleBar).Assembly;
     private static readonly Assembly ViewerCoreAssembly = typeof(ImageTileSource).Assembly;
     private static readonly Assembly ViewerSkiaAssembly = typeof(ImageRenderer).Assembly;
     private static readonly Assembly EditorCoreAssembly = typeof(ResourceTree).Assembly;
@@ -37,7 +39,8 @@ public class AssemblyDependencyTests
 
         referenced.Should().NotContain(n => n.StartsWith("IIIF.Manifest.Serializer.Net.NavPlace"))
             .And.NotContain(n => n.StartsWith("IIIF.Manifest.Serializer.Net.Georeference"))
-            .And.NotContain(n => n.StartsWith("IIIF.Manifest.Serializer.Net.TextGranularity"));
+            .And.NotContain(n => n.StartsWith("IIIF.Manifest.Serializer.Net.TextGranularity"))
+            .And.NotContain(n => n.StartsWith("IIIF.Manifest.Serializer.Net.PhysicalDimensions"));
     }
 
     [Fact]
@@ -67,9 +70,24 @@ public class AssemblyDependencyTests
     }
 
     [Fact]
+    public void PhysicalDimensionsAssembly_Should_OnlyReferenceCore()
+    {
+        ReferencedNames(PhysicalDimensionsAssembly).Should().BeSubsetOf(["netstandard", "Newtonsoft.Json", "IIIF.Manifest.Serializer.Net"]);
+    }
+
+    /// <summary>The scale bar is a plug-in: it knows the viewers, and they don't know it.</summary>
+    [Fact]
+    public void ViewerAssemblies_Should_NotReferenceTheScaleBar()
+    {
+        new[] { ViewerCoreAssembly, ViewerSkiaAssembly, EditorCoreAssembly }
+            .SelectMany(ReferencedNames)
+            .Should().NotContain(n => n.StartsWith("IIIF.Manifest.Serializer.Net.PhysicalDimensions"));
+    }
+
+    [Fact]
     public void CoreAndExtensionAssemblies_Should_NotReferenceViewer()
     {
-        new[] { CoreAssembly, NavPlaceAssembly, GeoreferenceAssembly, TextGranularityAssembly }
+        new[] { CoreAssembly, NavPlaceAssembly, GeoreferenceAssembly, TextGranularityAssembly, PhysicalDimensionsAssembly }
             .SelectMany(ReferencedNames)
             .Should().NotContain(n => n.StartsWith("IIIF.Manifest.Serializer.Net.Viewer"));
     }
@@ -90,7 +108,7 @@ public class AssemblyDependencyTests
     [Fact]
     public void OtherAssemblies_Should_NotReferenceTheEditor()
     {
-        new[] { CoreAssembly, NavPlaceAssembly, GeoreferenceAssembly, TextGranularityAssembly, ViewerCoreAssembly, ViewerSkiaAssembly }
+        new[] { CoreAssembly, NavPlaceAssembly, GeoreferenceAssembly, TextGranularityAssembly, PhysicalDimensionsAssembly, ScaleBarAssembly, ViewerCoreAssembly, ViewerSkiaAssembly }
             .SelectMany(ReferencedNames)
             .Should().NotContain(n => n.StartsWith("IIIF.Manifest.Serializer.Net.Editor"));
     }
