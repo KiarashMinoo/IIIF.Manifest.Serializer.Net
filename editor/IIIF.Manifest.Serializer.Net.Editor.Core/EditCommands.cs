@@ -85,6 +85,21 @@ public static class EditCommands
         return new EditGroup(AddAnnotationSteps(canvas, annotation));
     }
 
+    /// <summary>
+    ///     Adds an annotation page to <see cref="Canvas.Annotations" />, which is the place for everything that isn't painted on
+    ///     the canvas, such as comments and transcriptions. <see cref="Insert" /> adds it to the painted content.
+    /// </summary>
+    /// <param name="canvas">The canvas to add it to.</param>
+    /// <param name="page">The page, either with its annotations or as a reference to one that has to be downloaded.</param>
+    /// <param name="index">Its position in <see cref="Canvas.Annotations" />; by default, the end.</param>
+    public static IEditCommand InsertAnnotationPage(Canvas canvas, AnnotationPage page, int? index = null)
+    {
+        if (canvas is null) throw new ArgumentNullException(nameof(canvas));
+        if (page is null) throw new ArgumentNullException(nameof(page));
+
+        return ListEdit<AnnotationPage>.Insert(() => canvas.Annotations, page, index);
+    }
+
     /// <summary>Adds a metadata entry.</summary>
     /// <param name="node">The resource to add it to.</param>
     /// <param name="entry">The entry.</param>

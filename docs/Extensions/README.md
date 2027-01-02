@@ -14,6 +14,7 @@ modify the core SDK to work, and each ships as its own assembly and package.
 | Scale bar | `IIIF.Manifest.Serializer.Net.PhysicalDimensions.Viewer` | A plug-in for the viewers that shows the scale | [./PhysicalDimensions.Viewer/README.md](./PhysicalDimensions.Viewer/README.md) |
 | Annotation overlay | `IIIF.Manifest.Serializer.Net.Annotations.Viewer` | A plug-in for the viewers that marks comments, tags, and transcriptions | [./Annotations.Viewer/README.md](./Annotations.Viewer/README.md) |
 | Region links | `IIIF.Manifest.Serializer.Net.ContentState.Viewer` | A plug-in for the viewers to select a part of a page, and to create and open links to it | [./ContentState.Viewer/README.md](./ContentState.Viewer/README.md) |
+| Annotation drawing | `IIIF.Manifest.Serializer.Net.Annotations.Editor` | A plug-in for the editors to draw rectangles and polygons, and to save them with a text as annotations | [./Annotations.Editor/README.md](./Annotations.Editor/README.md) |
 
 All of them share the C# root namespace `IIIF.Manifests.Serializer.Extensions` (with `.ResourceCoords`
 and `.Transformations` sub-namespaces inside the Georeference package) - the namespace does **not**
@@ -24,9 +25,10 @@ Georeference depends on navPlace (`ProjectReference` to
 `IIIF.Manifest.Serializer.Net.NavPlace.csproj`) because its Annotation body reuses navPlace's
 `NavPlace`/`Feature` FeatureCollection shape directly. navPlace and Text Granularity have no
 dependency on each other or on Georeference. PhysicalDimensions depends on no other extension, and
-PhysicalDimensions.Viewer on PhysicalDimensions and Viewer.Skia. Annotations.Viewer and ContentState.Viewer only depend on Viewer.Skia. The first four depend on the core
+PhysicalDimensions.Viewer on PhysicalDimensions and Viewer.Skia. Annotations.Viewer and ContentState.Viewer only depend on Viewer.Skia, and Annotations.Editor on
+Editor.Core and Viewer.Skia. The first four depend on the core
 `IIIF.Manifest.Serializer.Net` SDK project and on `Newtonsoft.Json`.
 
 See [`../README.md`](../README.md) for the core SDK overview and
 [`../SDK_VERSIONING_GUIDE.md`](../SDK_VERSIONING_GUIDE.md) for the milestone history behind these
-extensions (Milestones 15-17 and Rounds 35, 38, and 43 in particular).
+extensions (Milestones 15-17 and Rounds 35, 38, 43, and 46 in particular).

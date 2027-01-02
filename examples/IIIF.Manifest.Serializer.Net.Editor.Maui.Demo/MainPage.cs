@@ -1,4 +1,7 @@
+using IIIF.Manifests.Serializer.Extensions;
 using IIIF.Manifests.Serializer.Nodes;
+using IIIF.Manifests.Serializer.Nodes.Contents.Annotation;
+using IIIF.Manifests.Serializer.Viewer.Skia;
 
 namespace IIIF.Manifests.Serializer.Editor.Maui.Demo;
 
@@ -22,6 +25,23 @@ public sealed class MainPage : ContentPage
         editor.Viewer.Connection = model.Connection;
         editor.SetBinding(ManifestEditor.DocumentProperty, static (MainViewModel x) => x.Document);
 
+        // Plug-ins: one shows the annotations of the document, and one lets the user draw new ones.
+        var annotations = new AnnotationOverlay();
+        var drawing = new AnnotationDrawing(() => editor.Document, _ => DisplayPromptAsync("Annotation", "Text")) { Tolerance = 24 }; // for fingers
+        drawing.Changed += (_, _) => Repaint(editor, drawing);
+        editor.Viewer.Overlays.Add(annotations);
+        editor.Viewer.Overlays.Add(drawing);
+        editor.Selection.Changed += (_, _) =>
+        {
+            annotations.Selected = editor.Selection.Current as Annotation;
+            model.Message = annotations.Selected?.GetText() ?? string.Empty;
+            Repaint(editor, annotations);
+        };
+        model.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MainViewModel.Document)) drawing.Tool = AnnotationTool.None;
+        };
+
         var toolbar = new EditorToolbar
         {
             Body = editor, AddImageCommand = editor.AddImageCommand, ValidateCommand = editor.ValidateCommand, ExportCommand = editor.ExportCommand,
@@ -39,10 +59,34 @@ public sealed class MainPage : ContentPage
         ToolbarItems.Add(new ToolbarItem { Text = "Open saved", Command = model.OpenSavedCommand, Order = ToolbarItemOrder.Secondary });
         ToolbarItems.Add(new ToolbarItem { Text = "Remove canvas", Command = new Command(() => RemoveCanvas(editor)), Order = ToolbarItemOrder.Secondary });
 
+        AddTool("Draw rectangle", AnnotationTool.Rectangle, "Drag to draw.");
+        AddTool("Draw polygon", AnnotationTool.Polygon, "Tap the corners, and the first one again to finish.");
+        ToolbarItems.Add(new ToolbarItem { Text = "Finish polygon", Command = new Command(drawing.Finish), Order = ToolbarItemOrder.Secondary });
+        ToolbarItems.Add(new ToolbarItem { Text = "Stop drawing", Command = new Command(() => drawing.Tool = AnnotationTool.None), Order = ToolbarItemOrder.Secondary });
+
         var grid = new Grid { RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star)] };
         grid.Add(message);
         grid.Add(toolbar, 0, 1);
         Content = grid;
+
+        void AddTool(string text, AnnotationTool tool, string help)
+        {
+            ToolbarItems.Add(new ToolbarItem { Text = text, Command = new Command(async () => await StartAsync()), Order = ToolbarItemOrder.Secondary });
+
+            async Task StartAsync()
+            {
+                if (!await model.UseVersionWithAnnotationsAsync()) return;
+
+                drawing.Tool = tool;
+                model.Message = help;
+            }
+        }
+    }
+
+    private static void Repaint(ManifestEditor editor, IViewerOverlay overlay)
+    {
+        var overlays = editor.Viewer.Overlays;
+        overlays[overlays.IndexOf(overlay)] = overlay;
     }
 
     // Changes that the editor has no button for also go through the history, so that they can be undone.

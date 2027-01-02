@@ -37,6 +37,7 @@
         <ProjectReference Include="..\..\extensions\IIIF.Manifest.Serializer.Net.PhysicalDimensions.Viewer\IIIF.Manifest.Serializer.Net.PhysicalDimensions.Viewer.csproj"/>
         <ProjectReference Include="..\..\extensions\IIIF.Manifest.Serializer.Net.Annotations.Viewer\IIIF.Manifest.Serializer.Net.Annotations.Viewer.csproj"/>
         <ProjectReference Include="..\..\extensions\IIIF.Manifest.Serializer.Net.ContentState.Viewer\IIIF.Manifest.Serializer.Net.ContentState.Viewer.csproj"/>
+        <ProjectReference Include="..\..\extensions\IIIF.Manifest.Serializer.Net.Annotations.Editor\IIIF.Manifest.Serializer.Net.Annotations.Editor.csproj"/>
         <ProjectReference Include="..\..\mcp\IIIF.Manifest.Serializer.Net.Mcp\IIIF.Manifest.Serializer.Net.Mcp.csproj"/>
     </ItemGroup>
 

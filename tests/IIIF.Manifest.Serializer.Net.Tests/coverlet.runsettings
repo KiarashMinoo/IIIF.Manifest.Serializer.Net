@@ -7,7 +7,7 @@
           <Format>cobertura</Format>
           <!-- Coverage is measured for the core library, extension, and viewer packages only.
                Cookbook/Examples/Tests assemblies are demo/harness code, not the SDK surface. -->
-          <Include>[IIIF.Manifest.Serializer.Net]*,[IIIF.Manifest.Serializer.Net.NavPlace]*,[IIIF.Manifest.Serializer.Net.Georeference]*,[IIIF.Manifest.Serializer.Net.TextGranularity]*,[IIIF.Manifest.Serializer.Net.PhysicalDimensions]*,[IIIF.Manifest.Serializer.Net.PhysicalDimensions.Viewer]*,[IIIF.Manifest.Serializer.Net.Annotations.Viewer]*,[IIIF.Manifest.Serializer.Net.ContentState.Viewer]*,[IIIF.Manifest.Serializer.Net.Mcp]*,[IIIF.Manifest.Serializer.Net.Viewer.Core]*,[IIIF.Manifest.Serializer.Net.Viewer.Skia]*</Include>
+          <Include>[IIIF.Manifest.Serializer.Net]*,[IIIF.Manifest.Serializer.Net.NavPlace]*,[IIIF.Manifest.Serializer.Net.Georeference]*,[IIIF.Manifest.Serializer.Net.TextGranularity]*,[IIIF.Manifest.Serializer.Net.PhysicalDimensions]*,[IIIF.Manifest.Serializer.Net.PhysicalDimensions.Viewer]*,[IIIF.Manifest.Serializer.Net.Annotations.Viewer]*,[IIIF.Manifest.Serializer.Net.ContentState.Viewer]*,[IIIF.Manifest.Serializer.Net.Annotations.Editor]*,[IIIF.Manifest.Serializer.Net.Mcp]*,[IIIF.Manifest.Serializer.Net.Viewer.Core]*,[IIIF.Manifest.Serializer.Net.Viewer.Skia]*</Include>
         </Configuration>
       </DataCollector>
     </DataCollectors>

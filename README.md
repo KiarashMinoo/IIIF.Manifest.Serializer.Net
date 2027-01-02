@@ -91,6 +91,7 @@ resources, image services, and related IIIF service payloads.
 | `extensions/IIIF.Manifest.Serializer.Net.PhysicalDimensions.Viewer` | Scale bar for the viewers, as a plug-in. |
 | `extensions/IIIF.Manifest.Serializer.Net.Annotations.Viewer` | Shows annotations in the viewers, as a plug-in. |
 | `extensions/IIIF.Manifest.Serializer.Net.ContentState.Viewer` | Links to a part of a page for the viewers, as a plug-in. |
+| `extensions/IIIF.Manifest.Serializer.Net.Annotations.Editor` | Drawing annotations in the editors, as a plug-in. |
 | `viewer/IIIF.Manifest.Serializer.Net.Viewer.Core`         | Tile sources, canvas paging, table of contents, and sign-in for viewers, without any UI dependency.                                                                                       |
 | `viewer/IIIF.Manifest.Serializer.Net.Viewer.Skia`         | SkiaSharp rendering engine for viewers: pan/zoom, tile loading, and tile cache.                                                                                      |
 | `viewer/IIIF.Manifest.Serializer.Net.Viewer.Wpf`          | WPF viewer control with paging, input, data binding, and sign-in through WebView2.                                                                                   |
@@ -155,6 +156,7 @@ dotnet add package IIIF.Manifest.Serializer.Net.PhysicalDimensions
 dotnet add package IIIF.Manifest.Serializer.Net.PhysicalDimensions.Viewer
 dotnet add package IIIF.Manifest.Serializer.Net.Annotations.Viewer
 dotnet add package IIIF.Manifest.Serializer.Net.ContentState.Viewer
+dotnet add package IIIF.Manifest.Serializer.Net.Annotations.Editor
 ```
 
 For a viewer that requests image tiles, add the viewer core package. To have them drawn as well, add the SkiaSharp
@@ -377,6 +379,7 @@ describes the package as:
 | `IIIF.Manifest.Serializer.Net.PhysicalDimensions.Viewer` | [Scale bar package](https://www.nuget.org/packages/IIIF.Manifest.Serializer.Net.PhysicalDimensions.Viewer) | [Scale bar API](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Extensions/PhysicalDimensions.Viewer/README.md) |
 | `IIIF.Manifest.Serializer.Net.Annotations.Viewer` | [Annotation overlay package](https://www.nuget.org/packages/IIIF.Manifest.Serializer.Net.Annotations.Viewer) | [Annotation overlay API](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Extensions/Annotations.Viewer/README.md) |
 | `IIIF.Manifest.Serializer.Net.ContentState.Viewer` | [Region link package](https://www.nuget.org/packages/IIIF.Manifest.Serializer.Net.ContentState.Viewer) | [Region link API](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Extensions/ContentState.Viewer/README.md) |
+| `IIIF.Manifest.Serializer.Net.Annotations.Editor` | [Annotation drawing package](https://www.nuget.org/packages/IIIF.Manifest.Serializer.Net.Annotations.Editor) | [Annotation drawing API](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Extensions/Annotations.Editor/README.md) |
 | `IIIF.Manifest.Serializer.Net.Viewer.Core` | [Viewer core package](https://www.nuget.org/packages/IIIF.Manifest.Serializer.Net.Viewer.Core) | [Viewer core API](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Viewer/Core/README.md) |
 | `IIIF.Manifest.Serializer.Net.Viewer.Skia` | [Viewer Skia package](https://www.nuget.org/packages/IIIF.Manifest.Serializer.Net.Viewer.Skia) | [Viewer Skia API](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Viewer/Skia/README.md) |
 | `IIIF.Manifest.Serializer.Net.Viewer.Wpf` | [Viewer WPF package](https://www.nuget.org/packages/IIIF.Manifest.Serializer.Net.Viewer.Wpf) | [Viewer WPF API](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Viewer/Wpf/README.md) |
@@ -419,7 +422,7 @@ locally before tagging.
     | --- | --- | --- | --- |
   | [Attributes](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Attributes/README.md) | 10 | 10 | ✓ |
   | [Change tracking](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/ChangeTracking/README.md) | 4 | 4 | ✓ |
-  | [Extensions](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Extensions/README.md) | 30 | 33 | ✓ |
+  | [Extensions](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Extensions/README.md) | 32 | 36 | ✓ |
   | &nbsp;&nbsp;[NavPlace](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Extensions/NavPlace/README.md) | 9 | 10 | ✓ |
   | &nbsp;&nbsp;[Georeference](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Extensions/Georeference/README.md) | 11 | 11 | ✓ |
   | &nbsp;&nbsp;[TextGranularity](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Extensions/TextGranularity/README.md) | 2 | 2 | ✓ |
@@ -427,6 +430,7 @@ locally before tagging.
   | &nbsp;&nbsp;[PhysicalDimensions.Viewer](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Extensions/PhysicalDimensions.Viewer/README.md) | 2 | 2 | ✓ |
   | &nbsp;&nbsp;[Annotations.Viewer](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Extensions/Annotations.Viewer/README.md) | 2 | 4 | ✓ |
   | &nbsp;&nbsp;[ContentState.Viewer](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Extensions/ContentState.Viewer/README.md) | 4 | 4 | ✓ |
+  | &nbsp;&nbsp;[Annotations.Editor](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Extensions/Annotations.Editor/README.md) | 2 | 3 | ✓ |
   | [Helpers](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Helpers/README.md) | 6 | 6 | ✓ |
   | [Nodes](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Nodes/README.md) | 34 | 34 | ✓ |
   | [Properties](https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net/blob/main/docs/Properties/README.md) | 65 | 65 | ✓ |
