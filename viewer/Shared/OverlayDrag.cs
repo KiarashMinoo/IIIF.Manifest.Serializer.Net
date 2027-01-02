@@ -40,6 +40,7 @@ internal sealed class OverlayDrag(Func<OverlayContext?> getContext, Action repai
         repaint();
     }
 
+    /// <summary>The pointer was released.</summary>
     /// <param name="x">Horizontal position.</param>
     /// <param name="y">Vertical position.</param>
     /// <param name="releasePointer">Called before the overlay, which may raise an event whose handler opens a dialog.</param>

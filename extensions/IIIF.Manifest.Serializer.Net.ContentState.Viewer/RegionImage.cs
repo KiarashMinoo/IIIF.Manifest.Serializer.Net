@@ -37,10 +37,9 @@ public static class RegionImage
         var urls = new List<string>();
         try
         {
-            foreach (var image in canvas.GetPaintedImages())
+            foreach (var image in canvas.GetPaintedImages().Where(x => x.Service is not null && (target.Region is not { } region || Overlaps(region, x.Bounds))))
             {
-                if (image.Service is not { } service || (target.Region is { } region && !Overlaps(region, image.Bounds))) continue;
-
+                var service = image.Service!;
                 if (!HasSize(service) || !CanCut(service))
                     service = Service.FromInfoJson(await infoProvider.GetInfoJsonAsync($"{service.Id.TrimEnd('/')}/info.json", cancellationToken).ConfigureAwait(false));
                 if (HasSize(service) && CanCut(service)) urls.Add(CreateUrl(service, target.Region, image.Bounds));
