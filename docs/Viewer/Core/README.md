@@ -7,6 +7,7 @@
 - [Paging through canvases](#paging-through-canvases)
 - [Table of contents](#table-of-contents)
 - [Restricted content](#restricted-content)
+- [Busy servers](#busy-servers)
 - [How an image is requested](#how-an-image-is-requested)
 - [Types & Members](#types--members)
 - [Diagrams](#diagrams)
@@ -202,6 +203,30 @@ Things to know:
 
 [↑ Back to top](#contents)
 
+## Busy servers
+
+When a server answers with 429 (Too Many Requests), `HttpImageInfoProvider`, `ContentAuthenticator`, and the
+`HttpImageDataProvider` of [Viewer.Skia](../Skia/README.md) wait and ask again by themselves, through `BusyServerRetry`.
+
+- The wait is 1 second at first and doubles each time, up to 1 minute. If `Retry-After` asks for more, that applies.
+- Meanwhile, all requests to that server are held back. Then a single one tries whether it answers again.
+- After 5 retries, the waiting requests fail. Later ones wait for the rest of the pause and try once.
+- If `Retry-After` asks for more than 1 minute, requests to that server fail at once until the rest is shorter than that.
+
+Each part has its own `BusyServerRetry` by default. Share one, so that a server that refuses tiles isn't asked for
+`info.json` either. The connections that the WPF and MAUI controls create do that already.
+
+```csharp
+var retry = new BusyServerRetry(new BusyServerOptions { MaxRetries = 3 }); // 0 turns it off
+var loader = new CanvasImageLoader(new TileSourceResolver(new HttpImageInfoProvider(httpClient, retry)));
+var renderer = new ImageRenderer(new HttpImageDataProvider(httpClient, retry));
+```
+
+Your own `IImageInfoProvider` or `IImageDataProvider` can use `BusyServerRetry.SendAsync` too. Other errors, such as 503, aren't
+retried.
+
+[↑ Back to top](#contents)
+
 ## How an image is requested
 
 | Service | Result |
@@ -232,6 +257,8 @@ Things to know:
 | `TileSourceResolver` | class | Creates a tile source from an embedded service, fetching `info.json` if needed. | `ResolveAsync`, `RequiresInfoJson` |
 | `IImageInfoProvider` | interface | Fetches `info.json`. | `GetInfoJsonAsync` |
 | `HttpImageInfoProvider` | class | `IImageInfoProvider` over a caller-owned `HttpClient`. | `GetInfoJsonAsync` |
+| `BusyServerRetry` | class | Waits for servers that answer with 429, and holds back other requests to them. | `SendAsync` |
+| `BusyServerOptions` | record | How long and how often to wait. | `MaxRetries` (5), `FirstDelay` (1 s), `MaxDelay` (1 min) |
 | `CanvasImageExtensions` | static class | Finds the images painted on a `Canvas`, looking inside `SpecificResource` and the default item of a `Choice`. | `GetPaintedImages` |
 | `CanvasImage` | record | A painted image. | `Annotation`, `Resource`, `Service`, `Bounds` |
 | `CanvasNavigator` | class | Groups canvases into views and keeps track of the current one. | `LayoutMode`, `ViewingDirection`, `Canvases`, `Views`, `CurrentIndex`, `CurrentView`, `CurrentCanvas`, `GoToNext`, `GoToPrevious`, `GoTo`, `CanGoToNext`, `CanGoToPrevious`, `GetAdjacentCanvases`, `CurrentChanged` |
@@ -339,4 +366,4 @@ sequenceDiagram
 - [Viewer.Skia](../Skia/README.md), the rendering engine built on this package
 - [Viewer.Wpf](../Wpf/README.md), a WPF control with an `IAuthenticationHost`
 - [Viewer.Maui](../Maui/README.md), the same for .NET MAUI
-- [SDK_VERSIONING_GUIDE.md, Rounds 20, 22, and 23](../../SDK_VERSIONING_GUIDE.md) for the design decisions
+- [SDK_VERSIONING_GUIDE.md, Rounds 20, 22, 23, and 42](../../SDK_VERSIONING_GUIDE.md) for the design decisions

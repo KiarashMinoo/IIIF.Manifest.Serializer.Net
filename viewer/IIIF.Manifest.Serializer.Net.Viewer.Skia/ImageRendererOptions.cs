@@ -12,6 +12,9 @@ public sealed record ImageRendererOptions
     /// </summary>
     public long CacheBudgetInBytes { get; init; } = 256L * 1024 * 1024;
 
-    /// <summary>How many tiles are fetched and decoded at the same time.</summary>
+    /// <summary>
+    ///     How many tiles of the same server are fetched and decoded at the same time. Each server counts on its own, so
+    ///     that waiting for a busy one doesn't hold up the others.
+    /// </summary>
     public int MaxConcurrentLoads { get; init; } = 6;
 }

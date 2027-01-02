@@ -82,7 +82,7 @@ and requests the missing ones, starting at the center of the view. Until they ar
 other levels fill in.
 
 - Only visible tiles of the current level are requested. Loads that scroll out of view are canceled.
-- Tiles are fetched and decoded in the background, 6 at a time (`MaxConcurrentLoads`).
+- Tiles are fetched and decoded in the background, 6 at a time from each server (`MaxConcurrentLoads`).
 - The cache evicts the least recently used tiles once their decoded size exceeds `CacheBudgetInBytes`
   (256 MiB), but never tiles on screen. If those alone exceed the budget, only the ones closest to the
   center are loaded, and the rest stays blank or low-resolution.
@@ -90,6 +90,8 @@ other levels fill in.
   a single image larger than the budget is still loaded.
 - A failed tile raises `LoadFailed` and isn't requested again until `RetryFailed` or `SetImages` is called. For
   restricted images, see [Viewer.Core](../Core/README.md#restricted-content).
+- When the server answers with 429, `HttpImageDataProvider` waits and asks again. The tile counts as loading until then, and
+  fails only when the server stays busy. See [Viewer.Core](../Core/README.md#busy-servers).
 - `ClearCache` frees the memory at once, e.g. on a low-memory warning.
 
 The host decides on each image's `Bounds`. To show the pages of a manifest, including plain image files, let
