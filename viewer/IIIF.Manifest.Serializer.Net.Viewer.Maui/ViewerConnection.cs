@@ -62,7 +62,8 @@ public sealed class ViewerConnection : IDisposable
     /// <param name="httpClient">Loads everything. The caller owns it.</param>
     public static ViewerConnection FromHttpClient(HttpClient httpClient)
     {
-        return new ViewerConnection(new CanvasImageLoader(new TileSourceResolver(new HttpImageInfoProvider(httpClient))), new HttpImageDataProvider(httpClient));
+        var retry = new BusyServerRetry();
+        return new ViewerConnection(new CanvasImageLoader(new TileSourceResolver(new HttpImageInfoProvider(httpClient, retry))), new HttpImageDataProvider(httpClient, retry));
     }
 
     /// <summary>
@@ -79,10 +80,11 @@ public sealed class ViewerConnection : IDisposable
         var host = new WebViewAuthenticationHost(browserOptions);
         var handler = host.CreateHandler();
         var client = CreateHttpClient(handler);
-        var authenticator = new ContentAuthenticator(client, host, (authenticationOptions ?? new AuthenticationOptions()) with { Origin = host.Origin });
+        var retry = new BusyServerRetry();
+        var authenticator = new ContentAuthenticator(client, host, (authenticationOptions ?? new AuthenticationOptions()) with { Origin = host.Origin }, retry);
         var imageClient = CreateHttpClient(new AccessTokenHandler(authenticator, handler));
 
-        return new ViewerConnection(new CanvasImageLoader(authenticator), new HttpImageDataProvider(imageClient), authenticator, [imageClient, client, authenticator, host])
+        return new ViewerConnection(new CanvasImageLoader(authenticator), new HttpImageDataProvider(imageClient, retry), authenticator, [imageClient, client, authenticator, host])
         {
             AuthenticationHost = host
         };

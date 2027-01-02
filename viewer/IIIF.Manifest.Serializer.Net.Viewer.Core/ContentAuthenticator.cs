@@ -23,6 +23,7 @@ public sealed class ContentAuthenticator : IDisposable
     private readonly IAuthenticationHost _host;
     private readonly AuthenticationOptions _options;
     private readonly AccessTokenStore _tokens;
+    private readonly BusyServerRetry _retry;
 
     // Which Auth 1.0 services protect a resource, by resource key.
     private readonly Dictionary<string, IReadOnlyList<AccessService>> _servicesByResource = [];
@@ -35,7 +36,11 @@ public sealed class ContentAuthenticator : IDisposable
     /// </param>
     /// <param name="host">Opens the browser windows.</param>
     /// <param name="options">Settings, of which <see cref="AuthenticationOptions.Origin" /> is required.</param>
-    public ContentAuthenticator(HttpClient httpClient, IAuthenticationHost host, AuthenticationOptions options)
+    /// <param name="retry">
+    ///     Waits for busy servers; share it with the other parts that load from them. By default, a new one that waits up
+    ///     to 5 times.
+    /// </param>
+    public ContentAuthenticator(HttpClient httpClient, IAuthenticationHost host, AuthenticationOptions options, BusyServerRetry? retry = null)
     {
         _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
         _host = host ?? throw new ArgumentNullException(nameof(host));
@@ -45,6 +50,7 @@ public sealed class ContentAuthenticator : IDisposable
 
         _options = options with { Origin = options.Origin.TrimEnd('/') };
         _tokens = new AccessTokenStore(host, _options);
+        _retry = retry ?? new BusyServerRetry();
     }
 
     /// <summary>
@@ -378,12 +384,15 @@ public sealed class ContentAuthenticator : IDisposable
         return response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden;
     }
 
-    private async Task<HttpResponseMessage> SendAsync(string url, string? token, HttpCompletionOption completion, CancellationToken cancellationToken)
+    private Task<HttpResponseMessage> SendAsync(string url, string? token, HttpCompletionOption completion, CancellationToken cancellationToken)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, url);
-        request.Headers.Accept.ParseAdd("application/ld+json, application/json;q=0.9, */*;q=0.8");
-        if (token is not null) AccessTokenHandler.AddToken(request, token);
-        return await _httpClient.SendAsync(request, completion, cancellationToken).ConfigureAwait(false);
+        return _retry.SendAsync(url, async () =>
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            request.Headers.Accept.ParseAdd("application/ld+json, application/json;q=0.9, */*;q=0.8");
+            if (token is not null) AccessTokenHandler.AddToken(request, token);
+            return await _httpClient.SendAsync(request, completion, cancellationToken).ConfigureAwait(false);
+        }, cancellationToken);
     }
 
     private sealed record Credentials(AccessService Service, string Token);

@@ -27,7 +27,7 @@ public sealed class ImageRenderer : IDisposable
     private readonly Dictionary<ImagePieceKey, Load> _loads = [];
     private readonly HashSet<ImagePieceKey> _failed = [];
     private readonly HashSet<ImagePieceKey> _wanted = [];
-    private readonly Queue<ImagePiece> _pending = new();
+    private readonly List<(ImagePiece Piece, string Server)> _pending = [];
     private PlacedImage[] _images = [];
     private bool _disposed;
 
@@ -191,7 +191,7 @@ public sealed class ImageRenderer : IDisposable
             if (_wanted.Count > 0 && bytes > _options.CacheBudgetInBytes) break;
 
             _wanted.Add(piece.Key);
-            if (!_cache.Contains(piece.Key) && !_loads.ContainsKey(piece.Key) && !_failed.Contains(piece.Key)) _pending.Enqueue(piece);
+            if (!_cache.Contains(piece.Key) && !_loads.ContainsKey(piece.Key) && !_failed.Contains(piece.Key)) _pending.Add((piece, GetServer(piece.Url)));
         }
 
         foreach (var load in _loads.Values.Where(x => !_wanted.Contains(x.Piece.Key)).ToList())
@@ -205,12 +205,25 @@ public sealed class ImageRenderer : IDisposable
 
     private void StartPendingLoads()
     {
-        while (_loads.Count < _options.MaxConcurrentLoads && _pending.Count > 0)
+        for (var i = 0; i < _pending.Count;)
         {
-            var load = new Load(_pending.Dequeue(), new CancellationTokenSource());
+            var (piece, server) = _pending[i];
+            if (_loads.Values.Count(x => x.Server == server) >= _options.MaxConcurrentLoads)
+            {
+                i++;
+                continue;
+            }
+
+            _pending.RemoveAt(i);
+            var load = new Load(piece, server, new CancellationTokenSource());
             _loads[load.Piece.Key] = load;
             _ = Task.Run(() => LoadAsync(load));
         }
+    }
+
+    private static string GetServer(string url)
+    {
+        return Uri.TryCreate(url, UriKind.Absolute, out var uri) ? uri.Authority : string.Empty;
     }
 
     // Cancel() would run the provider's cancellation callbacks right here, inside the lock.
@@ -352,5 +365,5 @@ public sealed class ImageRenderer : IDisposable
         if (_disposed) throw new ObjectDisposedException(nameof(ImageRenderer));
     }
 
-    private sealed record Load(ImagePiece Piece, CancellationTokenSource Cancellation);
+    private sealed record Load(ImagePiece Piece, string Server, CancellationTokenSource Cancellation);
 }
