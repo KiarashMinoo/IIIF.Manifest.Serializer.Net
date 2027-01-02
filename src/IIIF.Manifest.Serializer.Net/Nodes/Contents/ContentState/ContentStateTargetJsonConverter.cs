@@ -109,7 +109,10 @@ public sealed class ContentStateTargetJsonConverter : JsonConverter<ContentState
         var id = (string?)obj["id"] ?? throw new JsonSerializationException("Content State target resource is missing an id.");
         var target = new ContentStateTarget(id, (string?)obj["type"]);
 
-        if (obj["partOf"]?.FirstOrDefault() is { } partOf) target.SetPartOf((string?)partOf["id"] ?? string.Empty, (string?)partOf["type"] ?? "Manifest");
+        // The specification has an array of objects, but links from elsewhere also have a single object or only an id.
+        var partOf = obj["partOf"] is JArray parents ? parents.FirstOrDefault() : obj["partOf"];
+        if (partOf is JValue { Type: JTokenType.String }) target.SetPartOf(partOf.ToString());
+        else if (partOf is JObject) target.SetPartOf((string?)partOf["id"] ?? string.Empty, (string?)partOf["type"] ?? "Manifest");
 
         return target;
     }

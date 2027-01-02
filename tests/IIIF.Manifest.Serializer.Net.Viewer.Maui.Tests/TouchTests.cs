@@ -1,6 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using AwesomeAssertions;
+using IIIF.Manifests.Serializer.Extensions;
 using IIIF.Manifests.Serializer.Properties;
 using IIIF.Manifests.Serializer.Viewer.Tests;
 using SkiaSharp.Views.Maui;
@@ -281,6 +282,59 @@ public class TouchTests
             var x = -viewport.X * viewport.Scale;
             screen.GetColor((x + 0.5) / 400, 0.5).Should().Be(SkiaSharp.SKColors.Black);
             screen.GetColor(0.5, 0.5).Should().Be(SkiaSharp.SKColors.Red);
+        });
+    }
+
+    [Fact]
+    public Task Overlay_Should_GetTheDrag_UntilASecondFingerZooms()
+    {
+        return RunAsync(FakeImages.CreateManifest(2), screen =>
+        {
+            var viewer = screen.Viewer;
+            var selection = new RegionSelection { IsDrawing = true };
+            viewer.Overlays.Add(selection);
+            var taps = 0;
+            viewer.ContentTapped += (_, _) => taps++;
+            var before = viewer.Viewport;
+
+            // The page is 300 pixels wide, and begins 50 pixels from the left.
+            screen.Swipe(350, 30, 200, 60);
+
+            selection.Selected.Should().Be(new CanvasTarget("https://example.org/canvas/0", new ContentRegion(500, 100, 500, 100)));
+            viewer.Viewport.Should().Be(before);
+            viewer.CurrentIndex.Should().Be(0, "a swipe would turn the page");
+
+            screen.Touch(SKTouchAction.Pressed, 150, 150, 1000);
+            screen.Touch(SKTouchAction.Moved, 180, 150, 1010);
+            screen.Touch(SKTouchAction.Pressed, 220, 150, 1020, 1);
+            screen.Touch(SKTouchAction.Moved, 260, 150, 1030, 1);
+            viewer.Viewport.Scale.Should().BeApproximately(before.Scale * 2, 1e-6);
+            screen.Touch(SKTouchAction.Released, 180, 150, 1040, inContact: false);
+            screen.Touch(SKTouchAction.Released, 260, 150, 1050, 1, inContact: false);
+
+            selection.Selected.Should().NotBeNull("zooming isn't drawing");
+            screen.Tap(200, 150);
+            selection.Selected.Should().BeNull();
+            taps.Should().Be(0);
+        });
+    }
+
+    [Fact]
+    public Task Overlay_Should_LoseTheDrag_WhenThePageTurns()
+    {
+        return RunAsync(FakeImages.CreateManifest(2), screen =>
+        {
+            var selection = new RegionSelection { IsDrawing = true };
+            screen.Viewer.Overlays.Add(selection);
+            screen.Touch(SKTouchAction.Pressed, 100, 100, 0);
+
+            screen.Viewer.GoToNext();
+            var before = screen.Viewer.Viewport;
+            screen.Touch(SKTouchAction.Moved, 200, 200, 10);
+            screen.Touch(SKTouchAction.Released, 200, 200, 20, inContact: false);
+
+            selection.Selected.Should().BeNull();
+            screen.Viewer.Viewport.Should().Be(before);
         });
     }
 }

@@ -69,6 +69,8 @@ was to reshape it into a **version-aware** SDK:
 - `extensions/IIIF.Manifest.Serializer.Net.PhysicalDimensions` - the real size of a canvas; `...PhysicalDimensions.Viewer` draws it as a
   scale bar. Both are plug-ins: core, viewers, and editors never reference them. The bar uses `IViewerOverlay`, the viewers' general hook.
 - `extensions/IIIF.Manifest.Serializer.Net.Annotations.Viewer` - marks annotations in the viewers, also a plug-in through `IViewerOverlay`. Applications show the text.
+- `extensions/IIIF.Manifest.Serializer.Net.ContentState.Viewer` - lets the user select a part of a page, and creates and opens links to it. Also a plug-in,
+  through `IInteractiveOverlay`, the viewers' general hook for overlays that the user can drag on.
 - `viewer/IIIF.Manifest.Serializer.Net.Viewer.Core` - a separate package that turns Image API services
   into pyramid levels, tiles, and image URLs, pages through canvases, and builds the table of contents. No UI dependency, and core never references it. See
   [`docs/Viewer/Core/README.md`](docs/Viewer/Core/README.md).

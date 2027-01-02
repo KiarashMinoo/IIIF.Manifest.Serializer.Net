@@ -11,8 +11,47 @@
         <DockPanel DockPanel.Dock="Top" Margin="8">
             <TextBlock Text="Manifest" VerticalAlignment="Center" Margin="0,0,8,0" />
             <Button DockPanel.Dock="Right" Content="Open" IsDefault="True" Padding="12,4" Margin="8,0,0,0" Command="{Binding OpenCommand}" />
+            <ToggleButton x:Name="Draw" DockPanel.Dock="Right" Content="Select a part" Padding="12,4" Margin="8,0,0,0" Click="OnDrawClick" />
             <ComboBox IsEditable="True" ItemsSource="{Binding Examples}" Text="{Binding Url, UpdateSourceTrigger=PropertyChanged}" />
         </DockPanel>
+        <!-- What the user can do with a part of the page. -->
+        <Grid x:Name="Share" DockPanel.Dock="Bottom" Margin="8,8,8,0" Visibility="Collapsed">
+            <Grid.Resources>
+                <Style TargetType="TextBlock">
+                    <Setter Property="VerticalAlignment" Value="Center" />
+                    <Setter Property="Margin" Value="0,0,8,0" />
+                </Style>
+                <Style TargetType="TextBox">
+                    <Setter Property="IsReadOnly" Value="True" />
+                    <Setter Property="Margin" Value="0,2" />
+                    <Setter Property="Padding" Value="4" />
+                </Style>
+                <Style TargetType="Button">
+                    <Setter Property="Margin" Value="8,2,0,2" />
+                    <Setter Property="Padding" Value="12,2" />
+                    <EventSetter Event="Click" Handler="OnCopyClick" />
+                </Style>
+            </Grid.Resources>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <TextBlock Text="Link" />
+            <TextBox x:Name="LinkText" Grid.Column="1" />
+            <Button Grid.Column="2" Content="Copy" Tag="{Binding Text, ElementName=LinkText}" />
+            <TextBlock Grid.Row="1" Text="Image" />
+            <TextBox x:Name="ImageText" Grid.Row="1" Grid.Column="1" />
+            <Button Grid.Row="1" Grid.Column="2" Content="Copy" Tag="{Binding Text, ElementName=ImageText}" />
+            <TextBlock Grid.Row="2" Text="Citation" />
+            <TextBox x:Name="CitationText" Grid.Row="2" Grid.Column="1" />
+            <Button Grid.Row="2" Grid.Column="2" Content="Copy" Tag="{Binding Text, ElementName=CitationText}" />
+        </Grid>
         <TextBlock DockPanel.Dock="Bottom" Text="{Binding Message}">
             <TextBlock.Style>
                 <Style TargetType="TextBlock">
@@ -26,7 +65,7 @@
             </TextBlock.Style>
         </TextBlock>
         <iiif:ViewerToolbar IsContentsVisible="True">
-            <iiif:IiifManifestViewer Background="#202020"
+            <iiif:IiifManifestViewer x:Name="Viewer" Background="#202020"
                                      Connection="{Binding Connection}" Manifest="{Binding Manifest}" CurrentIndex="{Binding CurrentIndex}" />
         </iiif:ViewerToolbar>
     </DockPanel>

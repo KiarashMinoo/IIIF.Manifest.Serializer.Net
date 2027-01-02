@@ -1,6 +1,6 @@
 # Extensions
 
-6 independently-published NuGet packages that currently share the repository version and each add **3.0-only,
+7 independently-published NuGet packages that currently share the repository version and each add **3.0-only,
 spec-defined data** to any `BaseNode<T>` (the core SDK's shared descriptive-property base) via the
 core SDK's "additional properties" / extension-data mechanism. None of these packages need to
 modify the core SDK to work, and each ships as its own assembly and package.
@@ -13,6 +13,7 @@ modify the core SDK to work, and each ships as its own assembly and package.
 | Physical Dimensions | `IIIF.Manifest.Serializer.Net.PhysicalDimensions` | The real size of what a canvas shows, as a service of the canvas | [./PhysicalDimensions/README.md](./PhysicalDimensions/README.md) |
 | Scale bar | `IIIF.Manifest.Serializer.Net.PhysicalDimensions.Viewer` | A plug-in for the viewers that shows the scale | [./PhysicalDimensions.Viewer/README.md](./PhysicalDimensions.Viewer/README.md) |
 | Annotation overlay | `IIIF.Manifest.Serializer.Net.Annotations.Viewer` | A plug-in for the viewers that marks comments, tags, and transcriptions | [./Annotations.Viewer/README.md](./Annotations.Viewer/README.md) |
+| Region links | `IIIF.Manifest.Serializer.Net.ContentState.Viewer` | A plug-in for the viewers to select a part of a page, and to create and open links to it | [./ContentState.Viewer/README.md](./ContentState.Viewer/README.md) |
 
 All of them share the C# root namespace `IIIF.Manifests.Serializer.Extensions` (with `.ResourceCoords`
 and `.Transformations` sub-namespaces inside the Georeference package) - the namespace does **not**
@@ -23,9 +24,9 @@ Georeference depends on navPlace (`ProjectReference` to
 `IIIF.Manifest.Serializer.Net.NavPlace.csproj`) because its Annotation body reuses navPlace's
 `NavPlace`/`Feature` FeatureCollection shape directly. navPlace and Text Granularity have no
 dependency on each other or on Georeference. PhysicalDimensions depends on no other extension, and
-PhysicalDimensions.Viewer on PhysicalDimensions and Viewer.Skia. Annotations.Viewer only depends on Viewer.Skia. The first four depend on the core
+PhysicalDimensions.Viewer on PhysicalDimensions and Viewer.Skia. Annotations.Viewer and ContentState.Viewer only depend on Viewer.Skia. The first four depend on the core
 `IIIF.Manifest.Serializer.Net` SDK project and on `Newtonsoft.Json`.
 
 See [`../README.md`](../README.md) for the core SDK overview and
 [`../SDK_VERSIONING_GUIDE.md`](../SDK_VERSIONING_GUIDE.md) for the milestone history behind these
-extensions (Milestones 15-17 and Rounds 35 and 38 in particular).
+extensions (Milestones 15-17 and Rounds 35, 38, and 43 in particular).

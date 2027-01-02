@@ -11,6 +11,7 @@ using System.Windows.Input;
 using System.Windows.Markup;
 using System.Windows.Media;
 using AwesomeAssertions;
+using IIIF.Manifests.Serializer.Extensions;
 using IIIF.Manifests.Serializer.Nodes;
 using IIIF.Manifests.Serializer.Nodes.Contents.Annotation;
 using IIIF.Manifests.Serializer.Nodes.Contents.Image.Resource;
@@ -474,6 +475,76 @@ public class IiifManifestViewerTests
             viewer.BeginDrag(new Point(200, 150), TimeSpan.FromMilliseconds(100));
             viewer.EndDrag(TimeSpan.FromMilliseconds(110));
             clicks.Should().HaveCount(1, "the click has only stopped the image");
+        });
+    }
+
+    [Fact]
+    public Task Overlay_Should_GetTheDrag_InsteadOfTheImage()
+    {
+        return WpfThread.RunAsync(async () =>
+        {
+            using var window = await ViewerWindow.ShowAsync(CreateViewer(FakeImages.CreateManifest(2)));
+            var viewer = window.Viewer;
+            viewer.ZoomBy(2);
+            var selection = new RegionSelection { IsDrawing = true };
+            viewer.Overlays.Add(selection);
+            var clicks = 0;
+            viewer.ContentClicked += (_, _) => clicks++;
+            var before = viewer.Viewport;
+
+            viewer.BeginDrag(new Point(200, 150), TimeSpan.Zero);
+            viewer.Drag(new Point(260, 210), TimeSpan.FromMilliseconds(30));
+            viewer.EndDrag(TimeSpan.FromMilliseconds(31));
+
+            // The center of the page is the center of the window, and a unit has 0.6 WPF units.
+            viewer.Viewport.Should().Be(before);
+            selection.Selected!.CanvasId.Should().Be("https://example.org/canvas/0");
+            var region = selection.Selected.Region!.Value;
+            region.X.Should().BeApproximately(500, 1);
+            region.Y.Should().BeApproximately(500, 1);
+            region.Width.Should().BeApproximately(100, 2);
+            region.Height.Should().BeApproximately(100, 2);
+            await window.WaitUntilIdleAsync();
+            window.GetColor(0.25, 0.5).Should().NotBe(Colors.Red, "the rest is darker");
+            window.GetColor(0.55, 0.57).Should().Be(Colors.Red);
+
+            viewer.BeginDrag(new Point(100, 100), TimeSpan.Zero);
+            window.Press(Key.PageDown);
+            viewer.Drag(new Point(200, 200), TimeSpan.FromMilliseconds(30));
+            viewer.EndDrag(TimeSpan.FromMilliseconds(31));
+            selection.Selected.CanvasId.Should().Be("https://example.org/canvas/0", "turning the page ends the drag");
+
+            viewer.BeginDrag(new Point(100, 100), TimeSpan.Zero);
+            viewer.EndDrag(TimeSpan.FromMilliseconds(31));
+            selection.Selected.Should().BeNull();
+            clicks.Should().Be(0);
+
+            selection.IsDrawing = false;
+            viewer.BeginDrag(new Point(100, 100), TimeSpan.Zero);
+            viewer.EndDrag(TimeSpan.FromMilliseconds(31));
+            clicks.Should().Be(1);
+        });
+    }
+
+    [Fact]
+    public Task Overlay_Should_GetTheReleaseOfTheMouse()
+    {
+        return WpfThread.RunAsync(async () =>
+        {
+            using var window = await ViewerWindow.ShowAsync(CreateViewer(FakeImages.CreateManifest(1)));
+            var viewer = window.Viewer;
+            var selection = new RegionSelection { IsDrawing = true };
+            viewer.Overlays.Add(selection);
+            var wasCaptured = true;
+            selection.SelectedChanged += (_, _) => wasCaptured = viewer.Surface.IsMouseCaptured;
+            viewer.Surface.CaptureMouse();
+            viewer.BeginDrag(new Point(150, 150), TimeSpan.Zero);
+            viewer.Drag(new Point(250, 250), TimeSpan.FromMilliseconds(30));
+
+            viewer.EndDrag(TimeSpan.FromMilliseconds(31));
+
+            selection.Selected.Should().NotBeNull("releasing the mouse doesn't cancel the drag");
+            wasCaptured.Should().BeFalse("a handler may open a dialog");
         });
     }
 

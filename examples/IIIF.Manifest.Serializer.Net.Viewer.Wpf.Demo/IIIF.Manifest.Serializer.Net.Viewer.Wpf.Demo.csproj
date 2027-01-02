@@ -8,5 +8,6 @@
     </PropertyGroup>
     <ItemGroup>
         <ProjectReference Include="..\..\viewer\IIIF.Manifest.Serializer.Net.Viewer.Wpf\IIIF.Manifest.Serializer.Net.Viewer.Wpf.csproj"/>
+        <ProjectReference Include="..\..\extensions\IIIF.Manifest.Serializer.Net.ContentState.Viewer\IIIF.Manifest.Serializer.Net.ContentState.Viewer.csproj"/>
     </ItemGroup>
 </Project>

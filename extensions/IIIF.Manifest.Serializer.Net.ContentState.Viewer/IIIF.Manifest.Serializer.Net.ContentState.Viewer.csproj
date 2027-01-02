@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <PackageId>IIIF.Manifest.Serializer.Net.ContentState.Viewer</PackageId>
+        <Title>IIIF Manifest Serializer .NET Region Links</Title>
+        <Description>Lets the user select a part of a page in the IIIF viewers for WPF and .NET MAUI, and gives its link (IIIF Content State), image address, and citation. Also opens such links. A plug-in: the viewers don't depend on it.</Description>
+        <PackageTags>iiif;viewer;content-state;deep-link;region;crop;citation;wpf;maui;skiasharp</PackageTags>
+    </PropertyGroup>
+    <ItemGroup>
+        <Compile Include="..\..\viewer\IIIF.Manifest.Serializer.Net.Viewer.Core\IsExternalInit.cs" Link="IsExternalInit.cs"/>
+        <ProjectReference Include="..\..\viewer\IIIF.Manifest.Serializer.Net.Viewer.Skia\IIIF.Manifest.Serializer.Net.Viewer.Skia.csproj"/>
+    </ItemGroup>
+</Project>
