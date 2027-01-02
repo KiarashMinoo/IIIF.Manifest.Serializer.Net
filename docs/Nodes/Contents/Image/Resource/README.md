@@ -22,6 +22,7 @@ dynamic image delivery (level0/1/2 profiles).
 | File | Primary type(s) | LOC (approx) | Responsibility |
 | --- | --- | --- | --- |
 | `ImageResource.cs` | `ImageResource` | 46 | The `image`-type IIIF content resource; adds `height`/`width` to the shared resource surface. |
+| `LegacyImageResource.cs` | `LegacyImageResource` (internal) | 120 | Turns a `Choice` or `SpecificResource` body into the 2.x shapes `oa:Choice` and `oa:SpecificResource` for `Canvas.Images`. |
 
 ## Types & Members
 

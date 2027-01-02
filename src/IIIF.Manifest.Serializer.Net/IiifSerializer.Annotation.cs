@@ -178,21 +178,44 @@ public static partial class IiifSerializer
     {
         JToken? Part(string name) => resource.ElementDescriptors.TryGetValue(name, out var descriptor) ? descriptor.Value as JToken : null;
 
-        static JToken? Convert(JObject obj) => obj.ToObject<IBaseResource>() is { } part ? WriteV3Resource(part) : null;
+        // An alternative can itself be a part of an image, and the other way round.
+        static JToken? Convert(JObject obj) =>
+            ((string?)obj["@type"] is "oa:Choice" or "oa:SpecificResource" ? obj.ToObject<ImageResource>() : obj.ToObject<IBaseResource>()) is { } part ? WriteV3Resource(part) : null;
 
         if (resource.Type == "oa:Choice")
         {
             var items = ReadObjects(Part("default")).Concat(ReadObjects(Part("item"))).Select(Convert).OfType<JToken>().ToList();
-            return items.Count > 0 ? new JObject { ["type"] = "Choice", ["items"] = new JArray(items) } : null;
+            return items.Count > 0 ? WithAdditionalProperties(new JObject { ["type"] = "Choice", ["items"] = new JArray(items) }) : null;
         }
 
         if (Part("full") is not JObject full || Convert(full) is not { } source) return null;
 
         var obj = new JObject { ["type"] = "SpecificResource", ["source"] = source };
         if (!string.IsNullOrWhiteSpace(resource.Id)) obj["id"] = resource.Id;
-        if (Part("selector") is JObject selector) obj["selector"] = ConvertV2Selector(selector);
+        if (resource.ElementDescriptors.TryGetValue("style", out var style) && style.Value?.ToString() is { Length: > 0 } styleClass) obj["styleClass"] = styleClass;
 
-        return obj;
+        var selectors = ReadObjects(Part("selector")).SelectMany(GetV2Selectors).Select(ConvertV2Selector).ToList();
+        if (selectors.Count > 0) obj["selector"] = selectors.Count == 1 ? selectors[0] : new JArray(selectors);
+
+        return WithAdditionalProperties(obj);
+
+        JObject WithAdditionalProperties(JObject converted)
+        {
+            var all = new JObject();
+            WriteV3AdditionalProperties(resource, all);
+            foreach (var property in all.Properties().Where(x => !converted.ContainsKey(x.Name) && x.Name is not ("default" or "item" or "full" or "selector" or "style")))
+                converted[property.Name] = property.Value;
+
+            return converted;
+        }
+    }
+
+    // Several selectors for the same part are a choice in 2.x, and a list in 3.0.
+    private static IEnumerable<JObject> GetV2Selectors(JObject selector)
+    {
+        return ReadStringArray(selector["@type"]).Contains("oa:Choice")
+            ? ReadObjects(selector["default"]).Concat(ReadObjects(selector["item"])).SelectMany(GetV2Selectors)
+            : [selector];
     }
 
     private static JObject ConvertV2Selector(JObject selector)

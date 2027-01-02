@@ -65,7 +65,8 @@ public sealed class Canvas : BaseNode<Canvas>, IDimensionSupport<Canvas>
     }
 
     /// <summary>
-    ///     Legacy (2.x) view of the painting annotations on this Canvas whose body is an image resource.
+    ///     Legacy (2.x) view of the painting annotations on this Canvas whose body is an image resource, a part
+    ///     of one, or a choice of them.
     ///     Computed from <see cref="BaseNode{TBaseNode}.Items" /> (the 3.0-native storage); not itself the
     ///     backing store. Prefer <see cref="AddAnnotation" /> for new code.
     /// </summary>
@@ -75,8 +76,8 @@ public sealed class Canvas : BaseNode<Canvas>, IDimensionSupport<Canvas>
     [JsonProperty(ImagesJName)]
     public IReadOnlyCollection<Image> Images
     {
-        get => GetPaintingAnnotations().Where(x => x.Body is ImageResource).Select(ToImage).ToList();
-        private set => ReplacePaintingAnnotations(x => x.Body is ImageResource, (value ?? []).Select(ToAnnotation));
+        get => GetPaintingAnnotations().Where(x => LegacyImageResource.IsImage(x.Body)).Select(ToImage).ToList();
+        private set => ReplacePaintingAnnotations(x => LegacyImageResource.IsImage(x.Body), (value ?? []).Select(ToAnnotation));
     }
 
     /// <summary>
@@ -309,7 +310,7 @@ public sealed class Canvas : BaseNode<Canvas>, IDimensionSupport<Canvas>
 
     private static Image ToImage(Annotation annotation)
     {
-        var image = new Image(annotation.Id, (ImageResource)annotation.Body, annotation.Target.SourceId);
+        var image = new Image(annotation.Id, LegacyImageResource.From(annotation.Body), annotation.Target.SourceId);
         annotation.CopyElementsTo(image, nameof(Id), nameof(Type), nameof(Context), nameof(Annotation.Motivation), "FurtherMotivations", nameof(Annotation.Bodies), nameof(Annotation.Targets));
         return image;
     }
