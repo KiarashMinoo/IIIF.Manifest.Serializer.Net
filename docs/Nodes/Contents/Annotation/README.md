@@ -26,7 +26,7 @@ folder is discussed in depth in `SDK_VERSIONING_GUIDE.md` (Milestone 1's Canvas 
 
 | File | Primary type(s) | LOC (approx) | Responsibility |
 | --- | --- | --- | --- |
-| `Annotation.cs` | `Annotation` | 159 | The core Web Annotation - body/target pairing, motivation, stylesheet, timeMode. |
+| `Annotation.cs` | `Annotation` | 198 | The core Web Annotation - body/target pairing, motivation, stylesheet, timeMode. |
 | `AnnotationCollection.cs` | `AnnotationCollection` | 68 | Standalone paged annotation-list document (`total`/`first`/`last`). |
 | `AnnotationPage.cs` | `AnnotationPage` | 52 | Groups Annotations via `Items`, or references an external page; supports `next`/`prev` paging. |
 | `AnnotationTarget.cs` | `AnnotationTarget` | 103 | Polymorphic annotation target - bare URI, typed reference, or SpecificResource+selector. |
@@ -36,7 +36,7 @@ folder is discussed in depth in `SDK_VERSIONING_GUIDE.md` (Milestone 1's Canvas 
 
 | Type | Kind | Summary | Inherits/Implements | Key Members |
 | --- | --- | --- | --- | --- |
-| `Annotation` | class | Body/target pairing | `BaseItem<Annotation>` | `Motivation`, `Bodies`/`Body`, `Targets`/`Target`, `Stylesheet`, `TimeMode`, `AddTarget`, `AddBody` |
+| `Annotation` | class | Body/target pairing | `BaseItem<Annotation>` | `Motivations`/`Motivation`, `Bodies`/`Body`, `Targets`/`Target`, `Stylesheet`, `TimeMode`, `AddMotivation`, `AddTarget`, `AddBody` |
 | `AnnotationCollection` | class | Paged annotation-list document | `BaseNode<AnnotationCollection>` | `Total`, `First`, `Last`, `SetTotal`, `SetFirst`, `SetLast` |
 | `AnnotationPage` | class | Group/reference of Annotations | `BaseNode<AnnotationPage>` | `Next`, `Prev`, `SetNext`, `SetPrev` (plus inherited `Items`/`PartOf`) |
 | `AnnotationTarget` | class | Polymorphic target value | `TrackableObject<AnnotationTarget>` | `SourceId`, `SourceType`, `PartOfId`/`PartOfType`, `SpecificResourceId`, `Selector`, `StyleClass`, implicit `string` conversion |
@@ -48,14 +48,16 @@ folder is discussed in depth in `SDK_VERSIONING_GUIDE.md` (Milestone 1's Canvas 
 - **Inherits**: `BaseItem<Annotation>` (not `BaseNode` - an Annotation has no label/metadata/etc).
 - **Attributes**: `[PresentationAPI("3.0", Notes = "Web Annotation model. In 2.x, this concept was split across Canvas.images/audio/video wrappers.")]`.
 - **Key properties**:
-  - `Motivation : string` (`motivation`) - defaults to `"painting"`.
+  - `Motivations : IReadOnlyCollection<string>` (`motivation`, `[JsonConverter(typeof(ObjectArrayJsonConverter))]`) - all motivations, such as `["commenting", "tagging"]`. A single one is written as a string.
+  - `Motivation : string` (`[JsonIgnore]`) - the first one; defaults to `"painting"`. To ask for a motivation, look in `Motivations`.
   - `Bodies : IReadOnlyCollection<IBaseResource>` (`body`, `[JsonConverter(typeof(ObjectArrayJsonConverter))]`) - 3.0-native storage; the W3C model allows a single value or array (cookbook recipes 0022/0103/0258/0377 pair a comment with a linked resource as sibling bodies).
   - `Body : IBaseResource` (`[JsonIgnore]`) - computed single-value convenience over `Bodies`; setting it replaces the whole collection.
   - `Targets : IReadOnlyCollection<AnnotationTarget>` (`target`, `[JsonConverter(typeof(ObjectArrayJsonConverter))]`) - 3.0-native storage; can be multi-valued (recipes 0540/0599: one link annotation opening several canvases).
   - `Target : AnnotationTarget` (`[JsonIgnore]`) - computed single-value convenience over `Targets`.
   - `Stylesheet : string?` (`stylesheet`) - unofficial community CSS-extension convention (cookbook recipe 0045-css).
   - `TimeMode : TimeMode?` (`timeMode`) - spec §4.5, how a temporal body's duration relates to its target's when they differ (trim/scale/loop).
-- **Key methods**: `SetMotivation`, `AddTarget`, `AddBody`, `SetStylesheet`, `SetTimeMode` - all fluent.
+- **Key methods**: `SetMotivation` (replaces all), `AddMotivation`, `AddTarget`, `AddBody`, `SetStylesheet`, `SetTimeMode` - all fluent.
+- **Who or what made it**: `creator`, `created`, `generator`, `generated`, `modified`, `audience`, `rights`, `canonical`, and `via` of a 3.0 annotation, and the same plus `purpose` on its body, are kept as additional properties. Read one with `annotation.GetAdditionalProperty<Annotation, JToken>("creator")`.
 - **Constructors**: `[JsonConstructor] private Annotation(string id, IReadOnlyCollection<IBaseResource> body, IReadOnlyCollection<AnnotationTarget> target)` - deliberately takes the plural collection types, not scalars, because Newtonsoft's constructor-parameter matching binds by wire-name (`target`/`body` map to the plural properties); a scalar-typed constructor parameter previously corrupted every plain `JsonConvert` round-trip. Public convenience: `Annotation(string id, IBaseResource body, AnnotationTarget target)`.
 - **Usage Recipe**:
   ```csharp

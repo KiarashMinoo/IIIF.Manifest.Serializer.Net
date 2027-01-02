@@ -115,15 +115,14 @@ public static partial class IiifSerializer
     ///     construction: only <c>IsAdditional</c>-flagged <see cref="ElementDescriptor" /> entries
     ///     are written, and no core-modeled property is ever marked additional.
     /// </summary>
-    private static void WriteV3AdditionalProperties<TTrackableObject>(TrackableObject<TTrackableObject> node, JObject obj)
-        where TTrackableObject : TrackableObject<TTrackableObject>
+    private static void WriteV3AdditionalProperties(TrackableObject node, JObject obj)
     {
         foreach (var kvp in node.ElementDescriptors.Where(x => x.Value.IsAdditional))
             obj[kvp.Key] = kvp.Value.Value is JToken token ? token : JToken.FromObject(kvp.Value.Value!, JsonSerializer.Create(TrackableObject.JsonSerializerSettings));
     }
 
     /// <summary>
-    ///     The read-side counterpart of <see cref="WriteV3AdditionalProperties{TTrackableObject}" />:
+    ///     The read-side counterpart of <see cref="WriteV3AdditionalProperties" />:
     ///     if <paramref name="key" /> is present on <paramref name="obj" />, stores it as a raw,
     ///     additional-flagged <see cref="ElementDescriptor" /> so the corresponding extension
     ///     package's getter (e.g. <c>NavPlace</c>/<c>TextGranularity</c>) can read it back via
@@ -133,8 +132,7 @@ public static partial class IiifSerializer
     ///     (navPlace/Georeference/TextGranularity) are in scope - see SDK_VERSIONING_GUIDE.md Round
     ///     12; a fully generic sweep risks miscategorizing a not-yet-hand-rolled core V3 property.
     /// </summary>
-    private static void ReadV3AdditionalProperty<TTrackableObject>(JObject obj, TrackableObject<TTrackableObject> node, string key)
-        where TTrackableObject : TrackableObject<TTrackableObject>
+    private static void ReadV3AdditionalProperty(JObject obj, TrackableObject node, string key)
     {
         if (obj[key] is { } token) node.ElementDescriptors[key] = new ElementDescriptor(token, true);
     }

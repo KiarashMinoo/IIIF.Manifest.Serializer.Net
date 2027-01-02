@@ -40,6 +40,7 @@ This folder models the W3C Web Annotation Model's "TextualBody" - an inline stri
   - `Value : string` (`value`) - the literal text.
   - `Format : string?` (`format`) - e.g. `"text/plain"`.
   - `Language : string?` (`language`).
+- **Additional properties**: `purpose`, `creator`, and the others listed for [`Annotation`](../../Annotation/README.md) are kept when a 3.0 document is read and written.
 - **Key methods**: `SetFormat(string)`, `SetLanguage(string)` - fluent.
 - **Constructors**: `[JsonConstructor] TextualBody(string value)`.
 - **Usage Recipe** (cookbook recipe 0021-tagging, a simple comment annotation):
