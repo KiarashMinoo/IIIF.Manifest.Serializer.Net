@@ -37,6 +37,7 @@ internal sealed class DecodedImage : IDisposable
         return size.DecodedBytes + size.ReducedBy(2).DecodedBytes;
     }
 
+    /// <summary>Reads an image, reduced by a power of two.</summary>
     /// <exception cref="InvalidDataException">The file is damaged, or has changed.</exception>
     public static DecodedImage Decode(Stream stream, ImageSize expectedSize, int factor)
     {
@@ -76,8 +77,8 @@ internal sealed class DecodedImage : IDisposable
 
     private static SKBitmap Allocate(ImageSize size, SKAlphaType alphaType)
     {
-        var bitmap = new SKBitmap();
         using var colorSpace = SKColorSpace.CreateSrgb();
+        var bitmap = new SKBitmap();
         if (bitmap.TryAllocPixels(new SKImageInfo(size.Width, size.Height, SKColorType.Rgba8888, alphaType, colorSpace))) return bitmap;
 
         bitmap.Dispose();

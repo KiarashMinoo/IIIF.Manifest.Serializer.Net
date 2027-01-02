@@ -35,18 +35,18 @@ public sealed class ImageServerTests : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        _folder = Directory.CreateDirectory(Path.Combine(_outside, "images")).FullName;
-        Directory.CreateDirectory(Path.Combine(_folder, "book"));
+        _folder = Directory.CreateDirectory(Path.Join(_outside, "images")).FullName;
+        Directory.CreateDirectory(Path.Join(_folder, "book"));
         using var gradient = CreateGradient();
         Save(gradient, "page.png", SKEncodedImageFormat.Png);
         Save(gradient, "page.jpg", SKEncodedImageFormat.Jpeg);
         Save(gradient, "book/100% صفحه ?.png", SKEncodedImageFormat.Png);
         Save(gradient, "../secret.png", SKEncodedImageFormat.Png);
         Save(gradient, ".hidden.png", SKEncodedImageFormat.Png);
-        await File.WriteAllTextAsync(Path.Combine(_folder, "notes.txt"), "secret");
-        await File.WriteAllTextAsync(Path.Combine(_folder, "text.png"), "no image");
-        var png = await File.ReadAllBytesAsync(Path.Combine(_folder, "page.png"));
-        await File.WriteAllBytesAsync(Path.Combine(_folder, "damaged.png"), png[..(png.Length / 2)]);
+        await File.WriteAllTextAsync(Path.Join(_folder, "notes.txt"), "secret");
+        await File.WriteAllTextAsync(Path.Join(_folder, "text.png"), "no image");
+        var png = await File.ReadAllBytesAsync(Path.Join(_folder, "page.png"));
+        await File.WriteAllBytesAsync(Path.Join(_folder, "damaged.png"), png[..(png.Length / 2)]);
         _client.BaseAddress = new Uri(await StartAsync(_ => { }));
     }
 
@@ -140,7 +140,7 @@ public sealed class ImageServerTests : IAsyncLifetime
     [Fact]
     public async Task Identifier_AbsolutePath_IsNotFound()
     {
-        var path = Uri.EscapeDataString(Path.Combine(_outside, "secret.png"));
+        var path = Uri.EscapeDataString(Path.Join(_outside, "secret.png"));
 
         (await SendRawAsync($"/iiif/3/{path}/info.json")).Should().StartWith("HTTP/1.1 404");
     }
@@ -251,9 +251,9 @@ public sealed class ImageServerTests : IAsyncLifetime
             7 => "1,1 1,0 0,1",
             _ => "1,0 1,1 0,0"
         };
-        var jpeg = await File.ReadAllBytesAsync(Path.Combine(_folder, "page.jpg"));
+        var jpeg = await File.ReadAllBytesAsync(Path.Join(_folder, "page.jpg"));
         byte[] exif = [0xFF, 0xE1, 0, 34, .. "Exif\0\0MM\0*"u8, 0, 0, 0, 8, 0, 1, 1, 0x12, 0, 3, 0, 0, 0, 1, 0, orientation, 0, 0, 0, 0, 0, 0];
-        await File.WriteAllBytesAsync(Path.Combine(_folder, "photo.jpg"), [.. jpeg[..2], .. exif, .. jpeg[2..]]);
+        await File.WriteAllBytesAsync(Path.Join(_folder, "photo.jpg"), [.. jpeg[..2], .. exif, .. jpeg[2..]]);
         var (width, height) = orientation < 5 ? (Width, Height) : (Height, Width);
 
         var info = JObject.Parse(await _client.GetStringAsync("iiif/3/photo.jpg/info.json"));
@@ -359,8 +359,10 @@ public sealed class ImageServerTests : IAsyncLifetime
     [Fact]
     public async Task Head_And_Options_AreAnswered()
     {
-        using var head = await _client.SendAsync(new HttpRequestMessage(HttpMethod.Head, "iiif/3/page.png/full/max/0/default.jpg"));
-        using var options = await _client.SendAsync(new HttpRequestMessage(HttpMethod.Options, "iiif/3/page.png/info.json"));
+        using var headRequest = new HttpRequestMessage(HttpMethod.Head, "iiif/3/page.png/full/max/0/default.jpg");
+        using var optionsRequest = new HttpRequestMessage(HttpMethod.Options, "iiif/3/page.png/info.json");
+        using var head = await _client.SendAsync(headRequest);
+        using var options = await _client.SendAsync(optionsRequest);
 
         head.StatusCode.Should().Be(HttpStatusCode.OK);
         head.Content.Headers.ContentLength.Should().BePositive();
@@ -393,15 +395,17 @@ public sealed class ImageServerTests : IAsyncLifetime
     {
         var bitmap = new SKBitmap(new SKImageInfo(Width, Height, SKColorType.Rgba8888, SKAlphaType.Opaque));
         for (var y = 0; y < Height; y++)
-        for (var x = 0; x < Width; x++)
-            bitmap.SetPixel(x, y, ColorAt(x, y));
+        {
+            for (var x = 0; x < Width; x++) bitmap.SetPixel(x, y, ColorAt(x, y));
+        }
+
         return bitmap;
     }
 
     private void Save(SKBitmap bitmap, string name, SKEncodedImageFormat format)
     {
         using var data = bitmap.Encode(format, 100);
-        File.WriteAllBytes(Path.Combine(_folder, name), data.ToArray());
+        File.WriteAllBytes(Path.Join(_folder, name), data.ToArray());
     }
 
     private async Task<SKBitmap> GetImage(string address)
