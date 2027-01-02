@@ -22,8 +22,10 @@
                                             ToolTip="{Binding Texts.Previous, RelativeSource={RelativeSource TemplatedParent}}"
                                             Command="NavigationCommands.PreviousPage" CommandTarget="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" />
                                     <!-- Not a TextBlock, which screen readers skip in a template. -->
-                                    <ContentControl x:Name="Page" MinWidth="56" Margin="4,0" Focusable="False" HorizontalContentAlignment="Center" VerticalAlignment="Center"
-                                                    FlowDirection="LeftToRight" Foreground="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}" />
+                                    <Border MinWidth="56" Margin="4,0">
+                                        <ContentControl x:Name="Page" Focusable="False" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                        FlowDirection="LeftToRight" Foreground="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}" />
+                                    </Border>
                                     <Button x:Name="Next" Style="{StaticResource IconButton}" Content="{StaticResource NextIcon}"
                                             ToolTip="{Binding Texts.Next, RelativeSource={RelativeSource TemplatedParent}}"
                                             Command="NavigationCommands.NextPage" CommandTarget="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" />
