@@ -188,6 +188,27 @@ public partial class ImageRendererTests
         await WaitUntil(() => Volatile.Read(ref count) == 4);
     }
 
+    [Fact]
+    public async Task Render_Should_LoadFromOtherServers_WhileOneKeepsItWaiting()
+    {
+        var provider = new FakeProvider { BlockedServer = "slow.example.org" };
+        provider.Block();
+        var bounds = new ContentRegion(0, 0, 400, 400);
+        using var renderer = new ImageRenderer(provider, new ImageRendererOptions { MaxConcurrentLoads = 2 });
+        renderer.SetImages([
+            new PlacedImage(CreateSource("https://slow.example.org/iiif/1"), bounds),
+            new PlacedImage(CreateSource("https://fast.example.org/iiif/1"), bounds)
+        ]);
+
+        Render(renderer, new Viewport(0, 0, 1, 400, 400)).Dispose();
+        await WaitUntil(() => provider.Urls.Count(x => x.Contains("fast")) == 16);
+
+        provider.Urls.Count(x => x.Contains("slow")).Should().Be(2);
+        provider.Unblock();
+        await WaitUntil(() => !renderer.IsLoading);
+        provider.Urls.Should().HaveCount(32);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -374,6 +395,10 @@ public partial class ImageRendererTests
         public int Canceled => Volatile.Read(ref _canceled);
         public int MaxConcurrency => Volatile.Read(ref _maxConcurrency);
         public Exception? Failure { get; set; }
+
+        /// <summary>The only server that <see cref="Block" /> affects, or null for all.</summary>
+        public string? BlockedServer { get; init; }
+
         public bool ReturnGarbage { get; set; }
 
         public static SKColor ColorOf(int x, int y)
@@ -398,7 +423,7 @@ public partial class ImageRendererTests
             Urls.Enqueue(url);
             try
             {
-                if (_gate is { } gate) await gate.Task.WaitAsync(cancellationToken);
+                if (_gate is { } gate && (BlockedServer is null || url.Contains(BlockedServer))) await gate.Task.WaitAsync(cancellationToken);
                 if (Failure is not null) throw Failure;
                 return ReturnGarbage ? [1, 2, 3] : CreateImage(url);
             }
