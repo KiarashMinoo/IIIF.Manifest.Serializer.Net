@@ -33,9 +33,9 @@ public class EditorToolbarTests
         ((IView)toolbar).Arrange(new Rect(0, 0, width, 800));
     }
 
-    private static IconButton[] GetVisible(EditorToolbar toolbar)
+    private static View[] GetVisible(EditorToolbar toolbar)
     {
-        return new[] { toolbar.Undo, toolbar.Redo, toolbar.AddImage, toolbar.Validate, toolbar.Export, toolbar.More }.Where(x => x.IsVisible).ToArray();
+        return new View[] { toolbar.Undo, toolbar.Redo, toolbar.AddImage, toolbar.Validate, toolbar.Export, toolbar.More }.Where(x => x.IsVisible).ToArray();
     }
 
     [Theory]

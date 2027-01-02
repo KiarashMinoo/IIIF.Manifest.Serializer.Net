@@ -5,6 +5,7 @@
 - [Overview](#overview)
 - [Usage](#usage)
 - [Input](#input)
+- [Toolbar](#toolbar)
 - [Data binding](#data-binding)
 - [Restricted images](#restricted-images)
 - [Types & Members](#types--members)
@@ -76,14 +77,38 @@ dotnet run --project examples/IIIF.Manifest.Serializer.Net.Viewer.Maui.Demo -f n
 - `ContentTapped` tells where the canvases were tapped. Set `Handled` to keep the tap from turning the page.
 - In a continuous scroll, swipes only scroll, and taps near the edge go to the next or previous canvas.
 
-There are no keyboard shortcuts. For buttons, the control has `NextCommand`, `PreviousCommand`, `ZoomInCommand`, and
-`ZoomOutCommand`. They are disabled where there is no other page:
+There are no keyboard shortcuts. [`ViewerToolbar`](#toolbar) has buttons. For your own, the control has `NextCommand`, `PreviousCommand`,
+`ZoomInCommand`, `ZoomOutCommand`, and `FitToViewCommand`. Those for paging are disabled where there is no other page:
 
 ```xml
 <Button Text="Next" Command="{Binding NextCommand, Source={x:Reference Viewer}}" />
 ```
 
 The control takes all touches, so it can't be scrolled as part of a `ScrollView`.
+
+[↑ Back to top](#contents)
+
+## Toolbar
+
+`ViewerToolbar` is optional. It shows buttons around its viewer, and needs no commands or bindings:
+
+```xml
+<iiif:ViewerToolbar>
+    <iiif:IiifManifestViewer BackgroundColor="#202020" Manifest="{Binding Manifest}" CurrentIndex="{Binding CurrentIndex}" />
+</iiif:ViewerToolbar>
+```
+
+| Width | Buttons | Table of contents |
+| --- | --- | --- |
+| Below 600 | Float above the lower edge, without those for zooming | Covers the viewer until the user has chosen an entry |
+| From 600 | In a bar above the viewer | Beside the viewer |
+
+- The buttons show or hide the table of contents, turn pages, zoom, and fit the whole page. Between the arrows is the page number.
+- In a right-to-left book, the arrow for the next page is on the left.
+- `IsContentsVisible` opens and closes the table of contents, and binds two-way by default. For manifests without one, the button is hidden.
+- After changing the ranges of a manifest that is already shown, call `Refresh()` of the viewer. This also updates the table of contents.
+- `Texts` translates the tooltips, which screen readers also read, and the format of the page number.
+- Messages and sign-in buttons of the viewer stay clear of the floating buttons.
 
 [↑ Back to top](#contents)
 
@@ -146,17 +171,19 @@ from its `CreateHandler`, and pass the parts to the constructor of `ViewerConnec
 | Type | Kind | Summary | Key Members |
 | --- | --- | --- | --- |
 | `AppBuilderExtensions` | static class | Registers the control. | `UseIiifViewer` |
-| `IiifManifestViewer` | control | Shows a manifest. | `Manifest`, `CurrentIndex`, `CurrentCanvas`, `CanvasCount`, `LayoutMode`, `Connection`, `ShowMessages`, `Texts`, `RestrictedImages`, `LoadError`, `NextCommand`, `PreviousCommand`, `ZoomInCommand`, `ZoomOutCommand`, `GoToNext`, `GoToPrevious`, `GoTo`, `ZoomBy`, `FitToView`, `Retry`, `Refresh`, `LocalImages`, `Overlays`, `Highlights`, `HighlightColor`, `MessageMargin`, `ContentTapped` |
+| `IiifManifestViewer` | control | Shows a manifest. | `Manifest`, `CurrentIndex`, `CurrentCanvas`, `CanvasCount`, `LayoutMode`, `Connection`, `ShowMessages`, `Texts`, `RestrictedImages`, `LoadError`, `NextCommand`, `PreviousCommand`, `ZoomInCommand`, `ZoomOutCommand`, `FitToViewCommand`, `GoToNext`, `GoToPrevious`, `GoTo`, `ZoomBy`, `FitToView`, `Retry`, `Refresh`, `LocalImages`, `Overlays`, `Highlights`, `HighlightColor`, `MessageMargin`, `ContentTapped` |
+| `ViewerToolbar` | control | Buttons and the table of contents around a viewer. | `Viewer`, `IsContentsVisible`, `Texts` |
+| `ViewerToolbarTexts` | record | Texts of the toolbar. | `ShowContents`, `HideContents`, `Previous`, `Next`, `Page`, `ZoomOut`, `ZoomIn`, `FitToView` |
 | `ContentTappedEventArgs` | class | A tap or click on the canvases. | `View`, `Point`, `Scale`, `Handled` |
 | `ViewerConnection` | class | How images are loaded, and whether users can sign in. | `CreateWithSignIn`, `FromHttpClient`, `ImageLoader`, `DataProvider`, `Authenticator`, `AuthenticationHost`, `Dispose` |
 | `ViewerTexts` | record | The control's own texts. | `SignIn`, `SignInFailed`, `Restricted`, `LoadFailed`, `Retry` |
 | `WebViewAuthenticationHost` | class | `IAuthenticationHost` with the browser of the platform. | `Origin`, `CreateHandler`, `OpenWindowAsync`, `GetTokenMessageAsync`, `ClearCookiesAsync`, `Dispose` |
 | `WebViewAuthenticationOptions` | record | Settings of the browser. | `Origin`, `UserDataFolder` (Windows), `GetNavigation`, `CloseText` |
 
-Internal: `TouchInput` (fingers to panning, zooming, swipes, and taps), `MessageBar`, `SignInPage`, `IPlatformBrowser` with a
+Internal: `TouchInput` (fingers to panning, zooming, swipes, and taps), `IconButton` (also compiled by Editor.Maui), `MessageBar`, `SignInPage`, `IPlatformBrowser` with a
 `PlatformBrowser` in each folder of `Platforms`, `TopLevelScripts`, `JavaScript`, `CookieHandler` (sends the browser's cookies with each
 request), `ICookieJar`, and `ContainerCookieJar`. `viewer/Shared` holds the files that the WPF control compiles as well:
-`BrowserCookies`, `LabelText`, `LocalImageProvider`, `PromptItem`, and `ViewContent`.
+`BrowserCookies`, `ContentsItem`, `LabelText`, `LocalImageProvider`, `PromptItem`, and `ViewContent`.
 
 [↑ Back to top](#contents)
 
@@ -168,6 +195,7 @@ flowchart LR
     TouchInput --> PanZoomController
     TouchInput -->|swipe, tap| IiifManifestViewer
     ViewModel <-->|Manifest, CurrentIndex| IiifManifestViewer
+    ViewerToolbar -->|commands, GoTo| IiifManifestViewer
     IiifManifestViewer --> CanvasNavigator
     IiifManifestViewer --> ViewerConnection
     ViewerConnection -->|images| ImageRenderer
@@ -227,4 +255,4 @@ MAUI application for Windows has them. They are the only exception to the licens
 - [Viewer.Core](../Core/README.md) for paging, the table of contents, and the sign-in flow
 - [Viewer.Skia](../Skia/README.md) for zooming and tile loading
 - [Viewer.Wpf](../Wpf/README.md) for the WPF control
-- [SDK_VERSIONING_GUIDE.md, Round 25](../../SDK_VERSIONING_GUIDE.md) for the design decisions
+- [SDK_VERSIONING_GUIDE.md, Rounds 25 and 36](../../SDK_VERSIONING_GUIDE.md) for the design decisions

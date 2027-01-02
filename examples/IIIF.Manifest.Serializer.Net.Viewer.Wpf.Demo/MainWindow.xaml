@@ -13,38 +13,21 @@
             <Button DockPanel.Dock="Right" Content="Open" IsDefault="True" Padding="12,4" Margin="8,0,0,0" Command="{Binding OpenCommand}" />
             <ComboBox IsEditable="True" ItemsSource="{Binding Examples}" Text="{Binding Url, UpdateSourceTrigger=PropertyChanged}" />
         </DockPanel>
-        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="8">
-            <!-- The viewer handles these commands itself. -->
-            <Button Content="Previous" Padding="12,4" Command="NavigationCommands.PreviousPage" CommandTarget="{Binding ElementName=Viewer}" />
-            <Button Content="Next" Padding="12,4" Margin="8,0" Command="NavigationCommands.NextPage" CommandTarget="{Binding ElementName=Viewer}" />
-            <Button Content="−" Padding="12,4" Command="NavigationCommands.DecreaseZoom" CommandTarget="{Binding ElementName=Viewer}" />
-            <Button Content="+" Padding="12,4" Margin="8,0" Command="NavigationCommands.IncreaseZoom" CommandTarget="{Binding ElementName=Viewer}" />
-            <TextBlock VerticalAlignment="Center" Margin="8,0">
-                <TextBlock.Text>
-                    <MultiBinding StringFormat="{}Page {0} of {1}">
-                        <Binding Path="PageNumber" />
-                        <Binding Path="CanvasCount" ElementName="Viewer" />
-                    </MultiBinding>
-                </TextBlock.Text>
-            </TextBlock>
-            <TextBlock VerticalAlignment="Center" Text="{Binding Message}" />
-        </StackPanel>
-        <Grid>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="260" />
-                <ColumnDefinition Width="5" />
-                <ColumnDefinition />
-            </Grid.ColumnDefinitions>
-            <TreeView ItemsSource="{Binding Contents}" SelectedItemChanged="OnEntrySelected">
-                <TreeView.ItemTemplate>
-                    <HierarchicalDataTemplate ItemsSource="{Binding Children}">
-                        <TextBlock Text="{Binding Range.Label[0].Value, Mode=OneWay}" />
-                    </HierarchicalDataTemplate>
-                </TreeView.ItemTemplate>
-            </TreeView>
-            <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" />
-            <iiif:IiifManifestViewer x:Name="Viewer" Grid.Column="2" Background="#202020"
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Message}">
+            <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                    <Setter Property="Margin" Value="8" />
+                    <Style.Triggers>
+                        <Trigger Property="Text" Value="">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                    </Style.Triggers>
+                </Style>
+            </TextBlock.Style>
+        </TextBlock>
+        <iiif:ViewerToolbar IsContentsVisible="True">
+            <iiif:IiifManifestViewer Background="#202020"
                                      Connection="{Binding Connection}" Manifest="{Binding Manifest}" CurrentIndex="{Binding CurrentIndex}" />
-        </Grid>
+        </iiif:ViewerToolbar>
     </DockPanel>
 </Window>

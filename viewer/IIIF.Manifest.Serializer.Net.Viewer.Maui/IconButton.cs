@@ -1,10 +1,11 @@
+using Microsoft.Maui.Controls.Shapes;
 using Path = Microsoft.Maui.Controls.Shapes.Path;
 
-namespace IIIF.Manifests.Serializer.Editor.Maui;
+namespace IIIF.Manifests.Serializer.Viewer.Maui;
 
 /// <summary>
 ///     A button with an icon drawn from path data, so that no font has to be registered. The icon lies above a real
-///     button, which handles the keyboard, screen readers, and the command.
+///     button, which handles the keyboard, screen readers, and the command. Editor.Maui compiles this file, too.
 /// </summary>
 internal sealed class IconButton : Grid
 {
@@ -42,6 +43,27 @@ internal sealed class IconButton : Grid
     public Button Button { get; }
 
     public double IconOpacity => _icon.Opacity;
+
+    /// <summary>Whether the icon points to the other side.</summary>
+    public bool IsMirrored
+    {
+        get => _icon.ScaleX < 0;
+        set => _icon.ScaleX = value ? -1 : 1;
+    }
+
+    /// <summary>Whether the button looks pressed.</summary>
+    public bool IsToggled
+    {
+        get;
+        set
+        {
+            if (field == value) return;
+
+            field = value;
+            if (value) Button.SetAppThemeColor(BackgroundColorProperty, Color.FromArgb("#D3E3FD"), Color.FromArgb("#004A77"));
+            else Button.SetAppThemeColor(BackgroundColorProperty, Colors.Transparent, Colors.Transparent);
+        }
+    }
 
     public void SetText(string text)
     {

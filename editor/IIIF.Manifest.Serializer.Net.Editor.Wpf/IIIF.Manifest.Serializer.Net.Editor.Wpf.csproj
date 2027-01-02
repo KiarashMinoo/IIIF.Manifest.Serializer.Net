@@ -18,6 +18,8 @@
     <ItemGroup>
         <Compile Include="..\..\viewer\Shared\LabelText.cs" Link="Shared\LabelText.cs"/>
         <Compile Include="..\Shared\*.cs" LinkBase="Shared"/>
+        <!-- The same icons as in the toolbar of the viewer. -->
+        <Page Include="..\..\viewer\IIIF.Manifest.Serializer.Net.Viewer.Wpf\Themes\Icons.xaml" Link="Themes\Icons.xaml"/>
     </ItemGroup>
     <ItemGroup>
         <InternalsVisibleTo Include="IIIF.Manifest.Serializer.Net.Editor.Wpf.Tests"/>
