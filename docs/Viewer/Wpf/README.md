@@ -107,7 +107,8 @@ There are no pinch gestures. [Viewer.Maui](../Maui/README.md) has them.
 - The control doesn't notice changes inside a manifest that is already shown. Call `Refresh()` afterwards. It keeps the current canvas,
   the zoom, and the images that are still the same.
 - `Highlights` outlines canvases or parts of them, in `HighlightColor`.
-- `Overlays` draws your own or another package's `IViewerOverlay` above the images, e.g. the [scale bar](../../Extensions/PhysicalDimensions.Viewer/README.md).
+- `Overlays` draws your own or another package's `IViewerOverlay` above the images, e.g. the [scale bar](../../Extensions/PhysicalDimensions.Viewer/README.md)
+  or the [annotations](../../Extensions/Annotations.Viewer/README.md).
 - `LocalImages` maps the addresses of images to files in memory, which are shown instead of downloading anything. Editors need this
   for images that aren't published yet.
 - To open an entry of the table of contents, call `GoTo(entry.Target)`. This also zooms to the part of the canvas that
