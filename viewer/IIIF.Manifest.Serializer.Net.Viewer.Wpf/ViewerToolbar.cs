@@ -151,7 +151,7 @@ public class ViewerToolbar : ContentControl
         if (_contentsColumn is null) return;
 
         // The user can change the width with the splitter.
-        if (!isVisible && _contentsColumn.Width.Value > 0) _contentsWidth = _contentsColumn.Width;
+        if (_contentsColumn.Width.Value > 0) _contentsWidth = _contentsColumn.Width;
         _contentsColumn.Width = isVisible ? _contentsWidth : new GridLength(0);
     }
 

@@ -162,6 +162,13 @@ public class ViewerToolbarTests
             column.Width.Value.Should().Be(0);
             toolbar.IsContentsVisible = true;
             column.Width.Value.Should().Be(180);
+
+            column.Width = new GridLength(200);
+            window.Viewer.Refresh();
+            column.Width.Value.Should().Be(200);
+            column.Width = new GridLength(220);
+            window.Viewer.Manifest = CreateBook();
+            column.Width.Value.Should().Be(220);
         });
     }
 
