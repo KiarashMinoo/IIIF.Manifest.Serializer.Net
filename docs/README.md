@@ -215,6 +215,8 @@ editor/                               Editor packages
   Shared                                         Source files that both editors compile
 mcp/                                  MCP server
   IIIF.Manifest.Serializer.Net.Mcp               Lets AI assistants validate, convert, and compare manifests
+server/                               Image server
+  IIIF.Manifest.Serializer.Net.ImageServer       Serves the images of an ASP.NET Core application through the Image API
 examples/
   IIIF.Manifest.Serializer.Net.Examples          Small hand-picked feature demos
   IIIF.Manifest.Serializer.Net.Cookbook          Every github.com/IIIF/cookbook-recipes recipe, runnable
@@ -222,6 +224,7 @@ examples/
   IIIF.Manifest.Serializer.Net.Viewer.Maui.Demo  Small .NET MAUI viewer application (not in the solution, needs the MAUI workload)
   IIIF.Manifest.Serializer.Net.Editor.Wpf.Demo   Small WPF editor application (Windows only)
   IIIF.Manifest.Serializer.Net.Editor.Maui.Demo  Small .NET MAUI editor application (not in the solution, needs the MAUI workload)
+  IIIF.Manifest.Serializer.Net.ImageServer.Demo  Small web application that serves a folder of images
 tests/
   IIIF.Manifest.Serializer.Net.Tests             xUnit + AwesomeAssertions test suite
   IIIF.Manifest.Serializer.Net.ArchTests         NetArchTest.Rules namespace-layering checks
@@ -505,6 +508,7 @@ subfolders, `Properties/Services` has 4).
   - [ValuableItem](Shared/ValuableItem/README.md) `Types:2` `Files:2` `Diagrams:✓`
 - [SystemTextJson](SystemTextJson/README.md) `Types:4` `Files:4` `Diagrams:✓`
 - [Mcp](Mcp/README.md) `Diagrams:✓` *(a program, no API)*
+- [ImageServer](ImageServer/README.md) `Types:4` `Files:12` `Diagrams:✓`
 - [Validation](Validation/README.md) `Types:5` `Files:6` `Diagrams:✓`
 - [Viewer](Viewer/README.md) *(index, with a first example for WPF and .NET MAUI)*
 - [Viewer.Core](Viewer/Core/README.md) `Types:55` `Files:54` `Diagrams:✓`

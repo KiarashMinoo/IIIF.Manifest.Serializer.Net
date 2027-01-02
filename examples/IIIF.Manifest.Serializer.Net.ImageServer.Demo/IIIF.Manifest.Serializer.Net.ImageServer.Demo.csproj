@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+    <PropertyGroup>
+        <RootNamespace>IIIF.Manifests.Serializer.ImageServer.Demo</RootNamespace>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\..\server\IIIF.Manifest.Serializer.Net.ImageServer\IIIF.Manifest.Serializer.Net.ImageServer.csproj"/>
+        <ProjectReference Include="..\..\src\IIIF.Manifest.Serializer.Net\IIIF.Manifest.Serializer.Net.csproj"/>
+    </ItemGroup>
+</Project>
