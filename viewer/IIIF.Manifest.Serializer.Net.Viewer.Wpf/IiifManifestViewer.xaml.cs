@@ -51,6 +51,7 @@ public partial class IiifManifestViewer : UserControl
     public IiifManifestViewer()
     {
         InitializeComponent();
+        _overlayDrag = new OverlayDrag(() => ViewContent.CreateOverlayContext(_view, _panZoom.Viewport, VisualTreeHelper.GetDpi(Surface).DpiScaleX), Surface.InvalidateVisual);
         _panZoom.ViewportChanged += OnViewportChanged;
         Overlays.CollectionChanged += (_, _) => Surface.InvalidateVisual();
         Loaded += (_, _) => Attach();
@@ -256,6 +257,7 @@ public partial class IiifManifestViewer : UserControl
 
     private void ShowView()
     {
+        _overlayDrag.Cancel();
         _view = _navigator?.CurrentView;
         _paintedImages = ViewContent.GetPaintedImages(_view);
         _pendingRegion = null;
@@ -331,6 +333,7 @@ public partial class IiifManifestViewer : UserControl
         if (_renderer is null) return;
 
         StopCoasting();
+        _overlayDrag.Cancel();
         _panZoom.Stop();
         _generation++;
         if (_activeConnection?.Authenticator is { } authenticator) authenticator.AccessChanged -= OnAccessChanged;

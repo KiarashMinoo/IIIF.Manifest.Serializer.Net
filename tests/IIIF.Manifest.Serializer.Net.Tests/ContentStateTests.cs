@@ -1,5 +1,8 @@
+using System;
 using System.Linq;
+using System.Text;
 using IIIF.Manifests.Serializer.Nodes.Contents.ContentState;
+using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using TrackableObject = IIIF.Manifests.Serializer.Shared.Trackable.Core.TrackableObject;
 
@@ -130,6 +133,67 @@ public class ContentStateTests
         var target = decoded.Target.Single();
         target.Id.Should().Be("https://example.org/manifest/canvas1");
         target.PointSelector!.T.Should().Be(10.5);
+    }
+
+    [Fact]
+    public void ContentStateCodec_Encode_Should_PercentEncodeBeforeBase64Url()
+    {
+        // The result of encodeContentState from Content State 1.0 §6.3.1 for the same JSON.
+        var target = new ContentStateTarget("https://example.org/کتاب#xywh=1,2,3,4", "Canvas").SetPartOf("https://example.org/m");
+
+        var encoded = ContentStateCodec.Encode(target);
+
+        encoded.Should().Be("JTdCJTIyaWQlMjIlM0ElMjJodHRwcyUzQSUyRiUyRmV4YW1wbGUub3JnJTJGJURBJUE5JUQ4JUFBJUQ4JUE3JUQ4JUE4JTIzeHl3aCUzRDElMkMyJTJDMyUyQzQlMjIlMkMlMjJ0eXBlJTIyJTNBJTIyQ2FudmFzJTIyJTJDJTIycGFydE9mJTIyJTNBJTVCJTdCJTIyaWQlMjIlM0ElMjJodHRwcyUzQSUyRiUyRmV4YW1wbGUub3JnJTJGbSUyMiUyQyUyMnR5cGUlMjIlM0ElMjJNYW5pZmVzdCUyMiU3RCU1RCU3RA");
+        ContentStateCodec.Decode(encoded).Target.Single().Id.Should().Be("https://example.org/کتاب#xywh=1,2,3,4");
+    }
+
+    [Fact]
+    public void ContentStateCodec_Decode_Should_ReadTargetWithoutAnnotation()
+    {
+        var target = new ContentStateTarget("https://example.org/canvas", "Canvas").SetPartOf("https://example.org/manifest");
+
+        var decoded = ContentStateCodec.Decode(ContentStateCodec.Encode(target));
+
+        decoded.Motivation.Should().Be("contentState");
+        decoded.Target.Single().Id.Should().Be("https://example.org/canvas");
+        decoded.Target.Single().PartOfId.Should().Be("https://example.org/manifest");
+        ContentStateCodec.Encode(target).Length.Should().BeLessThan(ContentStateCodec.Encode(new ContentState(target)).Length);
+    }
+
+    [Fact]
+    public void ContentStateCodec_Decode_Should_ReadStringsWithoutPercentEncoding()
+    {
+        // Written by versions up to 3.0.20. The percent sign belongs to the address.
+        const string json = """{"type":"Annotation","motivation":"contentState","target":"https://example.org/a%20b"}""";
+
+        var decoded = ContentStateCodec.Decode(ToBase64Url(json));
+
+        decoded.Target.Single().Id.Should().Be("https://example.org/a%20b");
+    }
+
+    [Theory]
+    [InlineData("""{"id":"https://example.org/canvas","type":"Canvas","partOf":{"id":"https://example.org/manifest","type":"Manifest"}}""")]
+    [InlineData("""{"id":"https://example.org/canvas","type":"Canvas","partOf":["https://example.org/manifest"]}""")]
+    [InlineData("""{"id":"https://example.org/canvas","type":"Canvas","partOf":"https://example.org/manifest"}""")]
+    public void ContentStateCodec_Decode_Should_ReadPartOfInOtherShapes(string json)
+    {
+        ContentStateCodec.Decode(ToBase64Url(json)).Target.Single().PartOfId.Should().Be("https://example.org/manifest");
+    }
+
+    [Theory]
+    [InlineData("[1]")]
+    [InlineData("{}")]
+    [InlineData("not json")]
+    public void ContentStateCodec_Decode_Should_ThrowJsonException_When_ThereIsNoContentState(string json)
+    {
+        var act = () => ContentStateCodec.Decode(ToBase64Url(json));
+
+        act.Should().Throw<JsonException>();
+    }
+
+    private static string ToBase64Url(string text)
+    {
+        return Convert.ToBase64String(Encoding.UTF8.GetBytes(text)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
     }
 
     [Fact]

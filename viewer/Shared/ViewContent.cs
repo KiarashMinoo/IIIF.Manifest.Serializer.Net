@@ -53,12 +53,17 @@ internal static class ViewContent
             }
     }
 
+    /// <summary>Tells overlays what is on display. Returns null if that is nothing.</summary>
+    public static OverlayContext? CreateOverlayContext(CanvasView? view, Viewport viewport, double density)
+    {
+        return view is null || viewport.IsEmpty ? null : new OverlayContext(view, viewport, density);
+    }
+
     /// <summary>Draws what other packages or the application have added to the viewer.</summary>
     public static void PaintOverlays(SKCanvas surface, CanvasView? view, Viewport viewport, IReadOnlyCollection<IViewerOverlay> overlays, double density)
     {
-        if (view is null || viewport.IsEmpty || overlays.Count == 0) return;
+        if (overlays.Count == 0 || CreateOverlayContext(view, viewport, density) is not { } context) return;
 
-        var context = new OverlayContext(view, viewport, density);
         foreach (var overlay in overlays)
         {
             var saved = surface.Save();

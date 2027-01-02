@@ -20,6 +20,8 @@ public partial class IiifManifestViewer
     private bool _isCoasting;
     private TimeSpan? _lastFrame;
 
+    private readonly OverlayDrag _overlayDrag;
+
     /// <inheritdoc />
     protected override void OnKeyDown(KeyEventArgs e)
     {
@@ -82,14 +84,27 @@ public partial class IiifManifestViewer
     {
         _startPosition = _lastPosition = ToPixels(position);
         _isDragging = false;
+        if (_overlayDrag.Begin(Overlays, _startPosition.X, _startPosition.Y))
+        {
+            _panZoom.Stop();
+            return;
+        }
+
         _wasCoasting = _panZoom.Phase == PanZoomPhase.Coasting;
         _panZoom.BeginInteraction(time);
     }
 
     internal void Drag(Point position, TimeSpan time)
     {
-        // Hands aren't steady, so a click can come with small movements.
         var pixels = ToPixels(position);
+        if (_overlayDrag.IsHeld)
+        {
+            _lastPosition = pixels;
+            _overlayDrag.Move(pixels.X, pixels.Y);
+            return;
+        }
+
+        // Hands aren't steady, so a click can come with small movements.
         var tolerance = ToPixels(new Point(SystemParameters.MinimumHorizontalDragDistance, SystemParameters.MinimumVerticalDragDistance));
         if (!_isDragging && Math.Abs(pixels.X - _startPosition.X) < tolerance.X && Math.Abs(pixels.Y - _startPosition.Y) < tolerance.Y) return;
 
@@ -103,6 +118,12 @@ public partial class IiifManifestViewer
 
     internal void EndDrag(TimeSpan time)
     {
+        if (_overlayDrag.IsHeld)
+        {
+            _overlayDrag.End(_lastPosition.X, _lastPosition.Y, Surface.ReleaseMouseCapture);
+            return;
+        }
+
         if (!_isDragging)
         {
             _panZoom.Stop();
@@ -151,6 +172,7 @@ public partial class IiifManifestViewer
     // Also raised when another window takes the mouse in the middle of a drag.
     private void OnLostMouseCapture(object sender, MouseEventArgs e)
     {
+        _overlayDrag.Release();
         if (_panZoom.Phase == PanZoomPhase.Interacting) _panZoom.Stop();
     }
 

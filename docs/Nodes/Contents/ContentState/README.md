@@ -26,7 +26,7 @@ rationale and spec citations.
 | File | Primary type(s) | LOC (approx) | Responsibility |
 | --- | --- | --- | --- |
 | `ContentState.cs` | `ContentState` | 82 | The root Content State 1.0 document (W3C-Annotation-shaped: `id?`, `type`, `motivation`, `target`). |
-| `ContentStateCodec.cs` | `ContentStateCodec` | 52 | `Encode`/`Decode` between a `ContentState` object and the base64url "content state string". |
+| `ContentStateCodec.cs` | `ContentStateCodec` | 73 | `Encode`/`Decode` between a `ContentState` object and the base64url "content state string". |
 | `ContentStatePointSelector.cs` | `ContentStatePointSelector` | 40 | Selects a single point in time (`t`, seconds) within an AV recording. |
 | `ContentStateTarget.cs` | `ContentStateTarget` | 80 | The polymorphic target a content state points at. |
 | `ContentStateTargetJsonConverter.cs` | `ContentStateTargetJsonConverter` | 131 | Reads/writes `ContentStateTarget`'s three JSON shapes. |
@@ -36,7 +36,7 @@ rationale and spec citations.
 | Type | Kind | Summary | Inherits/Implements | Key Members |
 | --- | --- | --- | --- | --- |
 | `ContentState` | class | Root Content State document | `TrackableObject<ContentState>` | `Id`, `Type`, `Motivation`, `Target`, `SetId`, `AddTarget`, `RemoveTarget` |
-| `ContentStateCodec` | static class | Base64url encode/decode | *(none)* | `Encode(ContentState)`, `Decode(string)` |
+| `ContentStateCodec` | static class | Base64url encode/decode | *(none)* | `Encode(ContentState)`, `Encode(ContentStateTarget)`, `Decode(string)` |
 | `ContentStatePointSelector` | class | AV time-offset selector | `TrackableObject<ContentStatePointSelector>` | `Type`, `T` |
 | `ContentStateTarget` | class | Polymorphic target value | `TrackableObject<ContentStateTarget>` | `Id`, `ResourceType`, `PointSelector`, `PartOfId`/`PartOfType`, `SetPointSelector`, `SetPartOf` |
 | `ContentStateTargetJsonConverter` | class | Custom converter | `JsonConverter<ContentStateTarget>` | `WriteJson`, `ReadJson` |
@@ -65,8 +65,9 @@ rationale and spec citations.
 
 - **Kind / Namespace**: `static class`, `IIIF.Manifests.Serializer.Nodes.Contents.ContentState`.
 - **Key methods**:
-  - `Encode(ContentState) : string` - UTF-8 minified JSON → standard base64 → strip `=` padding → `+`/`/` replaced with `-`/`_`.
-  - `Decode(string) : ContentState` - reverses the above (restores padding based on length mod 4, throws `FormatException` on an invalid length, throws `JsonSerializationException` if decoding produces null).
+  - `Encode(ContentState) : string` - minified JSON → percent-encoding like `encodeURIComponent` (spec §6) → standard base64 → strip `=` padding → `+`/`/` replaced with `-`/`_`.
+  - `Encode(ContentStateTarget) : string` - the same with only the target, which the spec recommends for links because it is shorter.
+  - `Decode(string) : ContentState` - reverses both (restores padding based on length mod 4, throws `FormatException` on an invalid length, throws a `JsonException` if there is no content state). Also reads strings without the percent-encoding, which versions up to 3.0.20 wrote.
 - **Usage Recipe**:
   ```csharp
   var decoded = ContentStateCodec.Decode(iiifContent);
@@ -130,10 +131,10 @@ sequenceDiagram
     App->>CS: new ContentState(target).SetId(...)
     App->>Codec: Encode(contentState)
     Codec->>Codec: JsonConvert.SerializeObject (minified)
-    Codec->>Codec: UTF8 bytes -> base64 -> strip padding -> url-safe chars
+    Codec->>Codec: percent-encode -> UTF8 bytes -> base64 -> strip padding -> url-safe chars
     Codec-->>App: base64url string (iiif-content)
     App->>Codec: Decode(base64url string)
-    Codec->>Codec: restore url-safe chars -> restore padding -> base64 decode -> UTF8 JSON
+    Codec->>Codec: restore url-safe chars -> restore padding -> base64 decode -> percent-decode -> JSON
     Codec->>CS: JsonConvert.DeserializeObject<ContentState>
     Codec-->>App: ContentState
 ```

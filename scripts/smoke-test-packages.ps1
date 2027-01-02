@@ -62,6 +62,7 @@ if (-not $SkipPack) {
         "extensions/IIIF.Manifest.Serializer.Net.PhysicalDimensions/IIIF.Manifest.Serializer.Net.PhysicalDimensions.csproj",
         "extensions/IIIF.Manifest.Serializer.Net.PhysicalDimensions.Viewer/IIIF.Manifest.Serializer.Net.PhysicalDimensions.Viewer.csproj",
         "extensions/IIIF.Manifest.Serializer.Net.Annotations.Viewer/IIIF.Manifest.Serializer.Net.Annotations.Viewer.csproj",
+        "extensions/IIIF.Manifest.Serializer.Net.ContentState.Viewer/IIIF.Manifest.Serializer.Net.ContentState.Viewer.csproj",
         "viewer/IIIF.Manifest.Serializer.Net.Viewer.Core/IIIF.Manifest.Serializer.Net.Viewer.Core.csproj",
         "viewer/IIIF.Manifest.Serializer.Net.Viewer.Skia/IIIF.Manifest.Serializer.Net.Viewer.Skia.csproj",
         "viewer/IIIF.Manifest.Serializer.Net.Viewer.Wpf/IIIF.Manifest.Serializer.Net.Viewer.Wpf.csproj",
@@ -104,6 +105,7 @@ $textGranularityVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.TextGr
 $physicalDimensionsVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.PhysicalDimensions"
 $scaleBarVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.PhysicalDimensions.Viewer"
 $annotationOverlayVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.Annotations.Viewer"
+$regionLinkVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.ContentState.Viewer"
 $viewerCoreVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.Viewer.Core"
 $viewerSkiaVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.Viewer.Skia"
 $viewerWpfVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.Viewer.Wpf"
@@ -119,6 +121,7 @@ Write-Host "TextGranularity package version: $textGranularityVersion" -Foregroun
 Write-Host "PhysicalDimensions package version: $physicalDimensionsVersion" -ForegroundColor Cyan
 Write-Host "PhysicalDimensions.Viewer package version: $scaleBarVersion" -ForegroundColor Cyan
 Write-Host "Annotations.Viewer package version: $annotationOverlayVersion" -ForegroundColor Cyan
+Write-Host "ContentState.Viewer package version: $regionLinkVersion" -ForegroundColor Cyan
 Write-Host "Viewer.Core package version: $viewerCoreVersion" -ForegroundColor Cyan
 Write-Host "Viewer.Skia package version: $viewerSkiaVersion" -ForegroundColor Cyan
 Write-Host "Viewer.Wpf package version: $viewerWpfVersion" -ForegroundColor Cyan
@@ -191,6 +194,7 @@ try {
             "IIIF.Manifest.Serializer.Net.PhysicalDimensions" = $physicalDimensionsVersion
             "IIIF.Manifest.Serializer.Net.PhysicalDimensions.Viewer" = $scaleBarVersion
             "IIIF.Manifest.Serializer.Net.Annotations.Viewer" = $annotationOverlayVersion
+            "IIIF.Manifest.Serializer.Net.ContentState.Viewer" = $regionLinkVersion
             "IIIF.Manifest.Serializer.Net.Viewer.Core"     = $viewerCoreVersion
             "IIIF.Manifest.Serializer.Net.Viewer.Skia"     = $viewerSkiaVersion
             "IIIF.Manifest.Serializer.Net.Editor.Core"     = $editorCoreVersion
@@ -268,6 +272,11 @@ if (scale is not { Value: 5, Unit: "cm", Pixels: 100 }) throw new InvalidOperati
 // Annotations.Viewer: the comment is found where it is.
 var comment = new AnnotationOverlay().HitTest(navigator.CurrentView, new ContentPoint(200, 200)).SingleOrDefault()?.GetText();
 if (comment != "A comment") throw new InvalidOperationException($"Smoke test FAILED: unexpected annotation '{comment}'.");
+
+// ContentState.Viewer: a link to a part of the page leads back to it.
+var part = new CanvasTarget(canvas.Id, new ContentRegion(100, 100, 200, 200));
+var link = ContentLink.Create(roundTripped, part).ToUrl("https://example.org/viewer");
+if (!ContentLink.TryParse(link, out var parsed) || parsed.FindTarget(roundTripped) != part) throw new InvalidOperationException($"Smoke test FAILED: unexpected link {link}.");
 
 // Editor.Core: change the manifest, save it, and take the change back.
 string? saved = null;
@@ -413,4 +422,4 @@ finally {
     Remove-Item -Recurse -Force $smokeDir -ErrorAction SilentlyContinue
 }
 
-Write-Host "`nPackage smoke test PASSED for core ($coreVersion), NavPlace ($navPlaceVersion), Georeference ($georeferenceVersion), TextGranularity ($textGranularityVersion), PhysicalDimensions ($physicalDimensionsVersion), PhysicalDimensions.Viewer ($scaleBarVersion), Annotations.Viewer ($annotationOverlayVersion), Viewer.Core ($viewerCoreVersion), Viewer.Skia ($viewerSkiaVersion), Viewer.Wpf ($viewerWpfVersion), Viewer.Maui ($viewerMauiVersion), Editor.Core ($editorCoreVersion), Editor.Wpf ($editorWpfVersion), Editor.Maui ($editorMauiVersion)." -ForegroundColor Green
+Write-Host "`nPackage smoke test PASSED for core ($coreVersion), NavPlace ($navPlaceVersion), Georeference ($georeferenceVersion), TextGranularity ($textGranularityVersion), PhysicalDimensions ($physicalDimensionsVersion), PhysicalDimensions.Viewer ($scaleBarVersion), Annotations.Viewer ($annotationOverlayVersion), ContentState.Viewer ($regionLinkVersion), Viewer.Core ($viewerCoreVersion), Viewer.Skia ($viewerSkiaVersion), Viewer.Wpf ($viewerWpfVersion), Viewer.Maui ($viewerMauiVersion), Editor.Core ($editorCoreVersion), Editor.Wpf ($editorWpfVersion), Editor.Maui ($editorMauiVersion)." -ForegroundColor Green
