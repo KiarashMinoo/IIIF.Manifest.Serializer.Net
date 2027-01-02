@@ -38,6 +38,8 @@ public static partial class IiifSerializer
                     .Select(value => prop.Name == "none" ? new MetadataValue(value) : new MetadataValue(value, prop.Name)))
                 .ToList();
 
+        if (token is JArray array) return array.Values<string>().OfType<string>().Select(x => new MetadataValue(x)).ToList();
+
         var value = (string?)token;
         return string.IsNullOrWhiteSpace(value) ? [] : [new MetadataValue(value)];
     }

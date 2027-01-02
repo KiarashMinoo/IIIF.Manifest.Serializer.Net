@@ -35,6 +35,14 @@ public static partial class IiifSerializer
 
     private static JObject WriteV3CollectionItem(IBaseItem item)
     {
+        switch (item)
+        {
+            case Manifest { IsEmbedded: true } embedded:
+                return WithoutContext(WriteV3Manifest(embedded));
+            case Collection { IsEmbedded: true } embedded:
+                return WithoutContext(WriteV3Collection(embedded));
+        }
+
         var itemObj = new JObject
         {
             ["id"] = item.Id,
@@ -62,6 +70,12 @@ public static partial class IiifSerializer
         return itemObj;
     }
 
+    private static JObject WithoutContext(JObject obj)
+    {
+        obj.Remove(BaseItemContextName);
+        return obj;
+    }
+
     private static Collection ReadV3Collection(JObject obj)
     {
         var collection = new Collection(ReadRequiredString(obj, "id"), ReadLabels(obj["label"]));
@@ -72,23 +86,23 @@ public static partial class IiifSerializer
 
         if (obj["accompanyingCanvas"] is JObject accompanyingObj) collection.SetAccompanyingCanvas(ReadV3Canvas(accompanyingObj));
 
-        foreach (var itemObj in obj["items"]?.OfType<JObject>() ?? Enumerable.Empty<JObject>())
+        foreach (var itemObj in ReadObjects(obj["items"]))
             switch ((string?)itemObj["type"])
             {
                 case "Collection":
-                    var collectionStub = new Collection(ReadRequiredString(itemObj, "id"), ReadLabels(itemObj["label"]));
-                    ReadV3NavDate(itemObj, collectionStub);
-                    collection.AddItem(collectionStub);
+                    var nested = ReadV3Collection(itemObj);
+                    nested.IsEmbedded = true;
+                    collection.AddItem(nested);
                     break;
                 case "Manifest":
-                    var manifestStub = new Manifest(ReadRequiredString(itemObj, "id"));
-                    foreach (var label in ReadLabels(itemObj["label"])) manifestStub.AddLabel(label);
-                    ReadV3NavDate(itemObj, manifestStub);
-                    collection.AddItem(manifestStub);
+                    var manifest = ReadV3Manifest(itemObj);
+                    manifest.IsEmbedded = true;
+                    collection.AddItem(manifest);
                     break;
             }
 
-        ReadV3NodeExtras(obj, collection);
+        ReadV3Context(obj, collection);
+        ReadV3NodeExtras(obj, collection, "viewingDirection", "accompanyingCanvas", "items", "provider");
         ReadV3Provider(obj, collection);
 
         return collection;

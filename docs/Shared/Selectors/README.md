@@ -9,6 +9,7 @@
   - [PointSelector](#pointselector)
   - [ImageApiSelector](#imageapiselector)
   - [SvgSelector](#svgselector)
+  - [UnknownSelector](#unknownselector)
   - [SelectorJsonConverter](#selectorjsonconverter)
 - [Diagrams](#diagrams)
 - [Package Dependencies](#package-dependencies)
@@ -16,7 +17,7 @@
 
 ## Overview
 
-`IIIF.Manifests.Serializer.Shared.Selectors` models the W3C Web Annotation / Media Fragments selection types the IIIF Presentation API uses to point at a sub-part of a resource: a rectangular/temporal fragment (`FragmentSelector`), a single spatial or temporal point (`PointSelector`), an IIIF Image API region/size/rotation/quality/format transform (`ImageApiSelector`), or an arbitrary SVG shape (`SvgSelector`). All four implement the shared `ISelector` marker interface, and `SelectorJsonConverter` resolves the concrete type polymorphically from the JSON `type` discriminator on read, while delegating straight to the leaf type's own contract on write. This is the same "interface carries `[JsonConverter]`, leaf types must bypass it" pattern used elsewhere in the SDK (e.g. `Properties/Services`), and it lets selector-typed properties (most notably `AnnotationTarget`, in `Nodes/Contents/Annotation`, outside this folder's scope) hold any selector shape without a `switch` at every call site.
+`IIIF.Manifests.Serializer.Shared.Selectors` models the W3C Web Annotation / Media Fragments selection types the IIIF Presentation API uses to point at a sub-part of a resource: a rectangular/temporal fragment (`FragmentSelector`), a single spatial or temporal point (`PointSelector`), an IIIF Image API region/size/rotation/quality/format transform (`ImageApiSelector`), or an arbitrary SVG shape (`SvgSelector`). `UnknownSelector` keeps any other type. All implement the shared `ISelector` marker interface, and `SelectorJsonConverter` resolves the concrete type polymorphically from the JSON `type` discriminator on read, while delegating straight to the leaf type's own contract on write. This is the same "interface carries `[JsonConverter]`, leaf types must bypass it" pattern used elsewhere in the SDK (e.g. `Properties/Services`), and it lets selector-typed properties (most notably `AnnotationTarget`, in `Nodes/Contents/Annotation`, outside this folder's scope) hold any selector shape without a `switch` at every call site.
 
 ## Files
 
@@ -27,6 +28,7 @@
 | `PointSelector.cs` | `PointSelector` | 56 | Single spatial (`x`/`y`) or temporal (`t`) point selector. |
 | `ImageApiSelector.cs` | `ImageApiSelector` | 100 | IIIF Image API region/size/rotation/quality/format selector. |
 | `SvgSelector.cs` | `SvgSelector` | 39 | Arbitrary-shape selector expressed as inline SVG markup. |
+| `UnknownSelector.cs` | `UnknownSelector` | 26 | A selector of any other type, kept as JSON. |
 | `SelectorJsonConverter.cs` | `SelectorJsonConverter` | 65 | Polymorphic `ISelector` reader/writer, dispatching on the `type` JSON property. |
 
 [↑ Back to top](#contents)
@@ -40,6 +42,7 @@
 | `PointSelector` | class | Single spatial or temporal point selector. | `TrackableObject<PointSelector>`, `ISelector` | `Type`, `X`, `Y`, `T`, `ForSpatialPoint(...)`, `ForTemporalPoint(...)` |
 | `ImageApiSelector` | class | IIIF Image API region/size/rotation/quality/format selector. | `TrackableObject<ImageApiSelector>`, `ISelector` | `Type`, `Region`, `Size`, `Rotation`, `Quality`, `Format`, fluent `Set*` methods |
 | `SvgSelector` | class | Arbitrary-region selector via inline SVG. | `TrackableObject<SvgSelector>`, `ISelector` | `Type`, `Value`, ctor |
+| `UnknownSelector` | class | A selector of a type that the library doesn't know. | `ISelector` | `Type`, `ToJson()` |
 | `SelectorJsonConverter` | class | Polymorphic JSON converter for `ISelector`. | `JsonConverter<ISelector>` | `ReadJson(...)`, `WriteJson(...)` |
 
 ### ISelector
@@ -164,13 +167,19 @@ var svgSelector = new SvgSelector("<svg><polygon points=\"10,10 20,20 10,20\"/><
 
 [↑ Back to top](#contents)
 
+### UnknownSelector
+
+- **Kind / Namespace**: public class, `IIIF.Manifests.Serializer.Shared.Selectors`.
+- **Purpose**: keeps the JSON of a selector of any other type, e.g. a W3C `TextQuoteSelector`, and writes it back unchanged.
+- **Key members**: `Type`, `ToJson()`.
+
 ### SelectorJsonConverter
 
 - **Kind / Namespace**: public class, `IIIF.Manifests.Serializer.Shared.Selectors`.
 - **Inherits/Implements**: `JsonConverter<ISelector>`.
 - **Design notes**: Uses the same recursion-guard technique as `ServiceJsonConverter`/`BaseResourceJsonConverter` elsewhere in the SDK. Because `ISelector` carries `[JsonConverter(typeof(SelectorJsonConverter))]` and every concrete selector implements `ISelector`, naively serializing/deserializing a leaf type would recurse back into this converter. The private nested `LeafContractResolver : IIIFJsonContractResolver` strips `SelectorJsonConverter` from contract resolution for any type other than `ISelector` itself, and a private static `LeafSerializer` (built from `TrackableObject.JsonSerializerSettings` plus that resolver) is used for the actual leaf read/write.
 - **Key methods**:
-  - `ReadJson(JsonReader reader, Type objectType, ISelector? existingValue, bool hasExistingValue, JsonSerializer serializer) : ISelector?` — loads a `JObject`, inspects its `type` property, and dispatches to `FragmentSelector`, `PointSelector`, `ImageApiSelector`, or `SvgSelector` via `LeafSerializer`; throws `JsonSerializationException` for an unrecognized `type` value; returns `null` for a JSON `null` token.
+  - `ReadJson(JsonReader reader, Type objectType, ISelector? existingValue, bool hasExistingValue, JsonSerializer serializer) : ISelector?` — loads a `JObject`, inspects its `type` property, and dispatches to `FragmentSelector`, `PointSelector`, `ImageApiSelector`, or `SvgSelector` via `LeafSerializer`; any other `type` gives an `UnknownSelector`; returns `null` for a JSON `null` token.
   - `WriteJson(JsonWriter writer, ISelector? value, JsonSerializer serializer) : void` — writes `null` for a `null` value, otherwise serializes via `LeafSerializer` (which resolves to the concrete runtime type's own contract).
 - **Thread-safety**: `LeafSerializer` is a `static readonly` field built once; the converter itself holds no mutable instance state, so a single converter instance is safe to reuse/share across serialization calls.
 - **Usage Recipe**: this converter is applied automatically via `[JsonConverter(typeof(SelectorJsonConverter))]` on `ISelector` — callers do not construct or invoke it directly. It runs implicitly whenever a `TrackableObject`-derived type (e.g. `AnnotationTarget`, `SpecificResource`) exposes an `ISelector`-typed property and is serialized/deserialized through `TrackableObject.Serialize()` / `TrackableObject.Parse<T>(json)`:
@@ -230,6 +239,7 @@ classDiagram
     ISelector <|.. PointSelector
     ISelector <|.. ImageApiSelector
     ISelector <|.. SvgSelector
+    ISelector <|.. UnknownSelector
     SelectorJsonConverter ..> ISelector : reads/writes
     AnnotationTarget ..> ISelector : consumes
 ```

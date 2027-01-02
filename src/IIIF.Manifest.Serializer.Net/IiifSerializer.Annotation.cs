@@ -36,43 +36,53 @@ public static partial class IiifSerializer
         // commenting/tagging/supplementing page (0019/0021/0045/0074/0103/0135/0139/0219/0258/
         // 0261/0266/0326/0346/0377/0464, among others) embed it directly; only a few (0269/0306)
         // deliberately model the external-reference form (no items on the AnnotationPage object).
-        var hasItems = page.Items.OfType<AnnotationNode>().Any();
-        var obj = hasItems ? WriteV3AnnotationPage(page) : new JObject { ["id"] = page.Id, ["type"] = "AnnotationPage" };
-
-        var partOf = page.PartOf.Select(x => new JObject { ["id"] = x.Id, ["type"] = x.Type }).ToList();
-        if (partOf.Count > 0) obj["partOf"] = new JArray(partOf);
-
-        if (page.Next is not null) obj["next"] = page.Next;
-
-        if (page.Prev is not null) obj["prev"] = page.Prev;
+        var obj = WriteV3AnnotationPage(page);
+        if (!page.Items.OfType<AnnotationNode>().Any()) obj.Remove("items");
 
         return obj;
     }
 
     private static JObject WriteV3AnnotationPage(AnnotationPage page)
     {
-        return new JObject
+        var obj = new JObject
         {
             ["id"] = page.Id,
-            ["type"] = "AnnotationPage",
-            ["items"] = new JArray(page.Items.OfType<AnnotationNode>().Select(WriteV3Annotation))
+            ["type"] = "AnnotationPage"
         };
+
+        WriteV3Label(obj, page.Label);
+        WriteV3Behavior(page, obj);
+
+        obj["items"] = new JArray(page.Items.OfType<AnnotationNode>().Select((annotation, index) => WriteV3Annotation(annotation, $"{page.Id}/annotation/{index + 1}")));
+
+        WriteV3Link(obj, page, "next", page.Next);
+        WriteV3Link(obj, page, "prev", page.Prev);
+
+        WriteV3NodeExtras(page, obj);
+
+        return obj;
     }
 
-    private static JObject WriteV3Annotation(AnnotationNode annotation)
+    private static JObject WriteV3Annotation(AnnotationNode annotation, string defaultId)
     {
         var obj = new JObject
         {
-            ["id"] = annotation.Id,
+            // 2.x doesn't require an id.
+            ["id"] = string.IsNullOrWhiteSpace(annotation.Id) ? defaultId : annotation.Id,
             ["type"] = "Annotation",
             ["motivation"] = annotation.Motivations.Count == 1
                 ? NormalizeMotivation(annotation.Motivation)
                 : new JArray(annotation.Motivations.Select(NormalizeMotivation)),
-            ["body"] = annotation.Bodies.Count == 1
-                ? WriteV3Resource(annotation.Body)
-                : new JArray(annotation.Bodies.Select(WriteV3Resource)),
+            ["body"] = annotation.Bodies.Count switch
+            {
+                0 => null,
+                1 => WriteV3Resource(annotation.Body),
+                _ => new JArray(annotation.Bodies.Select(WriteV3Resource))
+            },
             ["target"] = JToken.FromObject(annotation.Targets.Count == 1 ? annotation.Target : annotation.Targets, JsonSerializer.Create(TrackableObject.JsonSerializerSettings))
         };
+
+        if (annotation.Bodies.Count == 0) obj.Remove("body");
 
         if (annotation.Stylesheet is not null) obj["stylesheet"] = annotation.Stylesheet;
 
@@ -83,8 +93,10 @@ public static partial class IiifSerializer
         return obj;
     }
 
-    private static JObject WriteV3Resource(IBaseResource resource)
+    private static JToken WriteV3Resource(IBaseResource resource)
     {
+        if (resource is BaseResource { IsAddressOnly: true } address) return address.Id;
+
         if (resource is SpecificResource specificResource)
         {
             // Recurse so the nested Source gets the same @id/@type-stripping treatment (e.g. an
@@ -120,6 +132,8 @@ public static partial class IiifSerializer
             return choiceObj;
         }
 
+        if (resource is ImageResource { Type: "oa:Choice" or "oa:SpecificResource" } legacy && ConvertV2Resource(legacy) is { } converted) return converted;
+
         var token = JObject.FromObject(resource, JsonSerializer.Create(TrackableObject.JsonSerializerSettings));
         Rename(token, "@id", "id");
         token.Remove("@context");
@@ -154,51 +168,86 @@ public static partial class IiifSerializer
         var resourceServices = resource.Service.Select(WriteV3EmbeddedResourceService).ToList();
         if (resourceServices.Count > 0) token["service"] = new JArray(resourceServices);
 
+        if (resource is TrackableObject node) WriteV3AdditionalProperties(node, token);
+
         return token;
     }
 
-    private static AnnotationPage ReadV3AnnotationPageReference(JObject annotationsRef, Canvas canvas)
+    // 2.x keeps the parts of these in properties that 3.0 doesn't have.
+    private static JObject? ConvertV2Resource(ImageResource resource)
     {
-        var page = new AnnotationPage(ReadRequiredString(annotationsRef, "id"));
+        JToken? Part(string name) => resource.ElementDescriptors.TryGetValue(name, out var descriptor) ? descriptor.Value as JToken : null;
 
-        foreach (var itemObj in annotationsRef["items"]?.OfType<JObject>() ?? Enumerable.Empty<JObject>())
-            if (ReadV3Annotation(canvas, itemObj) is { } annotation)
-                page.AddItem(annotation);
+        static JToken? Convert(JObject obj) => obj.ToObject<IBaseResource>() is { } part ? WriteV3Resource(part) : null;
 
-        foreach (var partOfObj in annotationsRef["partOf"]?.OfType<JObject>() ?? Enumerable.Empty<JObject>()) page.AddPartOf(new PartOf(ReadRequiredString(partOfObj, "id"), (string?)partOfObj["type"] ?? "AnnotationCollection"));
+        if (resource.Type == "oa:Choice")
+        {
+            var items = ReadObjects(Part("default")).Concat(ReadObjects(Part("item"))).Select(Convert).OfType<JToken>().ToList();
+            return items.Count > 0 ? new JObject { ["type"] = "Choice", ["items"] = new JArray(items) } : null;
+        }
 
-        if ((string?)annotationsRef["next"] is { } next) page.SetNext(next);
+        if (Part("full") is not JObject full || Convert(full) is not { } source) return null;
 
-        if ((string?)annotationsRef["prev"] is { } prev) page.SetPrev(prev);
+        var obj = new JObject { ["type"] = "SpecificResource", ["source"] = source };
+        if (!string.IsNullOrWhiteSpace(resource.Id)) obj["id"] = resource.Id;
+        if (Part("selector") is JObject selector) obj["selector"] = ConvertV2Selector(selector);
+
+        return obj;
+    }
+
+    private static JObject ConvertV2Selector(JObject selector)
+    {
+        var obj = (JObject)selector.DeepClone();
+        obj.Remove(BaseItemContextName);
+
+        // An SVG can have two types, one of which only says that it is embedded as text.
+        var types = ReadStringArray(obj["@type"]).Select(x => V3TypeName(x, string.Empty)).ToList();
+        obj.Remove("@type");
+        obj["type"] = types.FirstOrDefault(x => x != "ContentAsText") ?? "SvgSelector";
+        Rename(obj, "@id", "id");
+        Rename(obj, "chars", "value");
+        return obj;
+    }
+
+    private static AnnotationPage ReadV3AnnotationPage(JObject obj, Canvas canvas, string? defaultId = null)
+    {
+        var page = new AnnotationPage((string?)obj["id"] ?? defaultId ?? ReadRequiredString(obj, "id")).SetLabel(ReadLabels(obj["label"]));
+        ReadV3Behavior(obj, page);
+
+        foreach (var itemObj in ReadObjects(obj["items"])) page.AddItem(ReadV3Annotation(canvas, itemObj));
+
+        if (ReadV3Link(obj, page, "next") is { } next) page.SetNext(next);
+
+        if (ReadV3Link(obj, page, "prev") is { } prev) page.SetPrev(prev);
+
+        ReadV3NodeExtras(obj, page, "items", "next", "prev");
 
         return page;
     }
 
-    private static AnnotationNode? ReadV3Annotation(Canvas canvas, JObject obj)
+    private static AnnotationNode ReadV3Annotation(Canvas canvas, JObject obj)
     {
-        var bodyToken = obj["body"];
-        var bodyObjects = bodyToken is JArray bodyArray ? bodyArray.OfType<JObject>().ToList() : bodyToken is JObject singleBody ? [singleBody] : [];
-        if (bodyObjects.Count == 0) return null;
+        var bodies = obj["body"] is JArray bodyArray ? bodyArray.AsEnumerable() : [obj["body"] ?? JValue.CreateNull()];
 
         var annotationId = ReadRequiredString(obj, "id");
         var motivations = ReadStringArray(obj["motivation"]).DefaultIfEmpty("painting").ToList();
 
-        var resources = bodyObjects.Select(b => ReadV3AnnotationResource(b, canvas)).Where(r => r is not null).Select(r => r!).ToList();
-        if (resources.Count == 0) return null;
+        var resources = bodies.Select(ReadV3AnnotationResource).OfType<IBaseResource>().ToList();
 
         var targetToken = obj["target"];
         var targets = targetToken is JArray targetArray
             ? targetArray.Select(t => t.ToObject<AnnotationTarget>()!).ToList()
             : [targetToken?.ToObject<AnnotationTarget>() ?? new AnnotationTarget(canvas.Id)];
 
-        var annotation = new AnnotationNode(annotationId, resources[0], targets[0]).SetMotivation(motivations[0]);
+        var annotation = (resources.Count > 0 ? new AnnotationNode(annotationId, resources[0], targets[0]) : new AnnotationNode(annotationId, targets[0])).SetMotivation(motivations[0]);
         foreach (var extraMotivation in motivations.Skip(1)) annotation.AddMotivation(extraMotivation);
 
         foreach (var extraBody in resources.Skip(1)) annotation.AddBody(extraBody);
 
         foreach (var extraTarget in targets.Skip(1)) annotation.AddTarget(extraTarget);
 
-        if ((string?)obj["stylesheet"] is { } stylesheet) annotation.SetStylesheet(stylesheet);
+        // A style sheet can also be embedded as an object, which is kept with the unknown properties.
+        if (obj["stylesheet"] is JValue { Type: JTokenType.String } stylesheetUri && (string?)stylesheetUri is { } stylesheet) annotation.SetStylesheet(stylesheet);
 
         if ((string?)obj["timeMode"] is { } timeMode) annotation.SetTimeMode(new TimeMode(timeMode));
 
@@ -209,64 +258,97 @@ public static partial class IiifSerializer
         ReadV3AdditionalProperty(obj, annotation, "textGranularity");
         foreach (var key in ProvenanceProperties) ReadV3AdditionalProperty(obj, annotation, key);
 
+        ReadV3UnknownProperties(obj, annotation, "id", "type", "motivation", "body", "target", annotation.Stylesheet is null ? "" : "stylesheet", "timeMode");
+
         return annotation;
     }
 
-    private static IBaseResource? ReadV3AnnotationResource(JObject body, Canvas canvas)
+    private static IBaseResource? ReadV3AnnotationResource(JToken token)
     {
-        var resource = BuildV3AnnotationResource(body, canvas);
+        // A body, or the source of a SpecificResource, can be just the address of a resource.
+        if (token is JValue { Type: JTokenType.String } address) return string.IsNullOrWhiteSpace((string?)address) ? null : new BaseResource((string)address!);
+
+        if (token is not JObject body) return null;
+
+        var resource = BuildV3AnnotationResource(body, out var known);
         if (resource is TrackableObject node)
+        {
             // A type from the registry may have read the property itself.
             foreach (var key in ProvenanceProperties.Append("purpose").Where(key => !node.ElementDescriptors.ContainsKey(key)))
                 ReadV3AdditionalProperty(body, node, key);
 
+            if (known is not null) ReadV3UnknownProperties(body, node, known);
+        }
+
         return resource;
     }
 
-    private static IBaseResource? BuildV3AnnotationResource(JObject body, Canvas canvas)
+    /// <param name="body">The JSON of the body.</param>
+    /// <param name="known">The properties that were read; <c>null</c> for a type from the registry, which reads all it needs.</param>
+    private static IBaseResource? BuildV3AnnotationResource(JObject body, out string[]? known)
     {
-        if ((string?)body["type"] == "SpecificResource")
+        switch ((string?)body["type"])
         {
-            if (body["source"] is not JObject sourceObj || ReadV3AnnotationResource(sourceObj, canvas) is not { } source) return null;
+            case "SpecificResource":
+                known = ["type", "id", "source", "selector", "styleClass"];
+                if (body["source"] is not { } sourceToken || ReadV3AnnotationResource(sourceToken) is not { } source) return null;
 
-            var specificResource = new SpecificResource(source);
-            if ((string?)body["id"] is { } specificId) specificResource.SetId(specificId);
+                var specificResource = new SpecificResource(source);
+                if ((string?)body["id"] is { } specificId) specificResource.SetId(specificId);
 
-            if ((string?)body["styleClass"] is { } styleClass) specificResource.SetStyleClass(styleClass);
+                if ((string?)body["styleClass"] is { } styleClass) specificResource.SetStyleClass(styleClass);
 
-            foreach (var selector in SelectorJsonConverter.ReadAll(body["selector"], JsonSerializer.CreateDefault())) specificResource.AddSelector(selector);
+                foreach (var selector in SelectorJsonConverter.ReadAll(body["selector"], JsonSerializer.CreateDefault())) specificResource.AddSelector(selector);
 
-            return specificResource;
+                return specificResource;
+            case "TextualBody":
+                known = ["type", "value", "format", "language"];
+                return BuildTextualBody(body);
+            case "Choice":
+                known = ["type", "items"];
+                return new Choice(ReadObjectsOrAddresses(body["items"]).Select(ReadV3AnnotationResource).OfType<IBaseResource>().ToList());
         }
-
-        if ((string?)body["type"] == "TextualBody") return BuildTextualBody(body);
-
-        if ((string?)body["type"] == "Choice") return BuildChoice(body, canvas);
 
         var format = (string?)body["format"] ?? string.Empty;
         var bodyId = (string?)body["id"] ?? string.Empty;
         var labels = ReadLabels(body["label"]);
 
-        var services = body["service"]?.OfType<JObject>().Select(ReadV3Service).Where(x => x is not null).Select(x => x!).ToList() ?? [];
+        var services = ReadObjects(body["service"]).Select(ReadV3Service).OfType<IBaseService>().ToList();
 
-        return (string?)body["type"] switch
+        known = ["id", "type", "format", "label", "service"];
+        switch ((string?)body["type"])
         {
-            "Image" => new ImageResource(bodyId, format)
-                .SetHeight((int?)body["height"] ?? canvas.Height ?? 1)
-                .SetWidth((int?)body["width"] ?? canvas.Width ?? 1)
-                .SetLabel(labels)
-                .AddServices(services),
-            "Sound" => ((double?)body["duration"] is { } audioDuration
-                ? new AudioResource(bodyId, format).SetDuration(audioDuration)
-                : new AudioResource(bodyId, format)).SetLabel(labels).AddServices(services),
-            "Video" => BuildVideoResource(bodyId, format, body).SetLabel(labels).AddServices(services),
-            var type when type is not null => ResourceTypeRegistry.TryCreate(type, body)
-                                              // A SpecificResource's source (or a sibling body) can be a bare, non-embeddable
-                                              // reference to another resource (e.g. a Canvas/Manifest - cookbook recipe
-                                              // 0022-linking-with-a-hotspot links to a whole Canvas, not an image/text body).
-                                              ?? new BaseResource(bodyId, type),
-            _ => null
-        };
+            case "Image":
+                known = [.. known, "height", "width"];
+                var image = new ImageResource(bodyId, format).SetLabel(labels).AddServices(services);
+                if ((int?)body["height"] is { } height) image.SetHeight(height);
+                if ((int?)body["width"] is { } width) image.SetWidth(width);
+                return image;
+            case "Sound":
+                known = [.. known, "duration"];
+                var audio = new AudioResource(bodyId, format).SetLabel(labels).AddServices(services);
+                if ((double?)body["duration"] is { } duration) audio.SetDuration(duration);
+                return audio;
+            case "Video":
+                known = [.. known, "height", "width", "duration"];
+                return BuildVideoResource(bodyId, format, body).SetLabel(labels).AddServices(services);
+            case null:
+                return null;
+            case var type when ResourceTypeRegistry.TryCreate(type, body) is { } registered:
+                known = null;
+                return registered;
+            case var type:
+                // Also a reference to another resource (e.g. a Canvas/Manifest - cookbook recipe
+                // 0022-linking-with-a-hotspot links to a whole Canvas, not an image/text body).
+                var other = new BaseResource(bodyId, type).SetLabel(labels).AddServices(services);
+                if (format.Length > 0) other.SetFormat(format);
+                return other;
+        }
+    }
+
+    private static IEnumerable<JToken> ReadObjectsOrAddresses(JToken? token)
+    {
+        return token is JArray array ? array : token is null ? [] : [token];
     }
 
     private static TResource AddServices<TResource>(this TResource resource, IEnumerable<IBaseService> services) where TResource : BaseItem<TResource>
@@ -274,13 +356,6 @@ public static partial class IiifSerializer
         foreach (var service in services) resource.AddService(service);
 
         return resource;
-    }
-
-    private static Choice BuildChoice(JObject body, Canvas canvas)
-    {
-        var items = body["items"]?.OfType<JObject>().Select(item => ReadV3AnnotationResource(item, canvas)).Where(x => x is not null).Select(x => x!).ToList()
-                    ?? new List<IBaseResource>();
-        return new Choice(items);
     }
 
     private static TextualBody BuildTextualBody(JObject body)

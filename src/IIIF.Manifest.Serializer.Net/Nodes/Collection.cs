@@ -5,6 +5,7 @@ using IIIF.Manifests.Serializer.Properties.Interfaces;
 using IIIF.Manifests.Serializer.Shared;
 using IIIF.Manifests.Serializer.SystemTextJson;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace IIIF.Manifests.Serializer.Nodes;
 
@@ -56,25 +57,31 @@ public sealed class Collection : BaseNode<Collection>, IViewingDirectionSupport<
     [Obsolete("Deprecated in IIIF Presentation API 3.0. Use Items instead.")]
     [NotMapped]
     [JsonProperty(CollectionsJName)]
+    [JsonConverter(typeof(ObjectArrayJsonConverter), true)]
     public IReadOnlyCollection<Collection> Collections
     {
         get => Items.OfType<Collection>().ToList();
-        private set => ReplaceItemsOfType(value ?? []);
+        private set => ReadItems(value ?? [], false);
     }
 
     /// <summary>
     ///     Legacy (2.x) view of referenced Manifest ids. Computed from
     ///     <see cref="BaseNode{TBaseNode}.Items" /> — each id backs a minimal 3.0-native
-    ///     <see cref="Manifest" /> stub (2.x only ever carried the bare id, never a full object).
+    ///     <see cref="Manifest" /> stub. When reading JSON, the entries can also be objects with a label.
     /// </summary>
     [PresentationAPI("2.0", "2.1", IsDeprecated = true, DeprecatedInVersion = "3.0", ReplacedBy = "items")]
     [Obsolete("Deprecated in IIIF Presentation API 3.0. Use Items instead.")]
     [NotMapped]
+    [JsonIgnore]
+    public IReadOnlyCollection<string> Manifests => Items.OfType<Manifest>().Select(x => x.Id).ToList();
+
     [JsonProperty(ManifestsJName)]
-    public IReadOnlyCollection<string> Manifests
+    private IReadOnlyCollection<object> ManifestEntries
     {
-        get => Items.OfType<Manifest>().Select(x => x.Id).ToList();
-        private set => ReplaceItemsOfType((value ?? []).Select(id => new Manifest(id)));
+#pragma warning disable CS0618
+        get => Manifests;
+#pragma warning restore CS0618
+        set => ReadItems(value ?? [], false);
     }
 
     /// <summary>
@@ -88,7 +95,7 @@ public sealed class Collection : BaseNode<Collection>, IViewingDirectionSupport<
     public IReadOnlyCollection<object> Members
     {
         get => Items.Select(x => (object)x).ToList();
-        private set => ReplaceMembers(value ?? []);
+        private set => ReadItems(value ?? [], true);
     }
 
     [PresentationAPI("2.0")]
@@ -295,29 +302,34 @@ public sealed class Collection : BaseNode<Collection>, IViewingDirectionSupport<
         if (existing is not null) RemoveItem(existing);
     }
 
-    private void ReplaceItemsOfType<TItem>(IEnumerable<TItem> replacements) where TItem : IBaseItem
+    // A document can have collections, manifests, and members side by side, in any order, and members can repeat the others
+    // with more details. So nothing that was already read is lost here, and members decides about the order.
+    private void ReadItems(IEnumerable<object> entries, bool first)
     {
-        foreach (var existing in Items.OfType<TItem>().ToList()) RemoveItem(existing);
-
-        foreach (var item in replacements) AddItem(item);
+        var read = entries.Select(ReadEntry).OfType<IBaseItem>().ToList();
+        var (preferred, others) = first ? (read, Items.ToList()) : (Items.ToList(), read);
+        var known = new HashSet<string>(preferred.Select(x => x.Id));
+        SetItems([.. preferred, .. others.Where(x => !known.Contains(x.Id))]);
     }
 
-    private void ReplaceMembers(IEnumerable<object> members)
+    private static IBaseItem? ReadEntry(object entry)
     {
-        foreach (var existing in Items.ToList()) RemoveItem(existing);
+        switch (entry)
+        {
+            case Collection collection:
+                collection.IsEmbedded = true;
+                return collection;
+            case string manifestId:
+                return new Manifest(manifestId);
+            case JObject obj when (string?)obj[IdJName] is not null:
+                var serializer = JsonSerializer.Create(JsonSerializerSettings);
+                if ((string?)obj[TypeJName] is "sc:Collection" or "Collection") return ReadEntry(obj.ToObject<Collection>(serializer)!);
 
-        foreach (var member in members)
-            switch (member)
-            {
-                case Manifest manifest:
-                    AddItem(manifest);
-                    break;
-                case Collection collection:
-                    AddItem(collection);
-                    break;
-                case string manifestId:
-                    AddItem(new Manifest(manifestId));
-                    break;
-            }
+                var manifest = obj.ToObject<Manifest>(serializer)!;
+                manifest.IsEmbedded = true;
+                return manifest;
+            default:
+                return null;
+        }
     }
 }

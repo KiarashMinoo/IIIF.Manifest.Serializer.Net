@@ -51,7 +51,7 @@ folder is discussed in depth in `SDK_VERSIONING_GUIDE.md` (Milestone 1's Canvas 
   - `Motivations : IReadOnlyCollection<string>` (`motivation`, `[JsonConverter(typeof(ObjectArrayJsonConverter))]`) - all motivations, such as `["commenting", "tagging"]`. A single one is written as a string.
   - `Motivation : string` (`[JsonIgnore]`) - the first one; defaults to `"painting"`. To ask for a motivation, look in `Motivations`.
   - `Bodies : IReadOnlyCollection<IBaseResource>` (`body`, `[JsonConverter(typeof(ObjectArrayJsonConverter))]`) - 3.0-native storage; the W3C model allows a single value or array (cookbook recipes 0022/0103/0258/0377 pair a comment with a linked resource as sibling bodies).
-  - `Body : IBaseResource` (`[JsonIgnore]`) - computed single-value convenience over `Bodies`; setting it replaces the whole collection.
+  - `Body : IBaseResource` (`[JsonIgnore]`) - computed single-value convenience over `Bodies`, null if an annotation that was read has none; setting it replaces the whole collection.
   - `Targets : IReadOnlyCollection<AnnotationTarget>` (`target`, `[JsonConverter(typeof(ObjectArrayJsonConverter))]`) - 3.0-native storage; can be multi-valued (recipes 0540/0599: one link annotation opening several canvases).
   - `Target : AnnotationTarget` (`[JsonIgnore]`) - computed single-value convenience over `Targets`.
   - `Stylesheet : string?` (`stylesheet`) - unofficial community CSS-extension convention (cookbook recipe 0045-css).

@@ -6,16 +6,31 @@ namespace IIIF.Manifests.Serializer.Shared.Trackable.Core;
 
 public partial class TrackableObject
 {
+    /// <summary>
+    ///     Marks the key of an additional property that only 3.0 JSON may contain, so that the generic serialization, which
+    ///     2.x uses, leaves it out.
+    /// </summary>
+    internal const string V3OnlyPrefix = "3.0:";
+
     [JsonIgnore] internal readonly Dictionary<string, IElementDescriptor> ElementDescriptors = [];
 
     protected internal static JsonSerializerSettings JsonSerializerSettings { get; } = new()
     {
         Formatting = Formatting.Indented,
+        // Otherwise a text that looks like a date, e.g. in metadata, is turned into one and comes back in another format.
+        DateParseHandling = DateParseHandling.None,
         NullValueHandling = NullValueHandling.Ignore,
         DefaultValueHandling = DefaultValueHandling.Ignore,
         ReferenceLoopHandling = ReferenceLoopHandling.Ignore,
         ContractResolver = new IIIFJsonContractResolver()
     };
+
+    /// <summary>Gives another object the values of this one, except for those of the named members.</summary>
+    internal void CopyElementsTo(TrackableObject target, params string[] except)
+    {
+        foreach (var (name, descriptor) in ElementDescriptors.Where(x => !except.Contains(x.Key) && x.Value.ModificationType != ModificationType.Removed).ToList())
+            target.ElementDescriptors[name] = new ElementDescriptor(descriptor.Value, descriptor.IsAdditional);
+    }
 
     public string Serialize()
     {

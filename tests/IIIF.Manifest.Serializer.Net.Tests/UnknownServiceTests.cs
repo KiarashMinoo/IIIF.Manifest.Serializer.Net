@@ -89,15 +89,16 @@ public class UnknownServiceTests
     }
 
     [Theory]
-    [InlineData("""{"@id":"https://example.org/i","profile":"level2"}""")]
-    [InlineData("""{"@context":"http://iiif.io/api/image/2/context.json","@id":"https://example.org/i"}""")]
-    [InlineData("""{"@id":"https://example.org/i","protocol":"http://iiif.io/api/image"}""")]
-    public void Deserialize_Should_StillRecognizeAShortImageService(string service)
+    [InlineData("""{"@id":"https://example.org/i","profile":"level2"}""", "ImageService3")]
+    [InlineData("""{"@context":"http://iiif.io/api/image/2/context.json","@id":"https://example.org/i"}""", "ImageService2")]
+    [InlineData("""{"@context":"http://library.stanford.edu/iiif/image-api/1.1/context.json","@id":"https://example.org/i"}""", "ImageService1")]
+    [InlineData("""{"@id":"https://example.org/i","protocol":"http://iiif.io/api/image"}""", "ImageService3")]
+    public void Deserialize_Should_StillRecognizeAShortImageService(string service, string type)
     {
         var json = $$$"""{"@context":"http://iiif.io/api/presentation/2/context.json","@id":"m","@type":"sc:Manifest","label":"Test","service":{{{service}}}}""";
 
         var read = IiifSerializer.DeserializeManifest(json).Service.Single().Should().BeOfType<Properties.Services.Service>().Subject;
 
-        (read.Protocol, read.Type).Should().Be(("http://iiif.io/api/image", "ImageService3"));
+        (read.Protocol, read.Type).Should().Be(("http://iiif.io/api/image", type));
     }
 }

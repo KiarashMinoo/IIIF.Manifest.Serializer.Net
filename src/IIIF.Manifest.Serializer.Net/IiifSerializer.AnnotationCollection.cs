@@ -19,9 +19,11 @@ public static partial class IiifSerializer
 
         if (annotationCollection.Total is not null) obj["total"] = annotationCollection.Total.Value;
 
-        if (annotationCollection.First is not null) obj["first"] = annotationCollection.First;
+        WriteV3Link(obj, annotationCollection, "first", annotationCollection.First);
+        WriteV3Link(obj, annotationCollection, "last", annotationCollection.Last);
 
-        if (annotationCollection.Last is not null) obj["last"] = annotationCollection.Last;
+        WriteV3Behavior(annotationCollection, obj);
+        WriteV3NodeExtras(annotationCollection, obj);
 
         return obj;
     }
@@ -32,9 +34,13 @@ public static partial class IiifSerializer
 
         if ((int?)obj["total"] is { } total) annotationCollection.SetTotal(total);
 
-        if ((string?)obj["first"] is { } first) annotationCollection.SetFirst(first);
+        if (ReadV3Link(obj, annotationCollection, "first") is { } first) annotationCollection.SetFirst(first);
 
-        if ((string?)obj["last"] is { } last) annotationCollection.SetLast(last);
+        if (ReadV3Link(obj, annotationCollection, "last") is { } last) annotationCollection.SetLast(last);
+
+        ReadV3Behavior(obj, annotationCollection);
+        ReadV3Context(obj, annotationCollection);
+        ReadV3NodeExtras(obj, annotationCollection, "total", "first", "last");
 
         return annotationCollection;
     }

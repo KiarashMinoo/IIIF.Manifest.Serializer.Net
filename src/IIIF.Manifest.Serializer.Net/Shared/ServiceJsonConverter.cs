@@ -64,6 +64,7 @@ public sealed class ServiceJsonConverter : JsonConverter<IBaseService>
                 }
             }
         else if (jToken is JObject jObject) service = DetectAndDeserializeService(jObject);
+        else if (jToken is JValue { Type: JTokenType.String } address && !string.IsNullOrWhiteSpace((string?)address)) service = new UnknownService(new JObject { ["@id"] = address });
 
         return service;
     }
@@ -90,6 +91,7 @@ public sealed class ServiceJsonConverter : JsonConverter<IBaseService>
         var typeValue = serviceToken.TryGetToken(TypeJName)?.ToString() ?? serviceToken.TryGetToken("type")?.ToString();
         switch (typeValue)
         {
+            case "ImageService1":
             case "ImageService2":
             case "ImageService3":
                 return ReadImageService(serviceToken);
@@ -223,7 +225,19 @@ public sealed class ServiceJsonConverter : JsonConverter<IBaseService>
 
     private static Properties.Services.Service? ReadImageService(JToken serviceToken)
     {
-        return WithScalarProfile(WithPrefixedIdType(serviceToken)).ToObject<Properties.Services.Service>(LeafSerializer);
+        var service = WithScalarProfile(WithPrefixedIdType(serviceToken)).ToObject<Properties.Services.Service>(LeafSerializer);
+        if (service is not null && (serviceToken.TryGetToken(TypeJName) ?? serviceToken.TryGetToken("type")) is null && OlderImageServiceType(serviceToken) is { } type) service.SetType(type);
+
+        return service;
+    }
+
+    // 2.x documents give no type, and the one of the constructor would say that the service has version 3.
+    private static string? OlderImageServiceType(JToken serviceToken)
+    {
+        var texts = Texts(serviceToken.TryGetToken(ContextJName)).Concat(Texts(serviceToken.TryGetToken(ProfileJName))).ToList();
+        if (texts.Any(x => x.Contains("/image/2", StringComparison.Ordinal))) return "ImageService2";
+
+        return texts.Any(x => x.Contains("/image/1", StringComparison.Ordinal) || x.Contains("/image-api/1", StringComparison.Ordinal)) ? "ImageService1" : null;
     }
 
     /// <summary>

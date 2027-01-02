@@ -241,8 +241,8 @@ public sealed class Structure(string id) : BaseNode<Structure>(id, "sc:Range"), 
             case string id:
                 AddItem(new CanvasReference(id));
                 break;
-            case JObject obj when (string?)obj[IdJName] is { } id:
-                AddItem(ReadMember(obj, id));
+            case JObject obj when (string?)obj[IdJName] is not null:
+                AddItem(ReadMember(obj));
                 break;
         }
     }
@@ -252,12 +252,13 @@ public sealed class Structure(string id) : BaseNode<Structure>(id, "sc:Range"), 
     ///     there, but this SDK embeds the whole Range when it was nested in 3.0. Earlier releases wrote references
     ///     with the type "Range" instead of "sc:Range".
     /// </summary>
-    private static IBaseItem ReadMember(JObject obj, string id)
+    private static IBaseItem ReadMember(JObject obj)
     {
-        if ((string?)obj[TypeJName] is not ("sc:Range" or "Range")) return new CanvasReference(id);
+        // Through JSON, so that a label of the reference isn't lost.
+        if ((string?)obj[TypeJName] is not ("sc:Range" or "Range")) return obj.ToObject<CanvasReference>()!;
 
         return obj[CanvasesJName] is null && obj[RangesJName] is null && obj[MembersJName] is null
-            ? new RangeReference(id)
+            ? obj.ToObject<RangeReference>()!
             : obj.ToObject<Structure>()!;
     }
 

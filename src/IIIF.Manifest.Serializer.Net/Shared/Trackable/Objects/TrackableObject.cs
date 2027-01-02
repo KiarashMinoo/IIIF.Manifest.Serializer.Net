@@ -290,7 +290,7 @@ public partial class TrackableObject<TTrackableObject> : Core.TrackableObject, I
     private sealed class AdditionalPropertiesDictionary(TrackableObject<TTrackableObject> owner) : IDictionary<string, object?>
     {
         private IEnumerable<KeyValuePair<string, IElementDescriptor>> AdditionalEntries =>
-            owner.ElementDescriptors.Where(kvp => kvp.Value.IsAdditional);
+            owner.ElementDescriptors.Where(kvp => kvp.Value.IsAdditional && !kvp.Key.StartsWith(V3OnlyPrefix, StringComparison.Ordinal));
 
         public object? this[string key]
         {

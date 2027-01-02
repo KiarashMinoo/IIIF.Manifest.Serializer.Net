@@ -44,10 +44,13 @@ public sealed class BaseResourceJsonConverter : JsonConverter<IBaseResource>
     {
         if (reader.TokenType == JsonToken.Null) return null;
 
+        // A body can be just the address of a resource.
+        if (reader.TokenType == JsonToken.String) return new BaseResource((string)reader.Value!);
+
         var obj = JObject.Load(reader);
         var typeValue = (string?)obj[TypeJName] ?? (string?)obj["type"];
 
-        return typeValue switch
+        IBaseResource? resource = typeValue switch
         {
             "dctypes:Image" or "Image" => obj.ToObject<ImageResource>(LeafSerializer),
             "dctypes:Sound" or "Sound" => obj.ToObject<AudioResource>(LeafSerializer),
@@ -59,6 +62,9 @@ public sealed class BaseResourceJsonConverter : JsonConverter<IBaseResource>
             not null when ResourceTypeRegistry.TryCreate(typeValue, obj) is { } registered => registered,
             _ => obj.ToObject<BaseResource>(LeafSerializer)
         };
+
+        // The image of a 2.x canvas can also be an oa:Choice or oa:SpecificResource. Its parts are kept as additional properties.
+        return objectType.IsInstanceOfType(resource) ? resource : (IBaseResource?)obj.ToObject(objectType, LeafSerializer);
     }
 
     public override void WriteJson(JsonWriter writer, IBaseResource? value, JsonSerializer serializer)
@@ -66,6 +72,12 @@ public sealed class BaseResourceJsonConverter : JsonConverter<IBaseResource>
         if (value is null)
         {
             writer.WriteNull();
+            return;
+        }
+
+        if (value is BaseResource { IsAddressOnly: true } address)
+        {
+            writer.WriteValue(address.Id);
             return;
         }
 

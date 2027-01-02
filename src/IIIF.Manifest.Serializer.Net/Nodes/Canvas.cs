@@ -127,10 +127,12 @@ public sealed class Canvas : BaseNode<Canvas>, IDimensionSupport<Canvas>
     [Obsolete("Deprecated in IIIF Presentation API 3.0. Use Annotations instead.")]
     [NotMapped]
     [JsonProperty(OtherContentsJName)]
+    [JsonConverter(typeof(ObjectArrayJsonConverter), true)]
     public IReadOnlyCollection<OtherContent> OtherContents
     {
         get => Annotations.Select(ToOtherContent).ToList();
-        private set => Annotations = (value ?? []).Select(ToAnnotationPageReference).ToList();
+        // This library also writes annotations to 2.x, with more details, so what those brought is kept.
+        private set => Annotations = [.. Annotations, .. (value ?? []).Where(x => Annotations.All(known => known.Id != x.Id)).Select(ToAnnotationPageReference)];
     }
 
     /// <summary>
@@ -307,7 +309,9 @@ public sealed class Canvas : BaseNode<Canvas>, IDimensionSupport<Canvas>
 
     private static Image ToImage(Annotation annotation)
     {
-        return new Image(annotation.Id, (ImageResource)annotation.Body, annotation.Target.SourceId);
+        var image = new Image(annotation.Id, (ImageResource)annotation.Body, annotation.Target.SourceId);
+        annotation.CopyElementsTo(image, nameof(Id), nameof(Type), nameof(Context), nameof(Annotation.Motivation), "FurtherMotivations", nameof(Annotation.Bodies), nameof(Annotation.Targets));
+        return image;
     }
 
     private static Audio ToAudio(Annotation annotation)
@@ -322,12 +326,16 @@ public sealed class Canvas : BaseNode<Canvas>, IDimensionSupport<Canvas>
 
     private static OtherContent ToOtherContent(AnnotationPage page)
     {
-        return new OtherContent(page.Id);
+        var otherContent = new OtherContent(page.Id);
+        page.CopyElementsTo(otherContent, nameof(Id), nameof(Type), nameof(Context), nameof(Items), nameof(AnnotationPage.Next), nameof(AnnotationPage.Prev));
+        return otherContent;
     }
 
     private static Annotation ToAnnotation(Image image)
     {
-        return new Annotation(image.Id, image.Resource, image.On);
+        var annotation = new Annotation(image.Id, image.Resource, image.On);
+        image.CopyElementsTo(annotation, nameof(Id), nameof(Type), nameof(Context), nameof(Image.Motivation), nameof(Image.Resource), nameof(Image.On));
+        return annotation;
     }
 
     private static Annotation ToAnnotation(Audio audio)
@@ -342,6 +350,8 @@ public sealed class Canvas : BaseNode<Canvas>, IDimensionSupport<Canvas>
 
     private static AnnotationPage ToAnnotationPageReference(OtherContent otherContent)
     {
-        return new AnnotationPage(otherContent.Id);
+        var page = new AnnotationPage(otherContent.Id);
+        otherContent.CopyElementsTo(page, nameof(Id), nameof(Type), nameof(Context));
+        return page;
     }
 }

@@ -97,4 +97,9 @@ public class BaseResource : BaseResource<BaseResource>
     public BaseResource(string id, ResourceType type) : base(id, type)
     {
     }
+
+    /// <summary>Whether nothing but the address is known, so that JSON only contains that.</summary>
+    [JsonIgnore]
+    internal bool IsAddressOnly => base.Type is null && ElementDescriptors.Where(x => x.Key is not (nameof(Id) or nameof(Context)))
+        .All(x => x.Value.Value is null or System.Collections.ICollection { Count: 0 });
 }

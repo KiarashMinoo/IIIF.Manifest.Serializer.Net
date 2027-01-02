@@ -53,22 +53,19 @@ public static partial class IiifSerializer
         if (obj["accompanyingCanvas"] is JObject accompanyingObj) canvas.SetAccompanyingCanvas(ReadV3Canvas(accompanyingObj));
 
         var pageNumber = 0;
-        foreach (var pageObj in obj["items"]?.OfType<JObject>() ?? Enumerable.Empty<JObject>())
+        foreach (var pageObj in ReadObjects(obj["items"]))
         {
             pageNumber++;
 
             // The id is required, but a document without it was always readable.
-            var page = new AnnotationPage((string?)pageObj["id"] ?? (pageNumber == 1 ? $"{canvas.Id}/page" : $"{canvas.Id}/page/{pageNumber}"));
-            foreach (var annotationObj in pageObj["items"]?.OfType<JObject>() ?? Enumerable.Empty<JObject>())
-                if (ReadV3Annotation(canvas, annotationObj) is { } annotation)
-                    page.AddItem(annotation);
+            var page = ReadV3AnnotationPage(pageObj, canvas, pageNumber == 1 ? $"{canvas.Id}/page" : $"{canvas.Id}/page/{pageNumber}");
 
             canvas.AddItem(page);
         }
 
-        foreach (var annotationsRef in obj["annotations"]?.OfType<JObject>() ?? Enumerable.Empty<JObject>()) canvas.AddAnnotationPageReference(ReadV3AnnotationPageReference(annotationsRef, canvas));
+        foreach (var annotationsRef in ReadObjects(obj["annotations"])) canvas.AddAnnotationPageReference(ReadV3AnnotationPage(annotationsRef, canvas));
 
-        ReadV3NodeExtras(obj, canvas);
+        ReadV3NodeExtras(obj, canvas, "height", "width", "duration", "placeholderCanvas", "accompanyingCanvas", "items", "annotations");
 
         return canvas;
     }
