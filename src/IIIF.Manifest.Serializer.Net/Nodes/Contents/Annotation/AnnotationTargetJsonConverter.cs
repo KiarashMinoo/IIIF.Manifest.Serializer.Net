@@ -46,7 +46,8 @@ public sealed class AnnotationTargetJsonConverter : JsonConverter<AnnotationTarg
         if (value.Selector is not null)
         {
             writer.WritePropertyName("selector");
-            serializer.Serialize(writer, value.Selector);
+            if (value.Selectors.Count == 1) serializer.Serialize(writer, value.Selector);
+            else serializer.Serialize(writer, value.Selectors);
         }
 
         writer.WriteEndObject();
@@ -103,7 +104,7 @@ public sealed class AnnotationTargetJsonConverter : JsonConverter<AnnotationTarg
 
             if ((string?)obj["styleClass"] is { } styleClass) target.SetStyleClass(styleClass);
 
-            if (obj["selector"] is { } selectorToken) target.SetSelector(selectorToken.ToObject<ISelector>(serializer)!);
+            foreach (var selector in SelectorJsonConverter.ReadAll(obj["selector"], serializer)) target.AddSelector(selector);
 
             return target;
         }

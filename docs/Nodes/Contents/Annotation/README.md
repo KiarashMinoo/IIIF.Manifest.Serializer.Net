@@ -39,7 +39,7 @@ folder is discussed in depth in `SDK_VERSIONING_GUIDE.md` (Milestone 1's Canvas 
 | `Annotation` | class | Body/target pairing | `BaseItem<Annotation>` | `Motivations`/`Motivation`, `Bodies`/`Body`, `Targets`/`Target`, `Stylesheet`, `TimeMode`, `AddMotivation`, `AddTarget`, `AddBody` |
 | `AnnotationCollection` | class | Paged annotation-list document | `BaseNode<AnnotationCollection>` | `Total`, `First`, `Last`, `SetTotal`, `SetFirst`, `SetLast` |
 | `AnnotationPage` | class | Group/reference of Annotations | `BaseNode<AnnotationPage>` | `Next`, `Prev`, `SetNext`, `SetPrev` (plus inherited `Items`/`PartOf`) |
-| `AnnotationTarget` | class | Polymorphic target value | `TrackableObject<AnnotationTarget>` | `SourceId`, `SourceType`, `PartOfId`/`PartOfType`, `SpecificResourceId`, `Selector`, `StyleClass`, implicit `string` conversion |
+| `AnnotationTarget` | class | Polymorphic target value | `TrackableObject<AnnotationTarget>` | `SourceId`, `SourceType`, `PartOfId`/`PartOfType`, `SpecificResourceId`, `Selectors`/`Selector`, `StyleClass`, implicit `string` conversion |
 | `AnnotationTargetJsonConverter` | class | Custom converter | `JsonConverter<AnnotationTarget>` | `WriteJson`, `ReadJson` |
 
 ### Annotation
@@ -103,8 +103,8 @@ folder is discussed in depth in `SDK_VERSIONING_GUIDE.md` (Milestone 1's Canvas 
 - **Kind / Namespace**: `class`, `IIIF.Manifests.Serializer.Nodes.Contents.Annotation`.
 - **Inherits**: `TrackableObject<AnnotationTarget>`.
 - **Attributes**: `[PresentationAPI("3.0")]`; `[JsonConverter(typeof(AnnotationTargetJsonConverter))]`.
-- **Key properties**: `SourceId : string`, `SourceType : string?`, `PartOfId`/`PartOfType : string?`, `SpecificResourceId : string?` (only meaningful when `Selector` is set), `Selector : ISelector?`, `StyleClass : string?` (cookbook recipe 0045-css).
-- **Key methods**: `SetSelector`, `SetPartOf(string, string)`, `SetSpecificResourceId`, `SetStyleClass`.
+- **Key properties**: `SourceId : string`, `SourceType : string?`, `PartOfId`/`PartOfType : string?`, `SpecificResourceId : string?` (only meaningful when `Selector` is set), `Selectors : IReadOnlyCollection<ISelector>` (several describe the same part in different ways, e.g. a rectangle and an outline), `Selector : ISelector?` (the first one), `StyleClass : string?` (cookbook recipe 0045-css).
+- **Key methods**: `SetSelector` (replaces all), `AddSelector`, `SetPartOf(string, string)`, `SetSpecificResourceId`, `SetStyleClass`.
 - **Constructors/Conversions**: `AnnotationTarget(string sourceId, string? sourceType = null)`; `public static implicit operator AnnotationTarget(string uri)` - every existing bare-URI call site keeps compiling unchanged.
 - **Usage Recipe** (region-cropped target, cookbook recipe 0299-region):
   ```csharp

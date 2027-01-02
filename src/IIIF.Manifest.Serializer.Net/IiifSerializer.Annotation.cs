@@ -96,7 +96,9 @@ public static partial class IiifSerializer
             specificObj["source"] = WriteV3Resource(specificResource.Source);
             if (specificResource.StyleClass is not null) specificObj["styleClass"] = specificResource.StyleClass;
 
-            if (specificResource.Selector is not null) specificObj["selector"] = JToken.FromObject(specificResource.Selector, JsonSerializer.Create(TrackableObject.JsonSerializerSettings));
+            if (specificResource.Selectors.Count > 0)
+                specificObj["selector"] = JToken.FromObject(specificResource.Selectors.Count == 1 ? specificResource.Selector! : specificResource.Selectors,
+                    JsonSerializer.Create(TrackableObject.JsonSerializerSettings));
 
             WriteV3AdditionalProperties(specificResource, specificObj);
 
@@ -231,7 +233,7 @@ public static partial class IiifSerializer
 
             if ((string?)body["styleClass"] is { } styleClass) specificResource.SetStyleClass(styleClass);
 
-            if (body["selector"] is { } selectorToken) specificResource.SetSelector(selectorToken.ToObject<ISelector>()!);
+            foreach (var selector in SelectorJsonConverter.ReadAll(body["selector"], JsonSerializer.CreateDefault())) specificResource.AddSelector(selector);
 
             return specificResource;
         }

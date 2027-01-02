@@ -66,6 +66,18 @@ public class AnnotationOverlayTests
     }
 
     [Theory]
+    [InlineData("<svg><circle cx='150' cy='150' r='50'/></svg>", false)]
+    [InlineData("not svg", true)]
+    public void HitTest_RectangleAndOutline_PrefersAnOutlineThatCanBeRead(string svg, bool cornerIsHit)
+    {
+        var context = CreateContext(1, Comment("1", Region(100, 100, 100, 100).AddSelector(new SvgSelector(svg))));
+        var overlay = new AnnotationOverlay();
+
+        overlay.HitTest(context.View, new ContentPoint(150, 150)).Should().ContainSingle();
+        overlay.HitTest(context.View, new ContentPoint(102, 102)).Any().Should().Be(cornerIsHit);
+    }
+
+    [Theory]
     [MemberData(nameof(WithoutPlace))]
     public void Paint_TargetWithoutPlaceOnTheCanvas_DrawsNothing(AnnotationTarget target)
     {

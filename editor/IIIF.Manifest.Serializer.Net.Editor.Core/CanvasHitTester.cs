@@ -78,7 +78,8 @@ public static class CanvasHitTester
     // Null if the region can't be determined. A TargetRegion without a region stands for the whole canvas.
     private static TargetRegion? FindRegion(AnnotationTarget target, Canvas canvas)
     {
-        return target.Selector switch
+        // Of several selectors, a rectangle beside an outline is good enough.
+        return (target.Selectors.FirstOrDefault(x => x is not SvgSelector) ?? target.Selector) switch
         {
             SvgSelector => null,
             PointSelector { X: { } x, Y: { } y } => new TargetRegion(new ContentRegion(x, y, 0, 0)),

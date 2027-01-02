@@ -53,6 +53,7 @@ overlay.Filter = annotation => annotation.Motivations.Contains("commenting");
 
 - It marks rectangles (`xywh`, also in the URL of the target), points, and the shapes of an `SvgSelector`: `path`, `polygon`, `polyline`,
   `rect`, `circle`, `ellipse`, and `line`. An SVG with `transform` isn't shown, because its place would be wrong.
+- If a target has both an outline and a rectangle, it marks the outline, or the rectangle if the SVG can't be shown.
 - Annotations on a canvas as a whole have no place to mark. List them from `canvas.Annotations`.
 - Annotation pages that the manifest only links to aren't downloaded, so their annotations don't show.
 - The overlay doesn't draw text. SkiaSharp alone can't lay out Persian or Arabic, and the text controls of WPF and MAUI can.

@@ -78,19 +78,26 @@ internal sealed class AnnotationShape
         var parts = target.SourceId.Split('#', 2);
         if (parts[0] != canvas.Id) return null;
 
-        switch (target.Selector)
+        if (target.Selectors.Count == 0) return parts.Length == 2 ? CreateRegion(annotation, parts[1], canvas) : null;
+
+        // Several selectors describe the same part. An outline is more exact than a rectangle.
+        return target.Selectors.OrderBy(x => x is not SvgSelector).Select(x => Create(annotation, x, canvas)).FirstOrDefault(x => x is not null);
+    }
+
+    private static AnnotationShape? Create(Annotation annotation, ISelector selector, Canvas canvas)
+    {
+        return selector switch
         {
-            case SvgSelector svg:
-                return SvgShape.Parse(svg.Value, canvas) is { } path ? new AnnotationShape(annotation, path.Bounds, path) : null;
-            case PointSelector { X: { } x, Y: { } y }:
-                return new AnnotationShape(annotation, SKRect.Create(x, y, 0, 0));
-            case FragmentSelector fragment:
-                return ParseRegion(fragment.Value, canvas) is { } selected ? new AnnotationShape(annotation, selected) : null;
-            case null when parts.Length == 2:
-                return ParseRegion(parts[1], canvas) is { } region ? new AnnotationShape(annotation, region) : null;
-            default:
-                return null;
-        }
+            SvgSelector svg => SvgShape.Parse(svg.Value, canvas) is { } path ? new AnnotationShape(annotation, path.Bounds, path) : null,
+            PointSelector { X: { } x, Y: { } y } => new AnnotationShape(annotation, SKRect.Create(x, y, 0, 0)),
+            FragmentSelector fragment => CreateRegion(annotation, fragment.Value, canvas),
+            _ => null
+        };
+    }
+
+    private static AnnotationShape? CreateRegion(Annotation annotation, string fragment, Canvas canvas)
+    {
+        return ParseRegion(fragment, canvas) is { } region ? new AnnotationShape(annotation, region) : null;
     }
 
     // The xywh part of a media fragment. As the specification says, one that isn't valid is ignored.
