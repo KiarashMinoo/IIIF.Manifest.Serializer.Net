@@ -63,7 +63,8 @@ if (ContentLink.TryParse(text, out var link))
 - `TryParse` accepts the address of a viewer with an `iiif-content` parameter, the value of that parameter, the JSON of a content state, and
   the address of a manifest. Of several targets, it uses the first one.
 - A link without the address of a manifest isn't accepted, and neither are addresses other than `http` and `https`. Still, a link can come
-  from anyone, so treat the document behind it like any other download.
+  from anyone, so treat the document behind it like any other download. If you use `ContentLink` on a server, check that the address
+  doesn't lead into your own network before loading it.
 - `GetUrlsAsync` converts canvas units to pixels of the image. It loads `info.json` if the manifest doesn't contain the size of the image.
   Servers of level 0 can't cut images, so there is no address then.
 - The citation has no words of its own, so it fits every language. It prefers the texts in the language of the user interface.
