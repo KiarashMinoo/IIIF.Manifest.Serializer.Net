@@ -2,7 +2,6 @@ using System.ComponentModel;
 using System.Windows.Input;
 using IIIF.Manifests.Serializer.Shared;
 using IIIF.Manifests.Serializer.Viewer;
-using IIIF.Manifests.Serializer.Viewer.Maui;
 using Manifest = IIIF.Manifests.Serializer.Nodes.Manifest;
 
 namespace IIIF.Manifests.Serializer.Editor.Maui;

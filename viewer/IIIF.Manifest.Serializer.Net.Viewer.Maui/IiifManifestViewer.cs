@@ -24,6 +24,7 @@ public partial class IiifManifestViewer : ContentView
     private readonly Command _previousCommand;
     private readonly Command _zoomInCommand;
     private readonly Command _zoomOutCommand;
+    private readonly Command _fitToViewCommand;
 
     private CanvasNavigator? _navigator;
     private CanvasView? _view;
@@ -51,6 +52,7 @@ public partial class IiifManifestViewer : ContentView
         _previousCommand = new Command(() => GoToPrevious(), () => _navigator?.CanGoToPrevious == true);
         _zoomInCommand = new Command(() => ZoomBy(ZoomStep), () => _navigator is not null);
         _zoomOutCommand = new Command(() => ZoomBy(1 / ZoomStep), () => _navigator is not null);
+        _fitToViewCommand = new Command(FitToView, () => _navigator?.CurrentCanvas is not null);
 
         // A right-to-left application would mirror the images otherwise.
         Surface = new SKCanvasView { EnableTouchEvents = true, FlowDirection = FlowDirection.LeftToRight };
@@ -69,6 +71,22 @@ public partial class IiifManifestViewer : ContentView
 
     /// <summary>Raised when the user taps or clicks the content, e.g. to select what is there.</summary>
     public event EventHandler<ContentTappedEventArgs>? ContentTapped;
+
+    /// <summary>Raised when another canvas is current or <see cref="Navigator" /> was replaced. Both are up to date then, while bound properties may not be.</summary>
+    internal event EventHandler? PositionChanged;
+
+    internal CanvasNavigator? Navigator => _navigator;
+
+    /// <summary>The height of what floats above the lower edge, where messages must not be. Added to <see cref="MessageMargin" />.</summary>
+    internal double FloatingSpace
+    {
+        get;
+        set
+        {
+            field = value;
+            UpdateMessageMargin();
+        }
+    }
 
     internal SKCanvasView Surface { get; }
 
@@ -180,6 +198,11 @@ public partial class IiifManifestViewer : ContentView
         Reload();
     }
 
+    private void UpdateMessageMargin()
+    {
+        MessageBar.Margin = new Thickness(MessageMargin.Left, MessageMargin.Top, MessageMargin.Right, MessageMargin.Bottom + FloatingSpace);
+    }
+
     // ---- What to show
 
     private void OnManifestChanged(Manifest? oldManifest)
@@ -251,6 +274,8 @@ public partial class IiifManifestViewer : ContentView
         _previousCommand.ChangeCanExecute();
         _zoomInCommand.ChangeCanExecute();
         _zoomOutCommand.ChangeCanExecute();
+        _fitToViewCommand.ChangeCanExecute();
+        PositionChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void ShowView()

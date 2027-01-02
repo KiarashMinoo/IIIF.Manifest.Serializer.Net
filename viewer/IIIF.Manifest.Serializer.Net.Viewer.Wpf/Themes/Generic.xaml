@@ -1,0 +1,75 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:local="clr-namespace:IIIF.Manifests.Serializer.Viewer.Wpf">
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="/IIIF.Manifest.Serializer.Net.Viewer.Wpf;component/Themes/Icons.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
+    <Style TargetType="local:ViewerToolbar">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="local:ViewerToolbar">
+                    <DockPanel Background="{TemplateBinding Background}">
+                        <Border DockPanel.Dock="Top" Background="{DynamicResource {x:Static SystemColors.ControlBrushKey}}">
+                            <!-- Buttons that don't fit are in its overflow menu. -->
+                            <ToolBar x:Name="Bar" ToolBarTray.IsLocked="True" Background="Transparent" Padding="4">
+                                <ToggleButton x:Name="ContentsButton" Style="{StaticResource IconToggleButton}" Content="{StaticResource ContentsIcon}"
+                                              ToolTip="{Binding Texts.Contents, RelativeSource={RelativeSource TemplatedParent}}"
+                                              IsChecked="{Binding IsContentsVisible, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" />
+                                <StackPanel x:Name="Paging" Orientation="Horizontal">
+                                    <Button x:Name="Previous" Style="{StaticResource IconButton}" Content="{StaticResource PreviousIcon}"
+                                            ToolTip="{Binding Texts.Previous, RelativeSource={RelativeSource TemplatedParent}}"
+                                            Command="NavigationCommands.PreviousPage" CommandTarget="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" />
+                                    <!-- Not a TextBlock, which screen readers skip in a template. -->
+                                    <ContentControl x:Name="Page" MinWidth="56" Margin="4,0" Focusable="False" HorizontalContentAlignment="Center" VerticalAlignment="Center"
+                                                    FlowDirection="LeftToRight" Foreground="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}" />
+                                    <Button x:Name="Next" Style="{StaticResource IconButton}" Content="{StaticResource NextIcon}"
+                                            ToolTip="{Binding Texts.Next, RelativeSource={RelativeSource TemplatedParent}}"
+                                            Command="NavigationCommands.NextPage" CommandTarget="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" />
+                                </StackPanel>
+                                <Button x:Name="ZoomOut" Style="{StaticResource IconButton}" Content="{StaticResource ZoomOutIcon}"
+                                        ToolTip="{Binding Texts.ZoomOut, RelativeSource={RelativeSource TemplatedParent}}"
+                                        Command="NavigationCommands.DecreaseZoom" CommandTarget="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" />
+                                <Button x:Name="ZoomIn" Style="{StaticResource IconButton}" Content="{StaticResource ZoomInIcon}"
+                                        ToolTip="{Binding Texts.ZoomIn, RelativeSource={RelativeSource TemplatedParent}}"
+                                        Command="NavigationCommands.IncreaseZoom" CommandTarget="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" />
+                                <Button x:Name="FitToView" Style="{StaticResource IconButton}" Content="{StaticResource FitToViewIcon}"
+                                        ToolTip="{Binding Texts.FitToView, RelativeSource={RelativeSource TemplatedParent}}"
+                                        Command="{x:Static local:IiifManifestViewer.FitToViewCommand}" CommandTarget="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" />
+                            </ToolBar>
+                        </Border>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition x:Name="ContentsColumn" Width="0" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition />
+                            </Grid.ColumnDefinitions>
+                            <TreeView x:Name="Contents" BorderThickness="0" Padding="4" Visibility="Collapsed"
+                                      AutomationProperties.Name="{Binding Texts.Contents, RelativeSource={RelativeSource TemplatedParent}}">
+                                <TreeView.ItemContainerStyle>
+                                    <Style TargetType="TreeViewItem" BasedOn="{StaticResource {x:Type TreeViewItem}}">
+                                        <Setter Property="AutomationProperties.Name" Value="{Binding Text, Mode=OneTime}" />
+                                        <Style.Triggers>
+                                            <!-- Many books have a single entry at the top. -->
+                                            <DataTrigger Binding="{Binding Depth, Mode=OneTime}" Value="0">
+                                                <Setter Property="IsExpanded" Value="True" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TreeView.ItemContainerStyle>
+                                <TreeView.ItemTemplate>
+                                    <HierarchicalDataTemplate ItemsSource="{Binding Children, Mode=OneTime}">
+                                        <TextBlock Text="{Binding Text, Mode=OneTime}" Margin="0,2" />
+                                    </HierarchicalDataTemplate>
+                                </TreeView.ItemTemplate>
+                            </TreeView>
+                            <GridSplitter x:Name="Splitter" Grid.Column="1" Width="5" HorizontalAlignment="Center" ResizeBehavior="PreviousAndNext" Visibility="Collapsed" />
+                            <ContentPresenter Grid.Column="2" />
+                        </Grid>
+                    </DockPanel>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+</ResourceDictionary>

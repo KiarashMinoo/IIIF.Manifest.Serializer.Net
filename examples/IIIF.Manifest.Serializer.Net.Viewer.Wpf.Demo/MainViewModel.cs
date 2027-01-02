@@ -45,24 +45,12 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         private set => Set(ref field, value);
     }
 
-    public IReadOnlyList<TableOfContentsEntry> Contents
-    {
-        get;
-        private set => Set(ref field, value);
-    } = [];
-
     /// <summary>The viewer reads and writes this.</summary>
     public int CurrentIndex
     {
         get;
-        set
-        {
-            Set(ref field, value);
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(PageNumber)));
-        }
+        set => Set(ref field, value);
     } = -1;
-
-    public int PageNumber => CurrentIndex + 1;
 
     public string Title
     {
@@ -95,7 +83,6 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
             var manifest = IiifSerializer.DeserializeManifest(document.Content);
             Manifest = manifest;
-            Contents = manifest.GetTableOfContents();
             Title = manifest.Label.FirstOrDefault()?.Value ?? "IIIF Viewer";
             Message = string.Empty;
         }

@@ -5,6 +5,7 @@
 - [Overview](#overview)
 - [Usage](#usage)
 - [Input](#input)
+- [Toolbar](#toolbar)
 - [Data binding](#data-binding)
 - [Restricted images](#restricted-images)
 - [Types & Members](#types--members)
@@ -65,13 +66,34 @@ dotnet run --project examples/IIIF.Manifest.Serializer.Net.Viewer.Wpf.Demo -- ht
 The control has to have the keyboard focus for the keys. It takes the focus when it is clicked.
 
 It also handles the WPF commands `NavigationCommands.NextPage`, `PreviousPage`, `IncreaseZoom`, and
-`DecreaseZoom`. Buttons for these need no code, and are disabled where there is no other page:
+`DecreaseZoom`, and its own `IiifManifestViewer.FitToViewCommand`. [`ViewerToolbar`](#toolbar) has buttons for all of them. Buttons of
+your own need no code, and are disabled where there is no other page:
 
 ```xml
 <Button Content="Next" Command="NavigationCommands.NextPage" CommandTarget="{Binding ElementName=Viewer}" />
 ```
 
 There are no pinch gestures. [Viewer.Maui](../Maui/README.md) has them.
+
+[↑ Back to top](#contents)
+
+## Toolbar
+
+`ViewerToolbar` is optional. It puts a bar above the viewer that is its content, and needs no commands or bindings:
+
+```xml
+<iiif:ViewerToolbar IsContentsVisible="True">
+    <iiif:IiifManifestViewer Background="#202020" Manifest="{Binding Manifest}" CurrentIndex="{Binding CurrentIndex}" />
+</iiif:ViewerToolbar>
+```
+
+- The buttons show or hide the table of contents, turn pages, zoom, and fit the whole page. Between the arrows is the page number.
+- In a right-to-left book, the arrow for the next page is on the left.
+- The table of contents opens beside the viewer, and the user can change its width. `IsContentsVisible` opens and closes it, and binds two-way by
+  default. For manifests without one, the button is hidden.
+- After changing the ranges of a manifest that is already shown, call `Refresh()` of the viewer. This also updates the table of contents.
+- `Texts` translates the tooltips, which screen readers also read, and the format of the page number.
+- Buttons that don't fit are in the overflow menu of the bar.
 
 [↑ Back to top](#contents)
 
@@ -132,7 +154,9 @@ handler, and pass the parts to the constructor of `ViewerConnection`.
 
 | Type | Kind | Summary | Key Members |
 | --- | --- | --- | --- |
-| `IiifManifestViewer` | control | Shows a manifest. | `Manifest`, `CurrentIndex`, `CurrentCanvas`, `CanvasCount`, `LayoutMode`, `Connection`, `ShowMessages`, `Texts`, `RestrictedImages`, `LoadError`, `Highlights`, `HighlightColor`, `LocalImages`, `Overlays`, `ContentClicked`, `GoToNext`, `GoToPrevious`, `GoTo`, `ZoomBy`, `FitToView`, `Refresh`, `Retry` |
+| `IiifManifestViewer` | control | Shows a manifest. | `Manifest`, `CurrentIndex`, `CurrentCanvas`, `CanvasCount`, `LayoutMode`, `Connection`, `ShowMessages`, `Texts`, `RestrictedImages`, `LoadError`, `Highlights`, `HighlightColor`, `LocalImages`, `Overlays`, `ContentClicked`, `GoToNext`, `GoToPrevious`, `GoTo`, `ZoomBy`, `FitToView`, `FitToViewCommand`, `Refresh`, `Retry` |
+| `ViewerToolbar` | control | Buttons and the table of contents around a viewer. | `IsContentsVisible`, `Texts` |
+| `ViewerToolbarTexts` | record | Texts of the toolbar. | `Contents`, `Previous`, `Next`, `Page`, `ZoomOut`, `ZoomIn`, `FitToView` |
 | `ContentClickedEventArgs` | class | Where the user clicked. | `View`, `Point`, `Scale` |
 | `ViewerConnection` | class | How images are loaded, and whether users can sign in. | `CreateWithSignIn`, `FromHttpClient`, `ImageLoader`, `DataProvider`, `Authenticator`, `AuthenticationHost`, `Dispose` |
 | `ViewerTexts` | record | The control's own texts. | `SignIn`, `SignInFailed`, `Restricted`, `LoadFailed`, `Retry` |
@@ -140,7 +164,7 @@ handler, and pass the parts to the constructor of `ViewerConnection`.
 | `WebViewAuthenticationOptions` | record | Settings of the browser. | `Origin`, `UserDataFolder`, `GetOwner` |
 
 Internal: `TokenPage` (the hidden page that receives tokens) and `SignInWindow`. `BrowserCookies` (copies the browser's
-cookies for `HttpClient`), `LabelText`, `LocalImageProvider`, `PromptItem`, and `ViewContent` are in `viewer/Shared`, and their tests are with those of
+cookies for `HttpClient`), `ContentsItem`, `LabelText`, `LocalImageProvider`, `PromptItem`, and `ViewContent` are in `viewer/Shared`, and their tests are with those of
 [Viewer.Maui](../Maui/README.md), which run anywhere.
 
 [↑ Back to top](#contents)
@@ -151,6 +175,7 @@ cookies for `HttpClient`), `LabelText`, `LocalImageProvider`, `PromptItem`, and 
 flowchart LR
     Input[Mouse, keyboard, commands] --> IiifManifestViewer
     ViewModel <-->|Manifest, CurrentIndex| IiifManifestViewer
+    ViewerToolbar -->|commands, GoTo| IiifManifestViewer
     IiifManifestViewer --> CanvasNavigator
     IiifManifestViewer --> PanZoomController
     IiifManifestViewer --> ViewerConnection
@@ -190,4 +215,4 @@ dotnet test tests/IIIF.Manifest.Serializer.Net.Viewer.Wpf.Tests
 - [Viewer.Skia](../Skia/README.md) for zooming and tile loading
 - [Viewer.Maui](../Maui/README.md) for the .NET MAUI control
 - [Editor.Wpf](../../Editor/Wpf/README.md) for an editor around this control
-- [SDK_VERSIONING_GUIDE.md, Rounds 24 and 33](../../SDK_VERSIONING_GUIDE.md) for the design decisions
+- [SDK_VERSIONING_GUIDE.md, Rounds 24, 33, and 36](../../SDK_VERSIONING_GUIDE.md) for the design decisions

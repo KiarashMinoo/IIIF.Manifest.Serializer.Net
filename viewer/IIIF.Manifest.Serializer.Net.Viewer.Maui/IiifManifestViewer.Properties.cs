@@ -61,7 +61,7 @@ public partial class IiifManifestViewer
     /// <summary>Identifies <see cref="MessageMargin" />.</summary>
     public static readonly BindableProperty MessageMarginProperty = BindableProperty.Create(
         nameof(MessageMargin), typeof(Thickness), typeof(IiifManifestViewer), default(Thickness),
-        propertyChanged: (b, _, value) => ((IiifManifestViewer)b).MessageBar.Margin = (Thickness)value);
+        propertyChanged: (b, _, _) => ((IiifManifestViewer)b).UpdateMessageMargin());
 
     /// <summary>Identifies <see cref="CanvasCount" />.</summary>
     public static readonly BindableProperty CanvasCountProperty = CanvasCountPropertyKey.BindableProperty;
@@ -198,4 +198,7 @@ public partial class IiifManifestViewer
 
     /// <summary>Zooms out at the center.</summary>
     public ICommand ZoomOutCommand => _zoomOutCommand;
+
+    /// <summary>Calls <see cref="FitToView" />.</summary>
+    public ICommand FitToViewCommand => _fitToViewCommand;
 }
