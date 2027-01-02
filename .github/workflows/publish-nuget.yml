@@ -79,6 +79,7 @@ jobs:
         extensions/IIIF.Manifest.Serializer.Net.TextGranularity/IIIF.Manifest.Serializer.Net.TextGranularity.csproj
         extensions/IIIF.Manifest.Serializer.Net.PhysicalDimensions/IIIF.Manifest.Serializer.Net.PhysicalDimensions.csproj
         extensions/IIIF.Manifest.Serializer.Net.PhysicalDimensions.Viewer/IIIF.Manifest.Serializer.Net.PhysicalDimensions.Viewer.csproj
+        extensions/IIIF.Manifest.Serializer.Net.Annotations.Viewer/IIIF.Manifest.Serializer.Net.Annotations.Viewer.csproj
         viewer/IIIF.Manifest.Serializer.Net.Viewer.Core/IIIF.Manifest.Serializer.Net.Viewer.Core.csproj
         viewer/IIIF.Manifest.Serializer.Net.Viewer.Skia/IIIF.Manifest.Serializer.Net.Viewer.Skia.csproj
         viewer/IIIF.Manifest.Serializer.Net.Viewer.Wpf/IIIF.Manifest.Serializer.Net.Viewer.Wpf.csproj

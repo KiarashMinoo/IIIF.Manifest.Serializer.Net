@@ -61,6 +61,7 @@ if (-not $SkipPack) {
         "extensions/IIIF.Manifest.Serializer.Net.TextGranularity/IIIF.Manifest.Serializer.Net.TextGranularity.csproj",
         "extensions/IIIF.Manifest.Serializer.Net.PhysicalDimensions/IIIF.Manifest.Serializer.Net.PhysicalDimensions.csproj",
         "extensions/IIIF.Manifest.Serializer.Net.PhysicalDimensions.Viewer/IIIF.Manifest.Serializer.Net.PhysicalDimensions.Viewer.csproj",
+        "extensions/IIIF.Manifest.Serializer.Net.Annotations.Viewer/IIIF.Manifest.Serializer.Net.Annotations.Viewer.csproj",
         "viewer/IIIF.Manifest.Serializer.Net.Viewer.Core/IIIF.Manifest.Serializer.Net.Viewer.Core.csproj",
         "viewer/IIIF.Manifest.Serializer.Net.Viewer.Skia/IIIF.Manifest.Serializer.Net.Viewer.Skia.csproj",
         "viewer/IIIF.Manifest.Serializer.Net.Viewer.Wpf/IIIF.Manifest.Serializer.Net.Viewer.Wpf.csproj",
@@ -102,6 +103,7 @@ $georeferenceVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.Georefere
 $textGranularityVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.TextGranularity"
 $physicalDimensionsVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.PhysicalDimensions"
 $scaleBarVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.PhysicalDimensions.Viewer"
+$annotationOverlayVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.Annotations.Viewer"
 $viewerCoreVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.Viewer.Core"
 $viewerSkiaVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.Viewer.Skia"
 $viewerWpfVersion = Get-PackedVersion "IIIF.Manifest.Serializer.Net.Viewer.Wpf"
@@ -116,6 +118,7 @@ Write-Host "Georeference package version: $georeferenceVersion" -ForegroundColor
 Write-Host "TextGranularity package version: $textGranularityVersion" -ForegroundColor Cyan
 Write-Host "PhysicalDimensions package version: $physicalDimensionsVersion" -ForegroundColor Cyan
 Write-Host "PhysicalDimensions.Viewer package version: $scaleBarVersion" -ForegroundColor Cyan
+Write-Host "Annotations.Viewer package version: $annotationOverlayVersion" -ForegroundColor Cyan
 Write-Host "Viewer.Core package version: $viewerCoreVersion" -ForegroundColor Cyan
 Write-Host "Viewer.Skia package version: $viewerSkiaVersion" -ForegroundColor Cyan
 Write-Host "Viewer.Wpf package version: $viewerWpfVersion" -ForegroundColor Cyan
@@ -187,6 +190,7 @@ try {
             "IIIF.Manifest.Serializer.Net.TextGranularity" = $textGranularityVersion
             "IIIF.Manifest.Serializer.Net.PhysicalDimensions" = $physicalDimensionsVersion
             "IIIF.Manifest.Serializer.Net.PhysicalDimensions.Viewer" = $scaleBarVersion
+            "IIIF.Manifest.Serializer.Net.Annotations.Viewer" = $annotationOverlayVersion
             "IIIF.Manifest.Serializer.Net.Viewer.Core"     = $viewerCoreVersion
             "IIIF.Manifest.Serializer.Net.Viewer.Skia"     = $viewerSkiaVersion
             "IIIF.Manifest.Serializer.Net.Editor.Core"     = $editorCoreVersion
@@ -205,6 +209,7 @@ using IIIF.Manifests.Serializer.Extensions;
 using IIIF.Manifests.Serializer.Nodes;
 using IIIF.Manifests.Serializer.Nodes.Contents.Annotation;
 using IIIF.Manifests.Serializer.Nodes.Contents.Image.Resource;
+using IIIF.Manifests.Serializer.Nodes.Contents.Textual.Resource;
 using IIIF.Manifests.Serializer.Properties;
 using IIIF.Manifests.Serializer.Viewer;
 using IIIF.Manifests.Serializer.Viewer.Skia;
@@ -215,6 +220,9 @@ canvas.AddAnnotation(new Annotation(
     "https://example.org/iiif/annotation/1",
     new ImageResource("https://example.org/iiif/page1.jpg", "image/jpeg").SetHeight(1000).SetWidth(800),
     canvas.Id));
+
+canvas.AddAnnotationPageReference(new AnnotationPage("https://example.org/iiif/page/comments").AddItem(new Annotation(
+    "https://example.org/iiif/annotation/2", new TextualBody("A comment"), canvas.Id + "#xywh=100,100,200,200").SetMotivation("commenting")));
 
 var manifest = new Manifest("https://example.org/iiif/manifest", new Label("Smoke Test")).AddItem(canvas);
 
@@ -256,6 +264,10 @@ if (panZoom.Viewport.Scale != 0.5) throw new InvalidOperationException($"Smoke t
 // PhysicalDimensions.Viewer: 160 pixels are 80 mm at this zoom, so the bar is 5 cm long.
 var scale = new ScaleBar().Measure(new OverlayContext(navigator.CurrentView, panZoom.Viewport, 1));
 if (scale is not { Value: 5, Unit: "cm", Pixels: 100 }) throw new InvalidOperationException($"Smoke test FAILED: unexpected scale bar {scale}.");
+
+// Annotations.Viewer: the comment is found where it is.
+var comment = new AnnotationOverlay().HitTest(navigator.CurrentView, new ContentPoint(200, 200)).SingleOrDefault()?.GetText();
+if (comment != "A comment") throw new InvalidOperationException($"Smoke test FAILED: unexpected annotation '{comment}'.");
 
 // Editor.Core: change the manifest, save it, and take the change back.
 string? saved = null;
@@ -401,4 +413,4 @@ finally {
     Remove-Item -Recurse -Force $smokeDir -ErrorAction SilentlyContinue
 }
 
-Write-Host "`nPackage smoke test PASSED for core ($coreVersion), NavPlace ($navPlaceVersion), Georeference ($georeferenceVersion), TextGranularity ($textGranularityVersion), PhysicalDimensions ($physicalDimensionsVersion), PhysicalDimensions.Viewer ($scaleBarVersion), Viewer.Core ($viewerCoreVersion), Viewer.Skia ($viewerSkiaVersion), Viewer.Wpf ($viewerWpfVersion), Viewer.Maui ($viewerMauiVersion), Editor.Core ($editorCoreVersion), Editor.Wpf ($editorWpfVersion), Editor.Maui ($editorMauiVersion)." -ForegroundColor Green
+Write-Host "`nPackage smoke test PASSED for core ($coreVersion), NavPlace ($navPlaceVersion), Georeference ($georeferenceVersion), TextGranularity ($textGranularityVersion), PhysicalDimensions ($physicalDimensionsVersion), PhysicalDimensions.Viewer ($scaleBarVersion), Annotations.Viewer ($annotationOverlayVersion), Viewer.Core ($viewerCoreVersion), Viewer.Skia ($viewerSkiaVersion), Viewer.Wpf ($viewerWpfVersion), Viewer.Maui ($viewerMauiVersion), Editor.Core ($editorCoreVersion), Editor.Wpf ($editorWpfVersion), Editor.Maui ($editorMauiVersion)." -ForegroundColor Green

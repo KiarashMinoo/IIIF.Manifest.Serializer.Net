@@ -28,6 +28,7 @@ public class AssemblyDependencyTests
     private static readonly Assembly TextGranularityAssembly = typeof(TextGranularity).Assembly;
     private static readonly Assembly PhysicalDimensionsAssembly = typeof(PhysicalDimensionsService).Assembly;
     private static readonly Assembly ScaleBarAssembly = typeof(ScaleBar).Assembly;
+    private static readonly Assembly AnnotationOverlayAssembly = typeof(AnnotationOverlay).Assembly;
     private static readonly Assembly ViewerCoreAssembly = typeof(ImageTileSource).Assembly;
     private static readonly Assembly ViewerSkiaAssembly = typeof(ImageRenderer).Assembly;
     private static readonly Assembly EditorCoreAssembly = typeof(ResourceTree).Assembly;
@@ -40,7 +41,8 @@ public class AssemblyDependencyTests
         referenced.Should().NotContain(n => n.StartsWith("IIIF.Manifest.Serializer.Net.NavPlace"))
             .And.NotContain(n => n.StartsWith("IIIF.Manifest.Serializer.Net.Georeference"))
             .And.NotContain(n => n.StartsWith("IIIF.Manifest.Serializer.Net.TextGranularity"))
-            .And.NotContain(n => n.StartsWith("IIIF.Manifest.Serializer.Net.PhysicalDimensions"));
+            .And.NotContain(n => n.StartsWith("IIIF.Manifest.Serializer.Net.PhysicalDimensions"))
+            .And.NotContain(n => n.StartsWith("IIIF.Manifest.Serializer.Net.Annotations"));
     }
 
     [Fact]
@@ -75,13 +77,21 @@ public class AssemblyDependencyTests
         ReferencedNames(PhysicalDimensionsAssembly).Should().BeSubsetOf(["netstandard", "Newtonsoft.Json", "IIIF.Manifest.Serializer.Net"]);
     }
 
-    /// <summary>The scale bar is a plug-in: it knows the viewers, and they don't know it.</summary>
+    /// <summary>The scale bar and the annotation overlay are plug-ins: they know the viewers, and the viewers don't know them.</summary>
     [Fact]
-    public void ViewerAssemblies_Should_NotReferenceTheScaleBar()
+    public void ViewerAssemblies_Should_NotReferenceThePlugIns()
     {
         new[] { ViewerCoreAssembly, ViewerSkiaAssembly, EditorCoreAssembly }
             .SelectMany(ReferencedNames)
-            .Should().NotContain(n => n.StartsWith("IIIF.Manifest.Serializer.Net.PhysicalDimensions"));
+            .Should().NotContain(n => n.StartsWith("IIIF.Manifest.Serializer.Net.PhysicalDimensions"))
+            .And.NotContain(n => n.StartsWith("IIIF.Manifest.Serializer.Net.Annotations"));
+    }
+
+    [Fact]
+    public void AnnotationOverlayAssembly_Should_OnlyReferenceCoreAndTheViewers()
+    {
+        ReferencedNames(AnnotationOverlayAssembly).Should().BeSubsetOf(
+            ["netstandard", "IIIF.Manifest.Serializer.Net", "IIIF.Manifest.Serializer.Net.Viewer.Core", "IIIF.Manifest.Serializer.Net.Viewer.Skia", "SkiaSharp"]);
     }
 
     [Fact]
@@ -108,7 +118,7 @@ public class AssemblyDependencyTests
     [Fact]
     public void OtherAssemblies_Should_NotReferenceTheEditor()
     {
-        new[] { CoreAssembly, NavPlaceAssembly, GeoreferenceAssembly, TextGranularityAssembly, PhysicalDimensionsAssembly, ScaleBarAssembly, ViewerCoreAssembly, ViewerSkiaAssembly }
+        new[] { CoreAssembly, NavPlaceAssembly, GeoreferenceAssembly, TextGranularityAssembly, PhysicalDimensionsAssembly, ScaleBarAssembly, AnnotationOverlayAssembly, ViewerCoreAssembly, ViewerSkiaAssembly }
             .SelectMany(ReferencedNames)
             .Should().NotContain(n => n.StartsWith("IIIF.Manifest.Serializer.Net.Editor"));
     }

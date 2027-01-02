@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <PackageId>IIIF.Manifest.Serializer.Net.Annotations.Viewer</PackageId>
+        <Title>IIIF Manifest Serializer .NET Annotation Overlay</Title>
+        <Description>Shows the annotations of a canvas, such as comments, tags, and transcriptions, above the images of the IIIF viewers for WPF and .NET MAUI. A plug-in: the viewers don't depend on it.</Description>
+        <PackageTags>iiif;viewer;annotation;web-annotation;comments;transcription;svg;wpf;maui;skiasharp</PackageTags>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\..\viewer\IIIF.Manifest.Serializer.Net.Viewer.Skia\IIIF.Manifest.Serializer.Net.Viewer.Skia.csproj"/>
+    </ItemGroup>
+</Project>

@@ -28,6 +28,7 @@
         <ProjectReference Include="..\..\viewer\IIIF.Manifest.Serializer.Net.Viewer.Core\IIIF.Manifest.Serializer.Net.Viewer.Core.csproj"/>
         <ProjectReference Include="..\..\viewer\IIIF.Manifest.Serializer.Net.Viewer.Skia\IIIF.Manifest.Serializer.Net.Viewer.Skia.csproj"/>
         <ProjectReference Include="..\..\extensions\IIIF.Manifest.Serializer.Net.PhysicalDimensions.Viewer\IIIF.Manifest.Serializer.Net.PhysicalDimensions.Viewer.csproj"/>
+        <ProjectReference Include="..\..\extensions\IIIF.Manifest.Serializer.Net.Annotations.Viewer\IIIF.Manifest.Serializer.Net.Annotations.Viewer.csproj"/>
     </ItemGroup>
 
 </Project>
