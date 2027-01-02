@@ -12,6 +12,24 @@ public sealed class ObjectArrayJsonConverter : JsonConverter
     // Activator.CreateInstance reflection on every deserialize.
     private static readonly ConcurrentDictionary<Type, (Type ElementType, Func<IList> NewList)> ListFactoryCache = new();
 
+    private readonly bool _alwaysArray;
+
+    public ObjectArrayJsonConverter()
+    {
+    }
+
+    /// <summary>
+    ///     Creates a converter that can keep short collections as arrays.
+    /// </summary>
+    /// <param name="alwaysArray">
+    ///     Write every collection as an array, also with one element or none, for properties whose
+    ///     specification requires an array. Reading accepts both shapes either way.
+    /// </param>
+    public ObjectArrayJsonConverter(bool alwaysArray)
+    {
+        _alwaysArray = alwaysArray;
+    }
+
     private static (Type ElementType, Func<IList> NewList) GetListFactory(Type objectType)
     {
         return ListFactoryCache.GetOrAdd(objectType, static type =>
@@ -74,13 +92,13 @@ public sealed class ObjectArrayJsonConverter : JsonConverter
             using var _ = enumerator as IDisposable;
             while (enumerator.MoveNext()) arrayList.Add(enumerator.Current);
 
-            if (arrayList.Count == 0)
+            if (arrayList.Count == 0 && !_alwaysArray)
             {
                 writer.WriteNull();
                 return;
             }
 
-            if (arrayList.Count == 1)
+            if (arrayList.Count == 1 && !_alwaysArray)
             {
                 serializer.Serialize(writer, arrayList[0]);
                 return;

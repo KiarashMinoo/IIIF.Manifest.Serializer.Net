@@ -58,7 +58,7 @@ public sealed class ActivityObject : TrackableObject<ActivityObject>
 
     [DiscoveryAPI("1.0")]
     [JsonProperty(SeeAlsoJName)]
-    [JsonConverter(typeof(ObjectArrayJsonConverter))]
+    [JsonConverter(typeof(ObjectArrayJsonConverter), true)]
     public IReadOnlyCollection<DiscoveryDataset> SeeAlso
     {
         get => GetElementValue(x => x.SeeAlso);
@@ -67,7 +67,7 @@ public sealed class ActivityObject : TrackableObject<ActivityObject>
 
     [DiscoveryAPI("1.0")]
     [JsonProperty(ProviderJName)]
-    [JsonConverter(typeof(ObjectArrayJsonConverter))]
+    [JsonConverter(typeof(ObjectArrayJsonConverter), true)]
     public IReadOnlyCollection<DiscoveryAgent> Provider
     {
         get => GetElementValue(x => x.Provider);

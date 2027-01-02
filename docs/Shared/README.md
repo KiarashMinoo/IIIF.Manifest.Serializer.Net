@@ -269,6 +269,7 @@ public class AuthUiText
   - `CanConvert(Type)` — true for any `IEnumerable`-assignable type.
   - `ReadJson(...)` — builds a `List<TElement>` (element type from the target's generic argument) via reflection; a JSON `null` yields an **empty** list (not a single null element, which would otherwise NRE downstream computed/legacy views); a JSON array reads element-by-element; a bare scalar/object reads as a single-element list.
   - `WriteJson(...)` — `null` → JSON `null`; empty collection → JSON `null`; exactly one element → serialize that element bare (no wrapping array); 2+ elements → a proper JSON array. Non-enumerable values pass straight through to the serializer.
+- **Always an array**: `[JsonConverter(typeof(ObjectArrayJsonConverter), true)]` writes an array for one element and for none, for properties whose specification requires an array. The Change Discovery and Content Search models use it.
 - **Thread-safety**: stateless; safe to reuse.
 
 **Usage Recipe**

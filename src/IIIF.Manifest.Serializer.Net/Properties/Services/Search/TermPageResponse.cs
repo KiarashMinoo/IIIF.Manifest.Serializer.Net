@@ -56,8 +56,9 @@ public sealed class TermPageResponse : TrackableObject<TermPageResponse>
         private set => SetElementValue(value);
     }
 
-    [JsonProperty(ItemsJName)]
-    [JsonConverter(typeof(ObjectArrayJsonConverter))]
+    // Required even when nothing matches, so an empty list is written as [].
+    [JsonProperty(ItemsJName, DefaultValueHandling = DefaultValueHandling.Include)]
+    [JsonConverter(typeof(ObjectArrayJsonConverter), true)]
     public IReadOnlyCollection<SearchTerm> Items
     {
         get => GetElementValue(x => x.Items);
@@ -65,7 +66,7 @@ public sealed class TermPageResponse : TrackableObject<TermPageResponse>
     }
 
     [JsonProperty(IgnoredJName)]
-    [JsonConverter(typeof(ObjectArrayJsonConverter))]
+    [JsonConverter(typeof(ObjectArrayJsonConverter), true)]
     public IReadOnlyCollection<string> Ignored
     {
         get => GetElementValue(x => x.Ignored);

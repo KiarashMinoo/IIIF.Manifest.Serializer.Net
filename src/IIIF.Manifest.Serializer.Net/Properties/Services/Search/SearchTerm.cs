@@ -72,7 +72,7 @@ public sealed class SearchTerm : TrackableObject<SearchTerm>
     }
 
     [JsonProperty(ServiceJName)]
-    [JsonConverter(typeof(ObjectArrayJsonConverter))]
+    [JsonConverter(typeof(ObjectArrayJsonConverter), true)]
     public IReadOnlyCollection<IBaseService> Service
     {
         get => GetElementValue(x => x.Service);

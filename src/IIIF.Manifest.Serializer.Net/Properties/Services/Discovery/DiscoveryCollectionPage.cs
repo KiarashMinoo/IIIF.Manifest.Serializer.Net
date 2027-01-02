@@ -90,7 +90,7 @@ public sealed class DiscoveryCollectionPage : TrackableObject<DiscoveryCollectio
     }
 
     [JsonProperty(OrderedItemsJName)]
-    [JsonConverter(typeof(ObjectArrayJsonConverter))]
+    [JsonConverter(typeof(ObjectArrayJsonConverter), true)]
     public IReadOnlyCollection<Activity> OrderedItems
     {
         get => GetElementValue(x => x.OrderedItems);
