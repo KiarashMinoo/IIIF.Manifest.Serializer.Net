@@ -25,7 +25,7 @@ public class AnnotationDrawingTests
             var editor = new ManifestEditor { Document = new EditorDocument(manifest) };
             var viewer = editor.Viewer;
             viewer.Connection = Screen.CreateConnection(new FakeImages());
-            var drawing = new AnnotationDrawing(() => editor.Document, _ => Task.FromResult<string?>("یادداشت")) { Tool = AnnotationTool.Polygon };
+            var drawing = new AnnotationDrawing(() => editor.Document, _ => Task.FromResult<string?>("یادداشت")) { Tool = AnnotationTool.Polygon, Tolerance = 24 };
             viewer.Overlays.Add(new AnnotationOverlay());
             viewer.Overlays.Add(drawing);
             using var screen = await Screen.ShowAsync(viewer);
@@ -45,7 +45,8 @@ public class AnnotationDrawingTests
 
             Tap(500, 800);
             drawing.CanFinish.Should().BeTrue("zooming added no corner");
-            drawing.Finish();
+            var first = (X: (100 - viewer.Viewport.X) * viewer.Viewport.Scale, Y: (100 - viewer.Viewport.Y) * viewer.Viewport.Scale);
+            screen.Tap(first.X + 14, first.Y + 14);
 
             var annotation = canvas.Annotations.Single().Items.OfType<Annotation>().Single();
             annotation.Target.Selectors.OfType<SvgSelector>().Single().Value.Should().Contain("M100,100 L900,100 L500,800 Z");

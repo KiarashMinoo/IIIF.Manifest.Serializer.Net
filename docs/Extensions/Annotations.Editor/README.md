@@ -30,7 +30,10 @@ overlays.Add(drawing);
 drawing.Tool = AnnotationTool.Polygon; // e.g. from a toggle button; dragging draws now instead of moving the page
 ```
 
-In MAUI, `target => DisplayPromptAsync("Annotation", "Text")` is enough. Call `Finish`, `RemoveLastCorner`, and `Cancel` for the Enter,
+In MAUI, `target => DisplayPromptAsync("Annotation", "Text")` is enough. For touch, set `Tolerance` to about 24, so that a finger hits the
+first corner again, and add a button that calls `Finish`.
+
+Call `Finish`, `RemoveLastCorner`, and `Cancel` for the Enter,
 Backspace, and Escape keys, or from buttons. Both editor demos under `examples` show this.
 
 [↑ Back to top](#contents)

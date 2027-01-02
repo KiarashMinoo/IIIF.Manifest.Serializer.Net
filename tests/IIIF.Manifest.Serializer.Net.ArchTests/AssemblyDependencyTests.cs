@@ -150,7 +150,7 @@ public class AssemblyDependencyTests
     [Fact]
     public void OtherAssemblies_Should_NotReferenceTheMcpServer()
     {
-        new[] { CoreAssembly, NavPlaceAssembly, GeoreferenceAssembly, TextGranularityAssembly, PhysicalDimensionsAssembly, ScaleBarAssembly, AnnotationOverlayAssembly, RegionLinkAssembly, ViewerCoreAssembly, ViewerSkiaAssembly, EditorCoreAssembly }
+        new[] { CoreAssembly, NavPlaceAssembly, GeoreferenceAssembly, TextGranularityAssembly, PhysicalDimensionsAssembly, ScaleBarAssembly, AnnotationOverlayAssembly, RegionLinkAssembly, AnnotationDrawingAssembly, ViewerCoreAssembly, ViewerSkiaAssembly, EditorCoreAssembly }
             .SelectMany(ReferencedNames)
             .Should().NotContain(n => n.StartsWith("IIIF.Manifest.Serializer.Net.Mcp"))
             .And.NotContain(n => n.StartsWith("ModelContextProtocol"));

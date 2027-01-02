@@ -27,7 +27,7 @@ public sealed class MainPage : ContentPage
 
         // Plug-ins: one shows the annotations of the document, and one lets the user draw new ones.
         var annotations = new AnnotationOverlay();
-        var drawing = new AnnotationDrawing(() => editor.Document, _ => DisplayPromptAsync("Annotation", "Text"));
+        var drawing = new AnnotationDrawing(() => editor.Document, _ => DisplayPromptAsync("Annotation", "Text")) { Tolerance = 24 }; // for fingers
         drawing.Changed += (_, _) => Repaint(editor, drawing);
         editor.Viewer.Overlays.Add(annotations);
         editor.Viewer.Overlays.Add(drawing);
@@ -61,6 +61,7 @@ public sealed class MainPage : ContentPage
 
         AddTool("Draw rectangle", AnnotationTool.Rectangle, "Drag to draw.");
         AddTool("Draw polygon", AnnotationTool.Polygon, "Tap the corners, and the first one again to finish.");
+        ToolbarItems.Add(new ToolbarItem { Text = "Finish polygon", Command = new Command(drawing.Finish), Order = ToolbarItemOrder.Secondary });
         ToolbarItems.Add(new ToolbarItem { Text = "Stop drawing", Command = new Command(() => drawing.Tool = AnnotationTool.None), Order = ToolbarItemOrder.Secondary });
 
         var grid = new Grid { RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star)] };
